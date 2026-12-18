@@ -74,7 +74,12 @@ export function normalizeScope(scope = {}) {
     } else if (value === true) kinds[key] = true;
   }
   if (kinds.regex) compileRegex(kinds.regex);
+  const deleteMessages = scope.deleteMessages !== false;
+  if (!deleteMessages && scope.reactions !== true && scope.unpin !== true) {
+    throw new RangeError('Choose something to remove: your messages, your reactions or pins.');
+  }
   return Object.freeze({
+    deleteMessages,
     range: Object.freeze(range),
     kinds: Object.freeze(kinds),
     skipPinned: scope.skipPinned !== false,
@@ -163,6 +168,12 @@ export function messageInScope(message, scope, { regex, now = Date.now() } = {})
 }
 
 export function describeScope(scope) {
+  if (scope.deleteMessages === false) {
+    const parts = [];
+    if (scope.reactions) parts.push('your reactions on their messages');
+    if (scope.unpin) parts.push('every pin');
+    return `Your messages stay. Removes ${parts.join(' and ')}.`;
+  }
   const range = scope.range;
   const date = (ms) => new Date(ms).toISOString().slice(0, 10);
   let text;

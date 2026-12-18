@@ -75,7 +75,9 @@ export async function planConversation({
   const search = (options) => paced(pacer, 'search', () => client.searchChannel(channelId, { authorId: meId, ...options }), { signal, onWait });
   const result = { messages: 0, exact: true, kept: 0, reactions: 0, reactionsExact: true, state: 'planned' };
 
-  if (!hasKindFilter(scope)) {
+  if (scope.deleteMessages === false) {
+    // Messages stay; only reactions or pins are counted below.
+  } else if (!hasKindFilter(scope)) {
     const rangeBounds = scope.range.mode === 'keep-last' ? {} : bounds;
     const first = await search(rangeBounds);
     stopIfNeeded(first);

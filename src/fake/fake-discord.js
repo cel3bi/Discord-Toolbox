@@ -96,10 +96,10 @@ export function createFakeDiscord({
     relationships.set(userId, { type, nickname: null, user_ignored: false, since: new Date(now()).toISOString(), ...extra });
   }
 
-  function addChannel({ id, type = 1, recipientIds, name = null, open = true, ownerId = null }) {
+  function addChannel({ id, type = 1, recipientIds, name = null, open = true, ownerId = null, messageRequest = false }) {
     const channelId = id ?? nextId();
     channels.set(channelId, {
-      id: channelId, type, recipientIds: [...recipientIds], name, open, ownerId, left: false, lastMessageId: null,
+      id: channelId, type, recipientIds: [...recipientIds], name, open, ownerId, left: false, lastMessageId: null, messageRequest,
     });
     messages.set(channelId, []);
     return channelId;
@@ -137,6 +137,7 @@ export function createFakeDiscord({
       last_message_id: channel.lastMessageId,
       flags: 0,
       recipients: channel.recipientIds.filter((id) => id !== me.id).map(userView),
+      ...(channel.messageRequest ? { is_message_request: true } : {}),
       ...(channel.type === 3 ? { name: channel.name, owner_id: channel.ownerId, icon: null } : {}),
     };
   }
@@ -387,6 +388,9 @@ export function createFakeDiscord({
       }
       if (method === 'PUT') {
         if (body?.type === 2) relationships.set(userId, { type: 2, nickname: null, user_ignored: false, since: new Date(now()).toISOString() });
+        else if (!relationships.has(userId) || relationships.get(userId).type === 0) {
+          relationships.set(userId, { type: 4, nickname: null, user_ignored: false, since: new Date(now()).toISOString() });
+        }
         return reply(204, null);
       }
       if (method === 'PATCH') {
@@ -406,6 +410,13 @@ export function createFakeDiscord({
     }
     if (method === 'PUT' && path === '/channels/recipients/@me/batch-reject') {
       rejected.push(...(body?.channel_ids ?? []));
+      for (const id of body?.channel_ids ?? []) {
+        const channel = channels.get(id);
+        if (channel) {
+          channel.messageRequest = false;
+          channel.open = false;
+        }
+      }
       return reply(204, null);
     }
     if ((match = path.match(/^\/users\/(\d+)\/profile$/)) && method === 'GET') {

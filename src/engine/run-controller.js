@@ -84,6 +84,7 @@ export function createRunController({
   onEvent = () => {},
   now = Date.now,
   resumeFrom = null,
+  maxDeletes = Infinity,
 } = {}) {
   if (!grantMatches(grant, review)) throw new Error('grant-required');
   if (client.readOnly) throw new Error('write-client-required');
@@ -226,8 +227,11 @@ export function createRunController({
   }
 
   // Deletes one of the user's own messages and records the verified result.
+  let deletesThisRun = 0;
   async function deleteOne(task, message, seen) {
     if (message.author?.id !== me) return;
+    if (deletesThisRun >= maxDeletes) throw new StopRun('limit-reached');
+    deletesThisRun += 1;
     const outcome = await write(task, 'message', () => client.deleteMessage(message.channel_id ?? task.channelId, message.id));
     switch (outcome.kind) {
       case 'ok': task.deleted += 1; seen.deleted.add(message.id); break;
@@ -382,10 +386,15 @@ export function createRunController({
       'leave-silent': () => client.closeChannel(channelId, { silent: true }),
       mute: () => client.muteChannel(channelId),
       reopen: () => client.openDm(userId),
+      refriend: () => client.sendFriendRequest(userId),
+      'reject-request': () => client.rejectMessageRequests([channelId]),
+      'mark-read': () => client.ackBulk([{ channelId, messageId: item.lastMessageId }]),
     }[step];
     if (!call) return { kind: 'other' };
-    if (['close', 'leave', 'leave-silent', 'mute'].includes(step) && !channelId) return { kind: 'skipped' };
-    if (!['close', 'leave', 'leave-silent', 'mute'].includes(step) && !userId) return { kind: 'skipped' };
+    const channelSteps = ['close', 'leave', 'leave-silent', 'mute', 'reject-request', 'mark-read'];
+    if (channelSteps.includes(step) && !channelId) return { kind: 'skipped' };
+    if (step === 'mark-read' && !item.lastMessageId) return { kind: 'skipped' };
+    if (!channelSteps.includes(step) && !userId) return { kind: 'skipped' };
     return write(task, 'after', call);
   }
 
@@ -400,8 +409,12 @@ export function createRunController({
       if (task.after.done.includes(step)) continue;
       const outcome = await runStep(item, task, step);
       const settled = outcome.kind === 'ok'
-        || (step === 'close' && outcome.kind === 'unknown-channel')
-        || (step === 'unfriend' && (outcome.kind === 'not-found' || outcome.kind === 'unknown-user'));
+        || (['close', 'leave', 'leave-silent'].includes(step) && outcome.kind === 'unknown-channel')
+        || (['unfriend', 'unblock', 'cancel-request', 'decline-request'].includes(step) && (outcome.kind === 'not-found' || outcome.kind === 'unknown-user'));
+      if (outcome.kind === 'skipped') {
+        task.after.done.push(`${step} (skipped)`);
+        continue;
+      }
       if (settled) {
         task.after.done.push(step);
         emit('progress');

@@ -39,6 +39,41 @@ test('closed DMs come from friends and from the DM-wide search', async () => {
   assert.equal(discovery.get(env.channels.gus).status, 'none');
 });
 
+test('a closed-chat search cut short picks up where it stopped', async () => {
+  const env = setup();
+  const fresh = createDiscovery({ client: env.readClient, pacer: env.pacer, meId: env.fake.me.id });
+  await fresh.loadOpen();
+  await fresh.findClosedWithPeople();
+  const total = fresh.progress().friendsTotal;
+  assert.ok(total >= 2, 'the fixture needs at least two people without an open DM');
+
+  const calls = [];
+  let controller = new AbortController();
+  let stopAt = 2;
+  const client = {
+    ...env.readClient,
+    dmChannelFor: (userId) => {
+      calls.push(userId);
+      if (calls.length === stopAt) controller.abort();
+      return env.readClient.dmChannelFor(userId);
+    },
+  };
+  const discovery = createDiscovery({ client, pacer: env.pacer, meId: env.fake.me.id });
+  await discovery.loadOpen();
+  await assert.rejects(discovery.findClosedWithPeople({ signal: controller.signal }), { name: 'AbortedError' });
+  const first = calls[0];
+  calls.length = 0;
+  stopAt = Infinity;
+  controller = new AbortController();
+  await discovery.findClosedWithPeople({ signal: controller.signal });
+  assert.ok(!calls.includes(first), 'the person checked before the stop is not asked again');
+  const progress = discovery.progress();
+  assert.equal(progress.friendsTotal, total, 'the total stays the same');
+  assert.equal(progress.friendsDone, total);
+  assert.equal(progress.friends, 'done');
+  assert.deepEqual(discovery.list().map((c) => c.id).sort(), fresh.list().map((c) => c.id).sort());
+});
+
 test('rows show status, my count and my first and last dates', async () => {
   const env = setup();
   const discovery = createDiscovery({ client: env.readClient, pacer: env.pacer, meId: env.fake.me.id });

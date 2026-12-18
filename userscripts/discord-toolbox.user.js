@@ -1148,23 +1148,29 @@ function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWait } = 
     return list();
   }
 
-  // Friends, blocked people and requests whose DM is closed.
+  // Friends, blocked people and requests whose DM is closed. People already
+  // checked are skipped, so a search cut short by a dry run or a run picks up
+  // where it stopped instead of starting over.
+  const checkedPeople = new Set();
   async function findClosedWithPeople({ signal } = {}) {
-    const openWith = new Set([...conversations.values()].filter((c) => c.kind === 'dm').map((c) => c.userId));
+    const openWith = new Set([...conversations.values()].filter((c) => c.kind === 'dm' && !checkedPeople.has(c.userId)).map((c) => c.userId));
     const people = [...relationships.values()].filter((r) => PEOPLE_TYPES.has(r.type) && !openWith.has(r.id));
     progress.friends = 'running';
     progress.friendsTotal = people.length;
-    progress.friendsDone = 0;
+    progress.friendsDone = people.filter((person) => checkedPeople.has(person.id)).length;
     emit('friends');
     for (const person of people) {
+      if (checkedPeople.has(person.id)) continue;
       const result = await call('read', () => client.dmChannelFor(person.id), signal);
-      progress.friendsDone += 1;
-      if (result.kind === 'ok' && result.data?.last_message_id) {
-        add(normalizeChannel(result.data, { relationships, open: false, source: 'friends', meId }));
-      } else if (result.kind === 'signed-out' || result.kind === 'captcha' || result.kind === 'verification') {
+      if (result.kind === 'signed-out' || result.kind === 'captcha' || result.kind === 'verification') {
         progress.friends = 'stopped';
         emit('friends');
         throw failure('friends', result);
+      }
+      checkedPeople.add(person.id);
+      progress.friendsDone += 1;
+      if (result.kind === 'ok' && result.data?.last_message_id) {
+        add(normalizeChannel(result.data, { relationships, open: false, source: 'friends', meId }));
       }
       emit('friends');
     }
@@ -3503,6 +3509,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
       const result = await discovery.scanAllMyChats({ signal });
       setStatus(result.found ? `Found ${result.found} more chats you wrote in.` : 'No other chats found.', 'ok');
       await discovery.countAll(undefined, { signal });
+      resumeCounting();
     } catch (error) {
       if (error?.name !== 'AbortedError') setStatus(`The search stopped: ${safeErrorText(error)}`, 'error');
     }
@@ -3535,6 +3542,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     try {
       for (const id of ids) await discovery.countTheirs(id, { signal });
       if (state.activePick) applyPick(state.activePick);
+      resumeCounting();
     } catch (error) {
       if (error?.name !== 'AbortedError') setStatus(`Counting stopped: ${safeErrorText(error)}`, 'error');
     }
@@ -3707,15 +3715,12 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
   }
 
   // ---- dry run and review ---------------------------------------------------
-  // Background counting continues after a dry run or a run, never alongside it.
+  // Background finding and counting continue after a dry run, a run or any
+  // other read that paused them, never alongside it. The closed-chat search
+  // skips people it already checked, so it picks up where it stopped.
   function resumeCounting() {
     if (!discovery || controller) return;
-    background?.abort();
-    background = new AbortController();
-    const { signal } = background;
-    discovery.countAll(undefined, { signal }).catch((error) => {
-      if (error?.name !== 'AbortedError') setStatus(`Counting stopped: ${safeErrorText(error)}`, 'error');
-    });
+    findInBackground();
   }
 
   async function startDryRun() {
@@ -4093,6 +4098,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
         state.mutuals[userId] = result.kind === 'ok' && Array.isArray(result.data?.mutual_guilds) ? result.data.mutual_guilds.length : null;
         emit('people');
       }
+      resumeCounting();
     } catch (error) {
       if (error?.name !== 'AbortedError') setStatus(`Stopped reading mutual servers: ${safeErrorText(error)}`, 'error');
     }
@@ -5267,7 +5273,7 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     else if (!open && focus) customizeButton.focus();
   }
 
-  function selectTab(id, { focus = false } = {}) {
+  function selectTab(id, { focus = false, ...open } = {}) {
     app.setView(id);
     tabButtons.forEach((button) => {
       const selected = button.dataset.view === id;
@@ -5276,7 +5282,7 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
       if (selected && focus) button.focus();
     });
     sections.forEach((section) => { section.hidden = section.dataset.panel !== id; });
-    views[id].shown?.();
+    views[id].shown?.(open);
   }
 
   // ---- events: tabs, buttons, keys ----------------------------------------------
@@ -5570,7 +5576,7 @@ const THEN_CHOICES = Object.freeze([
 ]);
 
 const DONE = Object.freeze({
-  keep: 'stay as they are',
+  keep: 'stay open',
   close: 'closed',
   'unfriend-close': 'unfriended and closed',
   'block-close': 'blocked and closed',
@@ -5594,7 +5600,7 @@ function afterSummary(conversations, after) {
   for (const [key, count] of groups) {
     const [kind, action] = key.split('|');
     const noun = kind === 'group' ? (count === 1 ? 'group' : 'groups') : (count === 1 ? 'chat' : 'chats');
-    const verb = action === 'keep' ? (count === 1 ? 'stays as it is' : DONE.keep) : DONE[action] ?? action;
+    const verb = action === 'keep' ? (count === 1 ? 'stays open' : DONE.keep) : DONE[action] ?? action;
     parts.push(`${count} ${noun} ${verb}`);
   }
   return parts.join(', ');
@@ -5645,6 +5651,202 @@ function renderIfChanged(element, key, build) {
 
 return Object.freeze({ stableOrder, syncChildren, renderIfChanged });
 })();
+localModules["src/ui/views/action-flow.js"] = (() => {
+const { h, replace, setText } = localModules["src/ui/dom.js"];
+const { icon } = localModules["src/ui/icons.js"];
+const { formatDuration } = localModules["src/engine/pacer.js"];
+const { formatCount } = localModules["src/engine/review.js"];
+const { REASON_TEXT } = localModules["src/ui/app.js"];
+// The reviewed-action flow shared by People, Tidy up and History undo:
+// review (frozen, typed confirmation for unfriend or block) -> run -> summary.
+
+
+
+
+
+
+const ACTION_LABELS = Object.freeze({
+  unfriend: 'Unfriend',
+  block: 'Block',
+  unblock: 'Unblock',
+  ignore: 'Ignore',
+  unignore: 'Unignore',
+  'cancel-request': 'Cancel the request',
+  'decline-request': 'Decline the request',
+  'clear-note': 'Clear my note',
+  'clear-nickname': 'Remove the nickname',
+  close: 'Close the DM',
+  leave: 'Leave the group',
+  'leave-silent': 'Leave the group silently',
+  mute: 'Mute',
+  reopen: 'Reopen the DM',
+  refriend: 'Send a friend request',
+  'reject-request': 'Clear the message request',
+  'mark-read': 'Mark read',
+});
+
+const DANGEROUS = new Set(['unfriend', 'block', 'refriend']);
+const ARM_DELAY_MS = 900;
+
+function resultFor(task) {
+  if (task.status === 'running') return { text: 'Working…', tone: 'info' };
+  if (task.status === 'pending') return { text: 'Waiting', tone: 'info' };
+  if (task.status === 'skipped') return { text: 'Skipped', tone: 'warn' };
+  if (task.after?.status === 'failed') return { text: `Failed${task.reason ? ` (${task.reason.replace(/^after-/, '')})` : ''}`, tone: 'bad' };
+  if (task.after?.status === 'done') return { text: 'Done', tone: 'ok' };
+  return { text: 'Not done', tone: 'warn' };
+}
+
+function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
+  const element = h(doc, 'div', { class: 'stage' });
+  let built = null;
+  let parts = {};
+
+  function buildReview(review, flow) {
+    const counts = {};
+    for (const item of review.items) counts[item.action] = (counts[item.action] ?? 0) + 1;
+    const facts = h(doc, 'dl', { class: 'facts' },
+      Object.entries(counts).map(([action, count]) => h(doc, 'div', {},
+        h(doc, 'dt', { text: ACTION_LABELS[action] ?? action }),
+        h(doc, 'dd', { class: DANGEROUS.has(action) ? 'danger' : '', text: formatCount(count) }))),
+      h(doc, 'div', {}, h(doc, 'dt', { text: 'Time, at this speed' }), h(doc, 'dd', { text: review.estimateMs > 60_000 ? `about ${formatDuration(review.estimateMs)}` : 'under a minute' })),
+      h(doc, 'div', {}, h(doc, 'dt', { text: 'Account' }), h(doc, 'dd', { text: review.accountName || 'This account' })));
+    const confirm = review.confirmation.required ? (() => {
+      const input = h(doc, 'input', { class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': `Type ${review.confirmation.phrase} to confirm`, value: flow.typed });
+      input.addEventListener('input', () => app.setActionTyped(tool, input.value));
+      return h(doc, 'div', { class: 'confirm-box' },
+        h(doc, 'p', {}, 'Unfriending or blocking needs a typed confirmation. Type ', h(doc, 'code', { text: review.confirmation.phrase }), ' to unlock it.'), input);
+    })() : null;
+    const notes = [];
+    if (counts.unfriend) notes.push('Your friend list is saved to History and downloaded as a CSV before anything changes.');
+    if (counts.refriend) notes.push('Each person gets a friend request from you. Nobody becomes your friend until they accept.');
+    if (counts.block) notes.push('Blocking someone also removes them as a friend.');
+    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Reviewed changes' }, review.items.map((item) => h(doc, 'li', { class: 'plan-item' },
+      h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })))));
+    const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), backLabel);
+    back.addEventListener('click', () => app.closeActionFlow(tool));
+    const dangerous = Object.keys(counts).some((action) => DANGEROUS.has(action));
+    const start = h(doc, 'button', { class: `btn ${dangerous ? 'danger' : 'primary'}`, type: 'button', text: `Apply ${formatCount(review.items.length)} change${review.items.length === 1 ? '' : 's'}` });
+    // "Apply" sits where "Review" was and the review opens at once, so it
+    // stays off for a moment: a double click on "Review" can't apply anything.
+    const arming = { armed: false };
+    start.addEventListener('click', () => { if (arming.armed) app.startActionRun(tool); });
+    doc.defaultView?.setTimeout(() => {
+      arming.armed = true;
+      if (parts.start === start) start.disabled = !app.canStartAction(tool);
+    }, ARM_DELAY_MS);
+    const reason = h(doc, 'span', { class: 'reason', 'aria-live': 'polite' });
+    replace(element,
+      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
+        h(doc, 'p', { class: 'lede', text: 'Nothing has changed yet. Only this list can run, on this account.' }),
+        facts, confirm, notes.length ? h(doc, 'div', { class: 'notice' }, icon(doc, 'info'), h(doc, 'p', { text: notes.join(' ') })) : null),
+      list,
+      h(doc, 'div', { class: 'footer-bar' }, reason, back, h(doc, 'span', { class: 'grow' }), start));
+    parts = { start, reason, arming };
+  }
+
+  function updateReview(review) {
+    const ready = app.canStartAction(tool);
+    parts.start.disabled = !ready || !parts.arming.armed;
+    let why = '';
+    if (!ready && app.isRunning()) why = 'Another run is going. Let it finish first.';
+    else if (!ready && Date.now() >= review.expiresAt) why = 'This review expired. Go back and review again.';
+    else if (!ready && review.confirmation.required) why = `Type ${review.confirmation.phrase} above to unlock.`;
+    setText(parts.reason, why);
+    parts.reason.hidden = !why;
+  }
+
+  function buildRun(review) {
+    const title = h(doc, 'h2', { text: 'Working' });
+    const line = h(doc, 'p', { class: 'run-line num' });
+    const waiting = h(doc, 'div', { class: 'notice warning', hidden: true, role: 'status' });
+    const rows = review.items.map((item) => {
+      const result = h(doc, 'span', { class: 'result' });
+      const li = h(doc, 'li', { class: 'plan-item' }, h(doc, 'div', { class: 'top' },
+        h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })), result);
+      return { li, result };
+    });
+    const pause = h(doc, 'button', { class: 'btn', type: 'button' });
+    pause.addEventListener('click', () => (app.state.run?.status === 'paused' ? app.resume() : app.pause()));
+    const skip = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'skip', { size: 18 }), 'Skip');
+    skip.addEventListener('click', () => app.skip());
+    const stop = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'stop', { size: 18 }), 'Stop');
+    stop.addEventListener('click', () => app.stop());
+    replace(element, h(doc, 'div', { class: 'run-head' }, title, line, waiting),
+      h(doc, 'ul', { class: 'list', 'aria-label': 'Progress' }, rows.map((row) => row.li)),
+      h(doc, 'div', { class: 'footer-bar' }, pause, skip, stop));
+    parts = { title, line, waiting, rows, pause };
+  }
+
+  function updateRun(run) {
+    if (!run) return;
+    const paused = run.status === 'paused';
+    setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Working');
+    const done = run.tasks.filter((task) => task.after?.status === 'done').length;
+    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}`);
+    replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
+    parts.pause.className = paused ? 'btn primary' : 'btn';
+    let notice = null;
+    if (run.need === 'captcha' && paused) notice = 'Do one of these steps by hand in Discord and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
+    else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
+    else if (run.waiting?.reason?.startsWith('rate-limited')) notice = `Discord asked to slow down. Waiting ${formatDuration(run.waiting.ms)}.`;
+    parts.waiting.hidden = !notice;
+    if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
+    parts.rows.forEach((row, index) => {
+      const task = run.tasks[index];
+      if (!task) return;
+      const result = resultFor(task);
+      setText(row.result, result.text);
+      row.result.dataset.tone = result.tone;
+      row.li.dataset.state = task.status;
+    });
+  }
+
+  function buildSummary(review, summary) {
+    const done = summary.tasks.filter((task) => task.afterStatus === 'done').length;
+    const ok = summary.status === 'completed' && done === summary.tasks.length;
+    const sentence = `${formatCount(done)} of ${formatCount(summary.tasks.length)} change${summary.tasks.length === 1 ? '' : 's'} done.${ok ? '' : ` ${REASON_TEXT[summary.reason] ?? ''}`}`;
+    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Results' }, summary.tasks.map((task, index) => {
+      const result = resultFor({ ...task, after: { status: task.afterStatus } });
+      return h(doc, 'li', { class: 'plan-item' },
+        h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: task.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[review.items[index]?.action] ?? '' })),
+        h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }));
+    }));
+    const download = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'download', { size: 18 }), 'Download report');
+    download.addEventListener('click', () => app.exportHistory('csv'));
+    const close = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Done' });
+    close.addEventListener('click', () => app.closeActionFlow(tool));
+    replace(element,
+      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: ok ? 'Done' : 'Run ended' }),
+        h(doc, 'div', { class: `notice ${ok ? 'ok' : 'warning'}` }, icon(doc, ok ? 'check' : 'alert'), h(doc, 'p', { text: sentence.trim() }))),
+      list, h(doc, 'div', { class: 'footer-bar' }, download, h(doc, 'span', { class: 'grow' }), close));
+    parts = {};
+  }
+
+  return {
+    element,
+    active: (state) => state.actions[tool]?.step !== 'pick',
+    update(state) {
+      const flow = state.actions[tool];
+      if (!flow || flow.step === 'pick') {
+        built = null;
+        return;
+      }
+      const key = `${flow.step}:${flow.review?.id}`;
+      if (built !== key) {
+        built = key;
+        if (flow.step === 'review') buildReview(flow.review, flow);
+        else if (flow.step === 'run') buildRun(flow.review);
+        else if (flow.step === 'summary') buildSummary(flow.review, flow.summary ?? state.summary);
+      }
+      if (flow.step === 'review') updateReview(flow.review);
+      if (flow.step === 'run') updateRun(state.runTool === tool ? state.run : null);
+    },
+  };
+}
+
+return Object.freeze({ ACTION_LABELS, ARM_DELAY_MS, createActionFlow });
+})();
 localModules["src/ui/views/dm-cleaner.js"] = (() => {
 const { h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
@@ -5655,9 +5857,11 @@ const { AFTER_ACTIONS, formatCount } = localModules["src/engine/review.js"];
 const { REASON_TEXT } = localModules["src/ui/app.js"];
 const { afterSummary, DELETE_CHOICES, deleteChoice, SHOW, showCount, showFor, THEN_CHOICES } = localModules["src/ui/cleaner-choices.js"];
 const { renderIfChanged, stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
+const { ARM_DELAY_MS } = localModules["src/ui/views/action-flow.js"];
 // DM Cleaner: find, pick, choose what goes and what happens after, review,
 // run. Forms are built once per step so typing never loses focus; live parts
 // (counts, progress, strips) update in place.
+
 
 
 
@@ -5787,7 +5991,7 @@ function createDmCleanerView({ doc, app }) {
       next.focus();
     });
     const tidyLink = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Open Tidy up' });
-    tidyLink.addEventListener('click', () => app.openTab?.('tidy'));
+    tidyLink.addEventListener('click', () => app.openTab?.('tidy', { task: 'groups' }));
     const groupsHint = h(doc, 'div', { class: 'inline-note', hidden: true },
       h(doc, 'p', { class: 'hint', text: 'To leave groups without deleting anything, use Tidy up.' }), tidyLink);
 
@@ -6075,9 +6279,9 @@ function createDmCleanerView({ doc, app }) {
     const mine = selected.reduce((sum, c) => sum + (c.counts.mine ?? 0), 0);
     const anyCounted = selected.some((c) => c.counts.state === 'counted');
     if (selected.length) {
-      const what = `${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}${anyCounted ? `, about ${formatCount(mine)} of your messages` : ''}.`;
+      const what = `${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'} ticked${anyCounted ? `, about ${formatCount(mine)} of your messages` : ''}.`;
       const after = afterSummary(selected, state.after);
-      setText(parts.actionHint, `${what} Then ${after}.`);
+      setText(parts.actionHint, `${what} After cleaning: ${after}.`);
     } else {
       setText(parts.actionHint, 'Tick the chats to clean. Nothing changes before the dry run.');
     }
@@ -6274,10 +6478,11 @@ function createDmCleanerView({ doc, app }) {
     if (parts.built !== key) {
       const totals = review.totals;
       const fact = (label, value, danger = false) => h(doc, 'div', {}, h(doc, 'dt', { text: label }), h(doc, 'dd', { class: danger ? 'danger' : '', text: value }));
+      const n = (count, one, many) => `${formatCount(count)} ${count === 1 ? one : many}`;
       const afterBits = [
-        totals.closes ? `${totals.closes} closed` : null, totals.unfriends ? `${totals.unfriends} unfriended` : null,
-        totals.blocks ? `${totals.blocks} blocked` : null, totals.ignores ? `${totals.ignores} ignored` : null,
-        totals.leaves ? `${totals.leaves} left` : null, totals.mutes ? `${totals.mutes} muted` : null,
+        totals.closes ? `${n(totals.closes, 'chat', 'chats')} closed` : null, totals.unfriends ? `${n(totals.unfriends, 'person', 'people')} unfriended` : null,
+        totals.blocks ? `${n(totals.blocks, 'person', 'people')} blocked` : null, totals.ignores ? `${n(totals.ignores, 'person', 'people')} ignored` : null,
+        totals.leaves ? `${n(totals.leaves, 'group', 'groups')} left` : null, totals.mutes ? `${n(totals.mutes, 'chat', 'chats')} muted` : null,
       ].filter(Boolean);
       const anyEstimate = review.items.some((item) => !item.expected.exact);
       const facts = h(doc, 'dl', { class: 'facts' },
@@ -6305,20 +6510,28 @@ function createDmCleanerView({ doc, app }) {
           h(doc, 'p', { id: 'dt-confirm-help' }, 'This is a big run. Type ', h(doc, 'code', { text: review.confirmation.phrase }), ' to unlock it.'),
           input);
       })() : null;
-      const expires = h(doc, 'p', { class: 'small muted', text: `Frozen for this account, these ${review.items.length} chats, this scope and these after-actions. It expires at ${new Date(review.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` });
+      const until = new Date(review.expiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const expires = h(doc, 'p', { class: 'small muted', text: `Only this plan can run, on this account, until ${until}. Change anything and it needs a new dry run.` });
       replace(parts.holder, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
         h(doc, 'p', { class: 'lede', text: app.describeScope() }), facts, confirm, expires, legend), items);
       const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'Chats');
       back.addEventListener('click', () => app.setStep('chats'));
       const label = totals.messages > 0 ? `Delete ${formatCount(totals.messages)} messages` : 'Run';
       const start = h(doc, 'button', { class: `btn ${totals.messages > 0 || totals.blocks || totals.unfriends ? 'danger' : 'primary'}`, type: 'button', text: label });
-      start.addEventListener('click', () => app.startRun());
+      // The start button sits where "Dry run" was. It stays off for a moment so
+      // a double click on "Dry run" can't land on it.
+      const arming = { armed: false };
+      start.addEventListener('click', () => { if (arming.armed) app.startRun(); });
+      doc.defaultView?.setTimeout(() => {
+        arming.armed = true;
+        if (parts.start === start) start.disabled = !app.canStart();
+      }, ARM_DELAY_MS);
       const reason = h(doc, 'span', { class: 'reason', 'aria-live': 'polite' });
       replace(parts.footer, reason, back, h(doc, 'span', { class: 'grow' }), start);
-      Object.assign(parts, { built: key, start, reason });
+      Object.assign(parts, { built: key, start, reason, arming });
     }
     const ready = app.canStart();
-    parts.start.disabled = !ready;
+    parts.start.disabled = !ready || !parts.arming.armed;
     let why = '';
     if (!ready) {
       if (Date.now() >= review.expiresAt) why = 'This review expired. Go back and run the dry run again.';
@@ -6480,201 +6693,15 @@ function createDmCleanerView({ doc, app }) {
 
 return Object.freeze({ monthYear, AVATAR_COLORS, avatarColor, avatarFor, strip, updateStrip, reviewCells, runCells, taskResult, createDmCleanerView });
 })();
-localModules["src/ui/views/action-flow.js"] = (() => {
-const { h, replace, setText } = localModules["src/ui/dom.js"];
-const { icon } = localModules["src/ui/icons.js"];
-const { formatDuration } = localModules["src/engine/pacer.js"];
-const { formatCount } = localModules["src/engine/review.js"];
-const { REASON_TEXT } = localModules["src/ui/app.js"];
-// The reviewed-action flow shared by People, Tidy up and History undo:
-// review (frozen, typed confirmation for unfriend or block) -> run -> summary.
-
-
-
-
-
-
-const ACTION_LABELS = Object.freeze({
-  unfriend: 'Unfriend',
-  block: 'Block',
-  unblock: 'Unblock',
-  ignore: 'Ignore',
-  unignore: 'Unignore',
-  'cancel-request': 'Cancel the request',
-  'decline-request': 'Decline the request',
-  'clear-note': 'Clear my note',
-  'clear-nickname': 'Remove the nickname',
-  close: 'Close the DM',
-  leave: 'Leave the group',
-  'leave-silent': 'Leave the group silently',
-  mute: 'Mute',
-  reopen: 'Reopen the DM',
-  refriend: 'Send a friend request',
-  'reject-request': 'Clear the message request',
-  'mark-read': 'Mark read',
-});
-
-const DANGEROUS = new Set(['unfriend', 'block', 'refriend']);
-
-function resultFor(task) {
-  if (task.status === 'running') return { text: 'Working…', tone: 'info' };
-  if (task.status === 'pending') return { text: 'Waiting', tone: 'info' };
-  if (task.status === 'skipped') return { text: 'Skipped', tone: 'warn' };
-  if (task.after?.status === 'failed') return { text: `Failed${task.reason ? ` (${task.reason.replace(/^after-/, '')})` : ''}`, tone: 'bad' };
-  if (task.after?.status === 'done') return { text: 'Done', tone: 'ok' };
-  return { text: 'Not done', tone: 'warn' };
-}
-
-function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
-  const element = h(doc, 'div', { class: 'stage' });
-  let built = null;
-  let parts = {};
-
-  function buildReview(review, flow) {
-    const counts = {};
-    for (const item of review.items) counts[item.action] = (counts[item.action] ?? 0) + 1;
-    const facts = h(doc, 'dl', { class: 'facts' },
-      Object.entries(counts).map(([action, count]) => h(doc, 'div', {},
-        h(doc, 'dt', { text: ACTION_LABELS[action] ?? action }),
-        h(doc, 'dd', { class: DANGEROUS.has(action) ? 'danger' : '', text: formatCount(count) }))),
-      h(doc, 'div', {}, h(doc, 'dt', { text: 'Time, at this speed' }), h(doc, 'dd', { text: review.estimateMs > 60_000 ? `about ${formatDuration(review.estimateMs)}` : 'under a minute' })),
-      h(doc, 'div', {}, h(doc, 'dt', { text: 'Account' }), h(doc, 'dd', { text: review.accountName || 'This account' })));
-    const confirm = review.confirmation.required ? (() => {
-      const input = h(doc, 'input', { class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': `Type ${review.confirmation.phrase} to confirm`, value: flow.typed });
-      input.addEventListener('input', () => app.setActionTyped(tool, input.value));
-      return h(doc, 'div', { class: 'confirm-box' },
-        h(doc, 'p', {}, 'Unfriending or blocking needs a typed confirmation. Type ', h(doc, 'code', { text: review.confirmation.phrase }), ' to unlock it.'), input);
-    })() : null;
-    const notes = [];
-    if (counts.unfriend) notes.push('Your friend list is saved to History and downloaded as a CSV before anything changes.');
-    if (counts.refriend) notes.push('Each person gets a friend request from you. Nobody becomes your friend until they accept.');
-    if (counts.block) notes.push('Blocking someone also removes them as a friend.');
-    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Reviewed changes' }, review.items.map((item) => h(doc, 'li', { class: 'plan-item' },
-      h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })))));
-    const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), backLabel);
-    back.addEventListener('click', () => app.closeActionFlow(tool));
-    const dangerous = Object.keys(counts).some((action) => DANGEROUS.has(action));
-    const start = h(doc, 'button', { class: `btn ${dangerous ? 'danger' : 'primary'}`, type: 'button', text: `Apply ${formatCount(review.items.length)} change${review.items.length === 1 ? '' : 's'}` });
-    start.addEventListener('click', () => app.startActionRun(tool));
-    const reason = h(doc, 'span', { class: 'reason', 'aria-live': 'polite' });
-    replace(element,
-      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
-        h(doc, 'p', { class: 'lede', text: 'Nothing has changed yet. This list is frozen: this account and exactly these people and chats.' }),
-        facts, confirm, notes.length ? h(doc, 'div', { class: 'notice' }, icon(doc, 'info'), h(doc, 'p', { text: notes.join(' ') })) : null),
-      list,
-      h(doc, 'div', { class: 'footer-bar' }, reason, back, h(doc, 'span', { class: 'grow' }), start));
-    parts = { start, reason };
-  }
-
-  function updateReview(review) {
-    const ready = app.canStartAction(tool);
-    parts.start.disabled = !ready;
-    let why = '';
-    if (!ready && app.isRunning()) why = 'Another run is going. Let it finish first.';
-    else if (!ready && Date.now() >= review.expiresAt) why = 'This review expired. Go back and review again.';
-    else if (!ready && review.confirmation.required) why = `Type ${review.confirmation.phrase} above to unlock.`;
-    setText(parts.reason, why);
-    parts.reason.hidden = !why;
-  }
-
-  function buildRun(review) {
-    const title = h(doc, 'h2', { text: 'Working' });
-    const line = h(doc, 'p', { class: 'run-line num' });
-    const waiting = h(doc, 'div', { class: 'notice warning', hidden: true, role: 'status' });
-    const rows = review.items.map((item) => {
-      const result = h(doc, 'span', { class: 'result' });
-      const li = h(doc, 'li', { class: 'plan-item' }, h(doc, 'div', { class: 'top' },
-        h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })), result);
-      return { li, result };
-    });
-    const pause = h(doc, 'button', { class: 'btn', type: 'button' });
-    pause.addEventListener('click', () => (app.state.run?.status === 'paused' ? app.resume() : app.pause()));
-    const skip = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'skip', { size: 18 }), 'Skip');
-    skip.addEventListener('click', () => app.skip());
-    const stop = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'stop', { size: 18 }), 'Stop');
-    stop.addEventListener('click', () => app.stop());
-    replace(element, h(doc, 'div', { class: 'run-head' }, title, line, waiting),
-      h(doc, 'ul', { class: 'list', 'aria-label': 'Progress' }, rows.map((row) => row.li)),
-      h(doc, 'div', { class: 'footer-bar' }, pause, skip, stop));
-    parts = { title, line, waiting, rows, pause };
-  }
-
-  function updateRun(run) {
-    if (!run) return;
-    const paused = run.status === 'paused';
-    setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Working');
-    const done = run.tasks.filter((task) => task.after?.status === 'done').length;
-    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}`);
-    replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
-    parts.pause.className = paused ? 'btn primary' : 'btn';
-    let notice = null;
-    if (run.need === 'captcha' && paused) notice = 'Do one of these steps by hand in Discord and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
-    else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
-    else if (run.waiting?.reason?.startsWith('rate-limited')) notice = `Discord asked to slow down. Waiting ${formatDuration(run.waiting.ms)}.`;
-    parts.waiting.hidden = !notice;
-    if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
-    parts.rows.forEach((row, index) => {
-      const task = run.tasks[index];
-      if (!task) return;
-      const result = resultFor(task);
-      setText(row.result, result.text);
-      row.result.dataset.tone = result.tone;
-      row.li.dataset.state = task.status;
-    });
-  }
-
-  function buildSummary(review, summary) {
-    const done = summary.tasks.filter((task) => task.afterStatus === 'done').length;
-    const ok = summary.status === 'completed' && done === summary.tasks.length;
-    const sentence = `${formatCount(done)} of ${formatCount(summary.tasks.length)} change${summary.tasks.length === 1 ? '' : 's'} done.${ok ? '' : ` ${REASON_TEXT[summary.reason] ?? ''}`}`;
-    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Results' }, summary.tasks.map((task, index) => {
-      const result = resultFor({ ...task, after: { status: task.afterStatus } });
-      return h(doc, 'li', { class: 'plan-item' },
-        h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: task.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[review.items[index]?.action] ?? '' })),
-        h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }));
-    }));
-    const download = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'download', { size: 18 }), 'Download report');
-    download.addEventListener('click', () => app.exportHistory('csv'));
-    const close = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Done' });
-    close.addEventListener('click', () => app.closeActionFlow(tool));
-    replace(element,
-      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: ok ? 'Done' : 'Run ended' }),
-        h(doc, 'div', { class: `notice ${ok ? 'ok' : 'warning'}` }, icon(doc, ok ? 'check' : 'alert'), h(doc, 'p', { text: sentence.trim() }))),
-      list, h(doc, 'div', { class: 'footer-bar' }, download, h(doc, 'span', { class: 'grow' }), close));
-    parts = {};
-  }
-
-  return {
-    element,
-    active: (state) => state.actions[tool]?.step !== 'pick',
-    update(state) {
-      const flow = state.actions[tool];
-      if (!flow || flow.step === 'pick') {
-        built = null;
-        return;
-      }
-      const key = `${flow.step}:${flow.review?.id}`;
-      if (built !== key) {
-        built = key;
-        if (flow.step === 'review') buildReview(flow.review, flow);
-        else if (flow.step === 'run') buildRun(flow.review);
-        else if (flow.step === 'summary') buildSummary(flow.review, flow.summary ?? state.summary);
-      }
-      if (flow.step === 'review') updateReview(flow.review);
-      if (flow.step === 'run') updateRun(state.runTool === tool ? state.run : null);
-    },
-  };
-}
-
-return Object.freeze({ ACTION_LABELS, createActionFlow });
-})();
 localModules["src/ui/views/basic.js"] = (() => {
 const { h, replace } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
-const { formatCount, AFTER_ACTIONS } = localModules["src/engine/review.js"];
+const { formatCount } = localModules["src/engine/review.js"];
 const { REASON_TEXT } = localModules["src/ui/app.js"];
+const { THEN_CHOICES } = localModules["src/ui/cleaner-choices.js"];
 const { createActionFlow } = localModules["src/ui/views/action-flow.js"];
 // First run, the loading/sign-in gate, Settings and History.
+
 
 
 
@@ -6751,9 +6778,11 @@ function createSettingsView({ doc, app }) {
     input.addEventListener('change', () => app.setSetting(key, input.checked));
     return { input, node: h(doc, 'label', { class: 'check' }, input, h(doc, 'span', {}, label, hint ? h(doc, 'span', { class: 'hint', text: hint }) : null)) };
   };
-  const after = h(doc, 'select', { class: 'input', 'aria-label': 'Default after-action' },
-    Object.entries(AFTER_ACTIONS).map(([value, spec]) => h(doc, 'option', { value, text: spec.label })));
-  after.value = s.defaultAfter;
+  // Same choices and words as DM Cleaner's "Then".
+  const thenValue = (value) => (THEN_CHOICES.some((choice) => choice.id === value) ? value : 'keep');
+  const after = h(doc, 'select', { class: 'input', id: 'dt-default-then' },
+    THEN_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })));
+  after.value = thenValue(s.defaultAfter);
   after.addEventListener('change', () => app.setSetting('defaultAfter', after.value));
   const skip = check('skipPinned', 'Skip pinned messages by default');
   const notes = check('notifications', 'Notify me when a run ends', 'A Tampermonkey notification.');
@@ -6788,11 +6817,11 @@ function createSettingsView({ doc, app }) {
   const element = h(doc, 'div', { class: 'view' },
     h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Speed' }), speed.group,
       h(doc, 'p', { class: 'lede', text: 'Careful is the default. There is no faster setting: Discord limits deletes per chat, and going faster only earns waits.' })),
-    h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Whitelist' }),
-      h(doc, 'p', { class: 'lede', text: 'Starred people and groups are never touched by any tool. The list is kept for this Discord account.' }),
+    h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Starred' }),
+      h(doc, 'p', { class: 'lede', text: 'Starred people and chats are never touched by any tool. Stars are kept for this Discord account only.' }),
       pasted, h(doc, 'div', { class: 'row-flex' }, starPasted, starFriends), starResult, starredList),
     h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Defaults' }),
-      h(doc, 'div', { class: 'field' }, h(doc, 'label', { text: 'After a wipe' }), after), skip.node),
+      h(doc, 'div', { class: 'field' }, h(doc, 'label', { for: 'dt-default-then', text: 'Then, in DM Cleaner' }), after), skip.node),
     h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Rolling auto-clean' }),
       h(doc, 'p', { class: 'lede', text: 'Keeps only your last days of messages in the chats you choose. It checks at most once a day while Discord is open, deletes at most 500 messages a day, logs to History and shows a summary. It never closes, blocks or unfriends, and starred chats are skipped.' }),
       autoList, h(doc, 'div', { class: 'row-flex' }, h(doc, 'label', { class: 'row-flex' }, autoDays, h(doc, 'span', { class: 'small muted', text: 'days kept' })), autoAdd, autoNow)),
@@ -6818,7 +6847,7 @@ function createSettingsView({ doc, app }) {
       }
       speed.set(state.settings.speed);
       theme.set(state.settings.theme);
-      after.value = state.settings.defaultAfter;
+      after.value = thenValue(state.settings.defaultAfter);
       skip.input.checked = state.settings.skipPinned;
       notes.input.checked = state.settings.notifications;
       keys.input.checked = state.settings.shortcut;
@@ -6982,7 +7011,7 @@ function createPeopleView({ doc, app }) {
     render(app.state);
   });
   const cleanSlate = h(doc, 'button', { class: 'pick-option', type: 'button' }, icon(doc, 'chevronRight', { size: 18 }),
-    h(doc, 'span', {}, h(doc, 'strong', { text: 'Clean slate' }), h(doc, 'span', { class: 'hint', text: 'Opens DM Cleaner with every chat except your whitelist: wipe and close, friends kept.' })));
+    h(doc, 'span', {}, h(doc, 'strong', { text: 'Clean slate' }), h(doc, 'span', { class: 'hint', text: 'Opens DM Cleaner with every chat except starred ones: wipe and close, friends kept.' })));
   cleanSlate.addEventListener('click', () => { app.applyPick('clean-slate'); app.openTab?.('cleaner'); });
   const exitPlan = h(doc, 'button', { class: 'pick-option', type: 'button' }, icon(doc, 'chevronRight', { size: 18 }),
     h(doc, 'span', {}, h(doc, 'strong', { text: 'Exit plan for one person' }), h(doc, 'span', { class: 'hint', text: 'Select one person first. Wipes your side of your DM, clears your note and nickname, blocks them and closes the DM.' })));
@@ -7198,7 +7227,8 @@ function tasks(app, settings) {
       rows: openDms.filter((c) => c.lastActivityAt && now - c.lastActivityAt > settings.quietMonths * 30 * DAY).map((c) => toRow(c, 'close')),
     },
     { id: 'deleted', label: 'Close DMs with deleted accounts', hint: 'The account no longer exists.', rows: openDms.filter((c) => c.status === 'deleted').map((c) => toRow(c, 'close')) },
-    { id: 'groups', label: 'Leave group chats', hint: 'Pick the group chats to leave. Leaving silently skips the “left the group” notice.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
+    // Nothing is ticked to start with: leaving is hard to undo, so each group is picked by hand.
+    { id: 'groups', label: 'Leave group chats', hint: 'Tick the group chats to leave.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true, pickByHand: true },
     { id: 'empty-groups', label: 'Leave empty group chats', hint: 'Group chats with no messages.', rows: groups.filter((c) => !c.lastMessageId).map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
     {
       id: 'outgoing', label: `Cancel requests older than ${settings.requestDays} days`, hint: 'Friend requests you sent that were never answered.', setting: 'requestDays',
@@ -7238,7 +7268,7 @@ function createTidyView({ doc, app }) {
   const empty = h(doc, 'p', { class: 'empty', hidden: true });
   replace(picker,
     h(doc, 'div', { class: 'view tight' }, h(doc, 'h2', { text: 'Tidy up' }),
-      h(doc, 'p', { class: 'lede', text: 'Nothing here deletes messages. Starred people and groups are left out.' }), taskList, taskHint, options),
+      h(doc, 'p', { class: 'lede', text: 'Nothing here deletes messages. Starred chats are skipped.' }), taskList, taskHint, options),
     h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, all, none, count), list, empty,
     h(doc, 'div', { class: 'footer-bar' }, h(doc, 'span', { class: 'grow' }), review));
 
@@ -7257,7 +7287,8 @@ function createTidyView({ doc, app }) {
     }
     if (task.leave) {
       const silent = h(doc, 'input', { type: 'checkbox', checked: local.settings.leaveSilently });
-      silent.addEventListener('change', () => { local.settings.leaveSilently = silent.checked; local.lastTask = null; render(); });
+      // Same groups either way, so the ticks stay.
+      silent.addEventListener('change', () => { local.settings.leaveSilently = silent.checked; render(); });
       nodes.push(h(doc, 'label', { class: 'check' }, silent, h(doc, 'span', {}, 'Leave silently', h(doc, 'span', { class: 'hint', text: 'Others don’t see a “left the group” notice.' }))));
     }
     replace(options, nodes);
@@ -7307,7 +7338,7 @@ function createTidyView({ doc, app }) {
     let reset = false;
     if (local.lastTask !== task.id) {
       local.lastTask = task.id;
-      local.selection = new Set(task.rows.map((row) => row.key));
+      local.selection = new Set(task.pickByHand ? [] : task.rows.map((row) => row.key));
       renderOptions(task);
       reset = true;
     }
@@ -7348,7 +7379,13 @@ function createTidyView({ doc, app }) {
       flow.element.hidden = !active;
       if (!active && state.phase === 'ready' && state.view === 'tidy') render();
     },
-    shown: () => render(),
+    shown: ({ task } = {}) => {
+      if (task) {
+        chosen = true;
+        local.task = task;
+      }
+      render();
+    },
   };
 }
 
@@ -7404,7 +7441,7 @@ async function main(global = globalThis) {
     doc, app, platform, views, layout,
     saveLayout: (value) => { platform.set(STORAGE_KEYS.layout, value); },
   });
-  app.openTab = (id) => shell.selectTab(id);
+  app.openTab = (id, options) => shell.selectTab(id, options);
   doc.documentElement.append(shell.host);
   shell.render();
   app.start().catch((error) => {

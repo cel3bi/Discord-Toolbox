@@ -28,6 +28,7 @@ export const ACTION_LABELS = Object.freeze({
 });
 
 const DANGEROUS = new Set(['unfriend', 'block', 'refriend']);
+export const ARM_DELAY_MS = 900;
 
 function resultFor(task) {
   if (task.status === 'running') return { text: 'Working…', tone: 'info' };
@@ -68,20 +69,27 @@ export function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
     back.addEventListener('click', () => app.closeActionFlow(tool));
     const dangerous = Object.keys(counts).some((action) => DANGEROUS.has(action));
     const start = h(doc, 'button', { class: `btn ${dangerous ? 'danger' : 'primary'}`, type: 'button', text: `Apply ${formatCount(review.items.length)} change${review.items.length === 1 ? '' : 's'}` });
-    start.addEventListener('click', () => app.startActionRun(tool));
+    // "Apply" sits where "Review" was and the review opens at once, so it
+    // stays off for a moment: a double click on "Review" can't apply anything.
+    const arming = { armed: false };
+    start.addEventListener('click', () => { if (arming.armed) app.startActionRun(tool); });
+    doc.defaultView?.setTimeout(() => {
+      arming.armed = true;
+      if (parts.start === start) start.disabled = !app.canStartAction(tool);
+    }, ARM_DELAY_MS);
     const reason = h(doc, 'span', { class: 'reason', 'aria-live': 'polite' });
     replace(element,
       h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
-        h(doc, 'p', { class: 'lede', text: 'Nothing has changed yet. This list is frozen: this account and exactly these people and chats.' }),
+        h(doc, 'p', { class: 'lede', text: 'Nothing has changed yet. Only this list can run, on this account.' }),
         facts, confirm, notes.length ? h(doc, 'div', { class: 'notice' }, icon(doc, 'info'), h(doc, 'p', { text: notes.join(' ') })) : null),
       list,
       h(doc, 'div', { class: 'footer-bar' }, reason, back, h(doc, 'span', { class: 'grow' }), start));
-    parts = { start, reason };
+    parts = { start, reason, arming };
   }
 
   function updateReview(review) {
     const ready = app.canStartAction(tool);
-    parts.start.disabled = !ready;
+    parts.start.disabled = !ready || !parts.arming.armed;
     let why = '';
     if (!ready && app.isRunning()) why = 'Another run is going. Let it finish first.';
     else if (!ready && Date.now() >= review.expiresAt) why = 'This review expired. Go back and review again.';

@@ -11,6 +11,7 @@ import { AFTER_ACTIONS, formatCount } from '../../engine/review.js';
 import { REASON_TEXT } from '../app.js';
 import { afterSummary, DELETE_CHOICES, deleteChoice, SHOW, showCount, showFor, THEN_CHOICES } from '../cleaner-choices.js';
 import { renderIfChanged, stableOrder, syncChildren } from '../stable-list.js';
+import { ARM_DELAY_MS } from './action-flow.js';
 
 const STRIP_CELLS = 24;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -131,7 +132,7 @@ export function createDmCleanerView({ doc, app }) {
       next.focus();
     });
     const tidyLink = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Open Tidy up' });
-    tidyLink.addEventListener('click', () => app.openTab?.('tidy'));
+    tidyLink.addEventListener('click', () => app.openTab?.('tidy', { task: 'groups' }));
     const groupsHint = h(doc, 'div', { class: 'inline-note', hidden: true },
       h(doc, 'p', { class: 'hint', text: 'To leave groups without deleting anything, use Tidy up.' }), tidyLink);
 
@@ -419,9 +420,9 @@ export function createDmCleanerView({ doc, app }) {
     const mine = selected.reduce((sum, c) => sum + (c.counts.mine ?? 0), 0);
     const anyCounted = selected.some((c) => c.counts.state === 'counted');
     if (selected.length) {
-      const what = `${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}${anyCounted ? `, about ${formatCount(mine)} of your messages` : ''}.`;
+      const what = `${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'} ticked${anyCounted ? `, about ${formatCount(mine)} of your messages` : ''}.`;
       const after = afterSummary(selected, state.after);
-      setText(parts.actionHint, `${what} Then ${after}.`);
+      setText(parts.actionHint, `${what} After cleaning: ${after}.`);
     } else {
       setText(parts.actionHint, 'Tick the chats to clean. Nothing changes before the dry run.');
     }
@@ -618,10 +619,11 @@ export function createDmCleanerView({ doc, app }) {
     if (parts.built !== key) {
       const totals = review.totals;
       const fact = (label, value, danger = false) => h(doc, 'div', {}, h(doc, 'dt', { text: label }), h(doc, 'dd', { class: danger ? 'danger' : '', text: value }));
+      const n = (count, one, many) => `${formatCount(count)} ${count === 1 ? one : many}`;
       const afterBits = [
-        totals.closes ? `${totals.closes} closed` : null, totals.unfriends ? `${totals.unfriends} unfriended` : null,
-        totals.blocks ? `${totals.blocks} blocked` : null, totals.ignores ? `${totals.ignores} ignored` : null,
-        totals.leaves ? `${totals.leaves} left` : null, totals.mutes ? `${totals.mutes} muted` : null,
+        totals.closes ? `${n(totals.closes, 'chat', 'chats')} closed` : null, totals.unfriends ? `${n(totals.unfriends, 'person', 'people')} unfriended` : null,
+        totals.blocks ? `${n(totals.blocks, 'person', 'people')} blocked` : null, totals.ignores ? `${n(totals.ignores, 'person', 'people')} ignored` : null,
+        totals.leaves ? `${n(totals.leaves, 'group', 'groups')} left` : null, totals.mutes ? `${n(totals.mutes, 'chat', 'chats')} muted` : null,
       ].filter(Boolean);
       const anyEstimate = review.items.some((item) => !item.expected.exact);
       const facts = h(doc, 'dl', { class: 'facts' },
@@ -649,20 +651,28 @@ export function createDmCleanerView({ doc, app }) {
           h(doc, 'p', { id: 'dt-confirm-help' }, 'This is a big run. Type ', h(doc, 'code', { text: review.confirmation.phrase }), ' to unlock it.'),
           input);
       })() : null;
-      const expires = h(doc, 'p', { class: 'small muted', text: `Frozen for this account, these ${review.items.length} chats, this scope and these after-actions. It expires at ${new Date(review.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` });
+      const until = new Date(review.expiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const expires = h(doc, 'p', { class: 'small muted', text: `Only this plan can run, on this account, until ${until}. Change anything and it needs a new dry run.` });
       replace(parts.holder, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
         h(doc, 'p', { class: 'lede', text: app.describeScope() }), facts, confirm, expires, legend), items);
       const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'Chats');
       back.addEventListener('click', () => app.setStep('chats'));
       const label = totals.messages > 0 ? `Delete ${formatCount(totals.messages)} messages` : 'Run';
       const start = h(doc, 'button', { class: `btn ${totals.messages > 0 || totals.blocks || totals.unfriends ? 'danger' : 'primary'}`, type: 'button', text: label });
-      start.addEventListener('click', () => app.startRun());
+      // The start button sits where "Dry run" was. It stays off for a moment so
+      // a double click on "Dry run" can't land on it.
+      const arming = { armed: false };
+      start.addEventListener('click', () => { if (arming.armed) app.startRun(); });
+      doc.defaultView?.setTimeout(() => {
+        arming.armed = true;
+        if (parts.start === start) start.disabled = !app.canStart();
+      }, ARM_DELAY_MS);
       const reason = h(doc, 'span', { class: 'reason', 'aria-live': 'polite' });
       replace(parts.footer, reason, back, h(doc, 'span', { class: 'grow' }), start);
-      Object.assign(parts, { built: key, start, reason });
+      Object.assign(parts, { built: key, start, reason, arming });
     }
     const ready = app.canStart();
-    parts.start.disabled = !ready;
+    parts.start.disabled = !ready || !parts.arming.armed;
     let why = '';
     if (!ready) {
       if (Date.now() >= review.expiresAt) why = 'This review expired. Go back and run the dry run again.';

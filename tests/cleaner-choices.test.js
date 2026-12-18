@@ -39,7 +39,7 @@ test('the after line says what happens per kind, groups included', () => {
   assert.equal(afterSummary([chats[1], chats[3]], after), '1 chat blocked and closed, 1 group left');
   assert.equal(afterSummary([chats[0], chats[1]], { default: 'unfriend-close', overrides: {} }), '1 chat unfriended and closed, 1 chat closed');
   assert.equal(afterSummary([chats[3]], { default: 'leave-silent', overrides: {} }), '1 group left quietly');
-  assert.equal(afterSummary([chats[0], chats[1]], { default: 'keep', overrides: {} }), '2 chats stay as they are');
+  assert.equal(afterSummary([chats[0], chats[1]], { default: 'keep', overrides: {} }), '2 chats stay open');
   assert.equal(afterSummary([chats[1]], { default: 'keep', overrides: { 2: 'close' } }), '1 chat closed', 'a per-chat override wins');
 });
 

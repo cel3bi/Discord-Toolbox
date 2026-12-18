@@ -1301,7 +1301,8 @@ function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWait } = 
   }
 
   async function countAll(ids, { signal, theirs = false } = {}) {
-    const queue = ids ?? list().filter((c) => c.counts.state === 'pending' || c.counts.state === 'indexing').map((c) => c.id);
+    // A count cut short (state 'counting') is picked up again too.
+    const queue = ids ?? list().filter((c) => ['pending', 'indexing', 'counting'].includes(c.counts.state)).map((c) => c.id);
     progress.counting = 'running';
     progress.countTotal = queue.length;
     progress.counted = 0;
@@ -3706,8 +3707,20 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
   }
 
   // ---- dry run and review ---------------------------------------------------
+  // Background counting continues after a dry run or a run, never alongside it.
+  function resumeCounting() {
+    if (!discovery || controller) return;
+    background?.abort();
+    background = new AbortController();
+    const { signal } = background;
+    discovery.countAll(undefined, { signal }).catch((error) => {
+      if (error?.name !== 'AbortedError') setStatus(`Counting stopped: ${safeErrorText(error)}`, 'error');
+    });
+  }
+
   async function startDryRun() {
     dryAbort?.abort();
+    background?.abort();
     dryAbort = new AbortController();
     const { signal } = dryAbort;
     let scope;
@@ -3767,6 +3780,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
         : error.outcome === 'signed-out' ? 'Discord signed you out. Sign in again and reload.' : safeErrorText(error);
     }
     emit('dry-run');
+    resumeCounting();
   }
 
   function setTyped(text) {
@@ -3935,8 +3949,8 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     if (discovery) {
       const refresh = tool === 'dm-cleaner' || auto
         ? discovery.countAll(review.items.map((item) => item.channelId).filter(Boolean))
-        : discovery.loadOpen().then(() => discovery.countAll());
-      refresh.then(() => { syncConversations(); emit('discovery'); }).catch(() => {});
+        : discovery.loadOpen();
+      refresh.then(() => { syncConversations(); emit('discovery'); resumeCounting(); }).catch(() => {});
     }
   }
 
@@ -5263,7 +5277,7 @@ function createDmCleanerView({ doc, app }) {
         h(doc, 'h3', { class: 'pick-group', text: group }),
         QUICK_PICKS.filter((pick) => pick.group === group).map((pick) => {
           const active = state.activePick === pick.id;
-          const button = h(doc, 'button', { class: 'pick-option', type: 'button', 'aria-pressed': String(active) },
+          const button = h(doc, 'button', { class: 'pick-option', type: 'button', 'aria-pressed': String(active), dataset: { pick: pick.id } },
             icon(doc, active ? 'check' : 'chevronRight', { size: 18 }),
             h(doc, 'span', {}, h(doc, 'strong', { text: pick.label }), h(doc, 'span', { class: 'hint', text: pick.summary })));
           button.addEventListener('click', () => app.applyPick(pick.id));
@@ -5333,7 +5347,10 @@ function createDmCleanerView({ doc, app }) {
     next.addEventListener('click', () => app.setStep('scope'));
     const footer = h(doc, 'div', { class: 'footer-bar' }, footerText, next);
     replace(stage, top, toolbar, list, empty, footer);
-    parts = { progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, footerText, next, toggles, rows: new Map(), order: [] };
+    parts = {
+      progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, footerText, next, toggles,
+      pickButtons: [...picksBody.querySelectorAll('.pick-option')], rows: new Map(), order: [],
+    };
     updateChats(app.state);
   }
 
@@ -5427,6 +5444,12 @@ function createDmCleanerView({ doc, app }) {
           h(doc, 'div', { class: 'row-flex' }, review, discard))));
     } else parts.interrupted.hidden = true;
 
+    for (const button of parts.pickButtons ?? []) {
+      const active = button.dataset.pick === state.activePick;
+      if (button.getAttribute('aria-pressed') === String(active)) continue;
+      button.setAttribute('aria-pressed', String(active));
+      button.firstChild.replaceWith(icon(doc, active ? 'check' : 'chevronRight', { size: 18 }));
+    }
     const filterCount = state.filter.statuses.length + (state.filter.quietMonths ? 1 : 0)
       + (state.filter.minMine ? 1 : 0) + (state.filter.maxMine !== null && state.filter.maxMine !== undefined ? 1 : 0) + (state.filter.onlyITalked ? 1 : 0);
     const badge = parts.toggles?.[0]?.querySelector('.toggle-count');

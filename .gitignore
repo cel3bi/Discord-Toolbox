@@ -1,0 +1,19 @@
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+/artifacts/
+.env
+.env.*
+!.env.example
+*.local
+
+# Discord data packages and exports never go in the repo
+package.zip
+*-discord-package*/
+discord-toolbox-backup-*.json
+discord-toolbox-backup-*.html

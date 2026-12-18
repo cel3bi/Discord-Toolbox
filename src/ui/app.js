@@ -307,6 +307,38 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('whitelist');
   }
 
+  async function toggleStarUser(userId, label) {
+    if (!whitelist) return;
+    if (whitelist.isUserStarred(userId)) await whitelist.unstarUser(userId);
+    else await whitelist.starUsers([{ id: userId, label }]);
+    state.whitelist = whitelist.snapshot();
+    for (const c of state.conversations) if (isProtected(c)) state.selection.delete(c.id);
+    emit('whitelist');
+  }
+
+  // Exit plan for one person: wipe your side of the DM, clear the note and
+  // nickname, block and close. Without a DM, it is a reviewed block.
+  function exitPlan(userId) {
+    const conversation = state.conversations.find((c) => c.kind === 'dm' && c.userId === userId);
+    const row = peopleRows().find((entry) => entry.userId === userId);
+    if (row?.protected) {
+      setStatus('That person is starred, so the toolbox will not touch them.', 'error');
+      return;
+    }
+    if (!conversation) {
+      prepareActionReview('people', [{ userId, name: row?.name ?? 'This person', action: 'block' }]);
+      return;
+    }
+    state.selection = new Set([conversation.id]);
+    state.activePick = null;
+    state.pickNote = { text: `Exit plan for ${conversation.name}: wipe your side, clear your note and nickname, block, close.`, needsTheirs: false };
+    state.scope = { ...structuredClone(DEFAULT_SCOPE), skipPinned: false };
+    state.after = { ...state.after, default: 'block-close', overrides: {}, clearNote: true, clearNickname: true };
+    state.step = 'scope';
+    api.openTab?.('cleaner');
+    emit('step');
+  }
+
   async function starPasted(text) {
     if (!whitelist) return { matched: 0, unknown: [] };
     const known = [];
@@ -695,6 +727,37 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('actions');
   }
 
+  // Undo where Discord allows: unblock, unignore, reopen a closed DM. Taking
+  // back an unfriend sends a friend request, so it is a reviewed action too.
+  function undoItems(run) {
+    const items = [];
+    const seen = new Set();
+    for (const result of run.results ?? []) {
+      const done = result.afterDone ?? [];
+      const key = result.userId ?? result.channelId;
+      if (!key || seen.has(key)) continue;
+      let action = null;
+      if (done.includes('block')) action = 'unblock';
+      else if (done.includes('ignore')) action = 'unignore';
+      else if (done.includes('unfriend')) action = 'refriend';
+      else if (done.includes('close') && result.kind === 'dm' && result.userId) action = 'reopen';
+      if (!action || !result.userId) continue;
+      seen.add(key);
+      items.push({ userId: result.userId, name: result.name || 'Someone', action });
+    }
+    return items;
+  }
+
+  function prepareUndo(runId) {
+    const run = state.history.find((entry) => entry.id === runId);
+    const items = run ? undoItems(run) : [];
+    if (!items.length) {
+      setStatus('Nothing in that run can be undone. Leaving a group needs a new invite.', 'error');
+      return;
+    }
+    prepareActionReview('undo', items);
+  }
+
   // ---- People data ------------------------------------------------------------
   function peopleRows() {
     if (!discovery) return [];
@@ -767,9 +830,9 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('settings');
   }
 
-  async function runAutoCleanIfDue() {
+  async function runAutoCleanIfDue({ force = false } = {}) {
     if (controller || state.phase !== 'ready' || !state.account) return;
-    const due = Object.entries(state.autoClean).filter(([, entry]) => now() - (entry.lastRunAt || 0) >= 86_400_000);
+    const due = Object.entries(state.autoClean).filter(([, entry]) => force || now() - (entry.lastRunAt || 0) >= 86_400_000);
     if (!due.length) return;
     const items = [];
     for (const [channelId, entry] of due) {
@@ -868,7 +931,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('view');
   }
 
-  return {
+  const api = {
     state,
     subscribe(listener) {
       listeners.add(listener);
@@ -885,6 +948,8 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     toggleSelect,
     selectVisible,
     toggleStar,
+    toggleStarUser,
+    exitPlan,
     starPasted,
     starAllFriends,
     unstar,
@@ -906,6 +971,8 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     startActionRun,
     closeActionFlow,
     peopleRows,
+    undoItems,
+    prepareUndo,
     loadMutuals,
     loadNotes,
     setAutoClean,
@@ -933,4 +1000,5 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
       }
     },
   };
+  return api;
 }

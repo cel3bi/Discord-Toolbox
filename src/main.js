@@ -4,7 +4,9 @@ import { createPlatform, STORAGE_KEYS } from './platform/tampermonkey.js';
 import { createApp } from './ui/app.js';
 import { ROOT_ID, createShell } from './ui/shell.js';
 import { createDmCleanerView } from './ui/views/dm-cleaner.js';
-import { createFirstRunView, createGateView, createHistoryView, createPendingView, createSettingsView } from './ui/views/basic.js';
+import { createFirstRunView, createGateView, createHistoryView, createSettingsView } from './ui/views/basic.js';
+import { createPeopleView } from './ui/views/people.js';
+import { createTidyView } from './ui/views/tidy.js';
 
 export async function main(global = globalThis) {
   const doc = global.document;
@@ -29,8 +31,8 @@ export async function main(global = globalThis) {
     firstRun: createFirstRunView(context),
     gate: createGateView(context),
     cleaner: createDmCleanerView(context),
-    people: createPendingView({ doc, title: 'People', text: 'Friends, requests, blocked and ignored people, with bulk actions. Coming in the next build.' }),
-    tidy: createPendingView({ doc, title: 'Tidy up', text: 'Close empty and quiet DMs, leave groups and clear requests. Coming in the next build.' }),
+    people: createPeopleView(context),
+    tidy: createTidyView(context),
     history: createHistoryView(context),
     settings: createSettingsView(context),
   };
@@ -39,6 +41,7 @@ export async function main(global = globalThis) {
     doc, app, platform, views, layout,
     saveLayout: (value) => { platform.set(STORAGE_KEYS.layout, value); },
   });
+  app.openTab = (id) => shell.selectTab(id);
   doc.documentElement.append(shell.host);
   shell.render();
   app.start().catch((error) => {

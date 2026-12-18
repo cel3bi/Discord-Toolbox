@@ -121,7 +121,15 @@ export const PANEL_CSS = `
 .status:not(:empty) { padding: 8px 16px; border-bottom: 1px solid var(--dt-line); }
 .status[data-tone="error"] { color: var(--dt-danger); }
 .status[data-tone="ok"] { color: var(--dt-success); }
-.scroll { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--dt-line-strong) transparent; }
+.scroll { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--dt-line-strong) transparent; display: flex; flex-direction: column; }
+.scroll > * { flex: 1 0 auto; }
+.stage, .view.flush { display: flex; flex-direction: column; flex: 1 0 auto; }
+.footer-bar { margin-top: auto; }
+.seg-full { display: grid; grid-auto-flow: unset; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.seg-full button { padding: 0 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg-full .seg-count { opacity: .8; }
+.toggles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.task-hint { margin-top: -4px; }
 .view { padding: 16px; display: grid; gap: 16px; align-content: start; }
 .view.flush { padding: 0; gap: 0; }
 .footer-bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--dt-line); background: var(--dt-bg); }
@@ -345,6 +353,9 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .log li { padding: 12px 16px; border-bottom: 1px solid var(--dt-line); display: grid; gap: 4px; }
 .log .when { font-size: 12px; color: var(--dt-muted); }
 
+@container (max-width: 400px) {
+  .seg-full .seg-count { display: none; }
+}
 @container (max-width: 380px) {
   .chat { grid-template-columns: 44px minmax(0, 1fr) auto 44px; }
   .chat .avatar { display: none; }

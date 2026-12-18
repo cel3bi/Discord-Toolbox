@@ -1,0 +1,230 @@
+// People: friends, requests, blocked and ignored, with bulk actions that go
+// through the same review and typed confirmation as DM Cleaner.
+
+import { h, replace, setText } from '../dom.js';
+import { icon } from '../icons.js';
+import { formatCount } from '../../engine/review.js';
+import { createActionFlow, ACTION_LABELS } from './action-flow.js';
+import { avatarFor, monthYear } from './dm-cleaner.js';
+
+const LISTS = [
+  { id: 'friends', label: 'Friends', match: (row) => row.type === 1, actions: ['unfriend', 'block', 'ignore', 'clear-note', 'clear-nickname'] },
+  { id: 'requests', label: 'Requests', match: (row) => row.type === 3 || row.type === 4, actions: ['cancel-or-decline', 'ignore', 'block'] },
+  { id: 'blocked', label: 'Blocked', match: (row) => row.type === 2, actions: ['unblock', 'clear-note'] },
+  { id: 'ignored', label: 'Ignored', match: (row) => row.ignored, actions: ['unignore', 'block'] },
+];
+
+export function createPeopleView({ doc, app }) {
+  const flow = createActionFlow({ doc, app, tool: 'people', backLabel: 'People' });
+  const picker = h(doc, 'div', { class: 'view flush' });
+  const element = h(doc, 'div', { class: 'stage' }, picker, flow.element);
+  const local = { list: 'friends', search: '', neverMessaged: false, selection: new Set(), action: 'unfriend', last: null };
+  let rowsByKey = new Map();
+  let order = [];
+
+  const listButtons = LISTS.map((entry) => {
+    const button = h(doc, 'button', { type: 'button', role: 'radio', 'aria-checked': String(entry.id === local.list), tabIndex: entry.id === local.list ? 0 : -1 });
+    button.addEventListener('click', () => {
+      local.list = entry.id;
+      local.selection.clear();
+      local.action = entry.actions[0];
+      rebuildActions();
+      render(app.state);
+    });
+    return button;
+  });
+  const lists = h(doc, 'div', { class: 'seg seg-full', role: 'radiogroup', 'aria-label': 'Which people' }, listButtons);
+  lists.addEventListener('keydown', (event) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = LISTS.findIndex((entry) => entry.id === local.list);
+    const next = listButtons[(index + step + LISTS.length) % LISTS.length];
+    next.click();
+    next.focus();
+  });
+  const search = h(doc, 'input', { class: 'input', type: 'search', placeholder: 'Search people', 'aria-label': 'Search people' });
+  search.addEventListener('input', () => { local.search = search.value; render(app.state); });
+  const never = h(doc, 'input', { type: 'checkbox' });
+  never.addEventListener('change', () => { local.neverMessaged = never.checked; render(app.state); });
+  const neverLabel = h(doc, 'label', { class: 'check' }, never, h(doc, 'span', {}, 'Never messaged', h(doc, 'span', { class: 'hint', text: 'You never sent them a message.' })));
+  const mutuals = h(doc, 'button', { class: 'btn small toggle', type: 'button' }, icon(doc, 'users', { size: 16 }), 'Mutual servers');
+  mutuals.addEventListener('click', () => app.loadMutuals(visibleRows(app.state).map((row) => row.userId)));
+
+  const unfriendNever = h(doc, 'button', { class: 'pick-option', type: 'button' }, icon(doc, 'chevronRight', { size: 18 }),
+    h(doc, 'span', {}, h(doc, 'strong', { text: 'Unfriend people I’ve never messaged' }), h(doc, 'span', { class: 'hint', text: 'Selects every friend you never wrote to. You review it before anything changes.' })));
+  unfriendNever.addEventListener('click', () => {
+    local.list = 'friends';
+    local.neverMessaged = true;
+    never.checked = true;
+    local.action = 'unfriend';
+    rebuildActions();
+    local.selection = new Set(visibleRows(app.state).filter((row) => !row.protected).map((row) => row.userId));
+    render(app.state);
+  });
+  const cleanSlate = h(doc, 'button', { class: 'pick-option', type: 'button' }, icon(doc, 'chevronRight', { size: 18 }),
+    h(doc, 'span', {}, h(doc, 'strong', { text: 'Clean slate' }), h(doc, 'span', { class: 'hint', text: 'Opens DM Cleaner with every chat except your whitelist: wipe and close, friends kept.' })));
+  cleanSlate.addEventListener('click', () => { app.applyPick('clean-slate'); app.openTab?.('cleaner'); });
+  const exitPlan = h(doc, 'button', { class: 'pick-option', type: 'button' }, icon(doc, 'chevronRight', { size: 18 }),
+    h(doc, 'span', {}, h(doc, 'strong', { text: 'Exit plan for one person' }), h(doc, 'span', { class: 'hint', text: 'Select one person first. Wipes your side of your DM, clears your note and nickname, blocks them and closes the DM.' })));
+  exitPlan.addEventListener('click', () => {
+    if (local.selection.size !== 1) {
+      app.setStatus('Select exactly one person for an exit plan.', 'error');
+      return;
+    }
+    app.exitPlan([...local.selection][0]);
+  });
+  const presets = h(doc, 'div', { class: 'panel-body', id: 'dt-people-presets', hidden: true }, unfriendNever, cleanSlate, exitPlan);
+  const presetsToggle = h(doc, 'button', { class: 'btn small toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'dt-people-presets' },
+    icon(doc, 'star', { size: 16 }), 'Presets');
+  presetsToggle.addEventListener('click', () => {
+    presets.hidden = !presets.hidden;
+    presetsToggle.setAttribute('aria-expanded', String(!presets.hidden));
+  });
+
+  const selectionCount = h(doc, 'span', { class: 'count num' });
+  const tool = (label, mode) => {
+    const button = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: label });
+    button.addEventListener('click', () => {
+      const rows = visibleRows(app.state).filter((row) => !row.protected);
+      if (mode === 'all') rows.forEach((row) => local.selection.add(row.userId));
+      if (mode === 'none') local.selection.clear();
+      if (mode === 'invert') rows.forEach((row) => (local.selection.has(row.userId) ? local.selection.delete(row.userId) : local.selection.add(row.userId)));
+      render(app.state);
+    });
+    return button;
+  };
+  const toolbar = h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, tool('All', 'all'), tool('None', 'none'), tool('Invert', 'invert'), selectionCount);
+  const list = h(doc, 'ul', { class: 'list', 'aria-label': 'People' });
+  const empty = h(doc, 'p', { class: 'empty', hidden: true });
+  const actionSelect = h(doc, 'select', { class: 'input', 'aria-label': 'Action for the selected people' });
+  actionSelect.addEventListener('change', () => { local.action = actionSelect.value; });
+  const review = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Review' });
+  review.addEventListener('click', () => startReview());
+  replace(picker,
+    h(doc, 'div', { class: 'view tight' }, h(doc, 'h2', { text: 'People' }), lists,
+      h(doc, 'div', { class: 'search' }, icon(doc, 'search'), search),
+      h(doc, 'div', { class: 'toggles two' }, presetsToggle, mutuals), presets, neverLabel),
+    toolbar, list, empty,
+    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'div', { class: 'grow' }, actionSelect), review));
+
+  function rebuildActions() {
+    const entry = LISTS.find((item) => item.id === local.list);
+    replace(actionSelect, entry.actions.map((action) => h(doc, 'option', {
+      value: action, text: action === 'cancel-or-decline' ? 'Cancel or decline the request' : ACTION_LABELS[action],
+    })));
+    if (!entry.actions.includes(local.action)) local.action = entry.actions[0];
+    actionSelect.value = local.action;
+    neverLabel.hidden = local.list !== 'friends';
+  }
+
+  function visibleRows(state) {
+    const entry = LISTS.find((item) => item.id === local.list);
+    const needle = local.search.trim().toLowerCase();
+    return app.peopleRows().filter((row) => entry.match(row)
+      && (!needle || `${row.name} ${row.username}`.toLowerCase().includes(needle))
+      && (!local.neverMessaged || local.list !== 'friends' || row.mine === 0))
+      .sort((a, b) => (b.lastActivityAt ?? 0) - (a.lastActivityAt ?? 0) || a.name.localeCompare(b.name));
+  }
+
+  function startReview() {
+    const rows = visibleRows(app.state).filter((row) => local.selection.has(row.userId) && !row.protected);
+    if (!rows.length) {
+      app.setStatus('Select at least one person first.', 'error');
+      return;
+    }
+    app.prepareActionReview('people', rows.map((row) => ({
+      userId: row.userId,
+      name: row.name,
+      status: row.type === 1 ? 'friend' : row.type === 2 ? 'blocked' : 'none',
+      action: local.action === 'cancel-or-decline' ? (row.type === 4 ? 'cancel-request' : 'decline-request') : local.action,
+    })));
+  }
+
+  function buildRow(row) {
+    const checkbox = h(doc, 'input', { type: 'checkbox' });
+    checkbox.addEventListener('click', (event) => {
+      event.preventDefault();
+      const rows = visibleRows(app.state);
+      const on = !local.selection.has(row.userId);
+      if (event.shiftKey && local.last) {
+        const ids = rows.map((entry) => entry.userId);
+        const [a, b] = [ids.indexOf(local.last), ids.indexOf(row.userId)].sort((x, y) => x - y);
+        if (a >= 0) rows.slice(a, b + 1).filter((entry) => !entry.protected).forEach((entry) => (on ? local.selection.add(entry.userId) : local.selection.delete(entry.userId)));
+      } else if (on) local.selection.add(row.userId);
+      else local.selection.delete(row.userId);
+      local.last = row.userId;
+      render(app.state);
+    });
+    const name = h(doc, 'span', { class: 'name' });
+    const meta = h(doc, 'span', { class: 'meta' });
+    const figure = h(doc, 'span', { class: 'mine num' });
+    const star = h(doc, 'button', { class: 'icon-btn star', type: 'button' });
+    star.addEventListener('click', () => app.toggleStarUser(row.userId, row.name));
+    const li = h(doc, 'li', { class: 'chat' }, h(doc, 'label', { class: 'pick' }, checkbox),
+      avatarFor(doc, { kind: 'dm', userId: row.userId, id: row.userId, name: row.name, recipients: [] }), h(doc, 'div', { class: 'main' }, name, meta), figure, star);
+    return { li, checkbox, name, meta, figure, star };
+  }
+
+  function render(state) {
+    if (flow.active(state)) return;
+    listButtons.forEach((button, index) => {
+      const entry = LISTS[index];
+      const on = entry.id === local.list;
+      button.setAttribute('aria-checked', String(on));
+      button.tabIndex = on ? 0 : -1;
+      replace(button, entry.label, h(doc, 'span', { class: 'seg-count num', text: ` ${formatCount(app.peopleRows().filter(entry.match).length)}` }));
+      button.setAttribute('aria-label', `${entry.label}, ${app.peopleRows().filter(entry.match).length}`);
+    });
+    const rows = visibleRows(state);
+    const keys = rows.map((row) => row.userId);
+    for (const row of rows) {
+      let parts = rowsByKey.get(row.userId);
+      if (!parts) {
+        parts = buildRow(row);
+        rowsByKey.set(row.userId, parts);
+      }
+      const selected = local.selection.has(row.userId) && !row.protected;
+      parts.li.dataset.selected = String(selected);
+      parts.li.dataset.protected = String(row.protected);
+      parts.checkbox.checked = selected;
+      parts.checkbox.disabled = row.protected;
+      parts.checkbox.setAttribute('aria-label', row.protected ? `${row.name} is starred and never touched` : `Select ${row.name}`);
+      setText(parts.name, row.name);
+      const bits = [row.username ? `@${row.username}` : null,
+        row.type === 3 ? 'sent you a request' : row.type === 4 ? `request sent${row.since ? ` ${monthYear(row.since)}` : ''}` : null,
+        row.lastActivityAt ? `last DM ${monthYear(row.lastActivityAt)}` : 'no DM',
+        row.hasNote ? 'note' : null, row.nickname ? `nickname “${row.nickname}”` : null,
+        row.mutuals !== null ? `${row.mutuals} mutual server${row.mutuals === 1 ? '' : 's'}` : null].filter(Boolean);
+      setText(parts.meta, bits.join(' · '));
+      if (row.mine === 0) replace(parts.figure, h(doc, 'span', { class: 'small muted', text: 'never messaged' }));
+      else if (Number.isInteger(row.mine)) replace(parts.figure, h(doc, 'strong', { text: formatCount(row.mine) }), h(doc, 'span', { class: 'small muted', text: 'mine' }));
+      else replace(parts.figure, h(doc, 'span', { class: 'small muted', text: '' }));
+      parts.star.setAttribute('aria-pressed', String(row.protected));
+      parts.star.setAttribute('aria-label', row.protected ? `Unstar ${row.name}` : `Star ${row.name}: never touch`);
+      replace(parts.star, icon(doc, 'star', { filled: row.protected }));
+    }
+    if (keys.join() !== order.join()) {
+      replace(list, keys.map((key) => rowsByKey.get(key).li));
+      order = keys;
+    }
+    for (const key of [...local.selection]) if (!keys.includes(key)) local.selection.delete(key);
+    setText(selectionCount, `${formatCount(local.selection.size)} of ${formatCount(rows.length)} selected`);
+    review.disabled = local.selection.size === 0;
+    empty.hidden = rows.length > 0;
+    setText(empty, local.search || local.neverMessaged ? 'Nobody matches.' : 'Nobody here.');
+  }
+
+  rebuildActions();
+  return {
+    element,
+    shown: () => app.loadNotes?.(),
+    update(state) {
+      flow.update(state);
+      const active = flow.active(state);
+      picker.hidden = active;
+      flow.element.hidden = !active;
+      if (!active && state.phase === 'ready') render(state);
+    },
+  };
+}

@@ -295,7 +295,9 @@ export function createRunController({
       if (messages.length === 0) return null;
       for (const message of messages) {
         if (message.author?.id === me) {
-          if (scope.thorough && classify(message, task, seen, regex) === 'delete') await deleteOne(task, message, seen);
+          if (scope.thorough && scope.deleteMessages !== false && classify(message, task, seen, regex) === 'delete') {
+            await deleteOne(task, message, seen);
+          }
         } else if (scope.reactions) {
           for (const reaction of Array.isArray(message.reactions) ? message.reactions : []) {
             for (const burst of [false, true]) {
@@ -335,10 +337,11 @@ export function createRunController({
   async function wipe(item, task) {
     const regex = scope.kinds?.regex ? compileRegex(scope.kinds.regex) : null;
     const seen = { deleted: new Set(), kept: new Set(), failed: new Set(), recent: new Set() };
-    const first = await searchPass(task, seen, regex);
+    const deleting = scope.deleteMessages !== false;
+    const first = deleting ? await searchPass(task, seen, regex) : { attempted: 0, problem: null };
     let problem = first.problem;
-    let clean = false;
-    if (!problem) {
+    let clean = !deleting;
+    if (deleting && !problem) {
       for (let round = 0; round < VERIFY_ROUNDS; round += 1) {
         const check = await searchPass(task, seen, regex, { pageLimit: VERIFY_PAGES });
         if (check.problem) {

@@ -44,7 +44,7 @@ const error = (status, code, message) => reply(status, { code, message });
 
 export function createFakeDiscord({
   me = { id: '100000000000000001', username: 'me_account', global_name: 'Me' },
-  token = 'fake-token-for-tests',
+  token = 'fake-session-for-tests-and-panel-qa',
   now = Date.now,
 } = {}) {
   const users = new Map([[me.id, { ...me }]]);

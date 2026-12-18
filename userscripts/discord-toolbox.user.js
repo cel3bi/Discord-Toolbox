@@ -4546,7 +4546,20 @@ function applyPreset(layout, name) {
   return { ...layout, width: preset.width, height: preset.height };
 }
 
-return Object.freeze({ INSET, SNAP, WIDTH, HEIGHT, DOCK, LOOK_OPTIONS, SIZE_PRESETS, DEFAULT_LOOK, normalizeLayout, panelWidth, panelHeight, constrain, snap, panelBox, applyPreset });
+// The preset the layout's size matches, or null after a free resize.
+function currentPreset(layout) {
+  for (const [name, preset] of Object.entries(SIZE_PRESETS)) {
+    if (layout.width === preset.width && layout.height === preset.height) return name;
+  }
+  return null;
+}
+
+// Back on the right at full height. The width the user chose is kept.
+function dock(layout) {
+  return { ...layout, panel: null, height: null };
+}
+
+return Object.freeze({ INSET, SNAP, WIDTH, HEIGHT, DOCK, LOOK_OPTIONS, SIZE_PRESETS, DEFAULT_LOOK, normalizeLayout, panelWidth, panelHeight, constrain, snap, panelBox, applyPreset, currentPreset, dock });
 })();
 localModules["src/ui/styles.js"] = (() => {
 
@@ -4751,6 +4764,7 @@ const PANEL_CSS = `
   font: 600 12px/16px var(--dt-font); cursor: pointer;
 }
 .swatch[aria-checked="true"] { border-color: var(--dt-text); box-shadow: inset 0 0 0 1px var(--dt-text); }
+.btn.preset[aria-pressed="true"] { border-color: var(--dt-text); box-shadow: inset 0 0 0 1px var(--dt-text); }
 .swatch-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .swatch[data-accent="teal"] .swatch-dot { background: #0d7480; }
 .swatch[data-accent="ocean"] .swatch-dot { background: #1f63a6; }
@@ -5011,7 +5025,7 @@ return Object.freeze({ PANEL_CSS });
 localModules["src/ui/shell.js"] = (() => {
 const { h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon, logoMark } = localModules["src/ui/icons.js"];
-const { applyPreset, constrain, DEFAULT_LOOK, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH } = localModules["src/ui/layout.js"];
+const { applyPreset, constrain, currentPreset, DEFAULT_LOOK, dock, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH } = localModules["src/ui/layout.js"];
 const { PANEL_CSS } = localModules["src/ui/styles.js"];
 // The floating toolbox: launcher, panel, top tabs, status line and credit.
 // Everything lives in one shadow root so Discord's styles never reach it.
@@ -5122,12 +5136,12 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   opacityInput.addEventListener('input', () => setLook({ opacity: Number(opacityInput.value) / 100 }, { save: false }));
   opacityInput.addEventListener('change', () => setLook({ opacity: Number(opacityInput.value) / 100 }));
   const presetButtons = [['compact', 'Compact'], ['standard', 'Standard'], ['wide', 'Wide']].map(([value, label]) => {
-    const button = h(doc, 'button', { class: 'btn small', type: 'button', text: label });
+    const button = h(doc, 'button', { class: 'btn small preset', type: 'button', text: label, dataset: { preset: value }, 'aria-pressed': 'false' });
     button.addEventListener('click', () => { layout = applyPreset(layout, value); commit(); });
     return button;
   });
-  const dockButton = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Dock to the right' });
-  dockButton.addEventListener('click', () => { layout = { ...layout, panel: null, height: null }; commit(); });
+  const dockButton = h(doc, 'button', { class: 'btn small preset', type: 'button', text: 'Dock to the right', 'aria-pressed': 'false' });
+  dockButton.addEventListener('click', () => { layout = dock(layout); commit(); });
   const resetLook = h(doc, 'button', { class: 'btn small quiet', type: 'button', text: 'Reset look' });
   resetLook.addEventListener('click', () => setLook({ ...DEFAULT_LOOK }));
   const closeCustomize = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close customize' }, icon(doc, 'close', { size: 18 }));
@@ -5199,6 +5213,9 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
       launcher.style.setProperty('--dt-launcher-x', `${position.x}px`);
       launcher.style.setProperty('--dt-launcher-y', `${position.y}px`);
     } else delete launcher.dataset.floating;
+    const preset = currentPreset(layout);
+    for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === preset));
+    dockButton.setAttribute('aria-pressed', String(!layout.panel && layout.height === null));
     applyLook();
   }
 
@@ -5375,7 +5392,7 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   });
   header.addEventListener('dblclick', (event) => {
     if (event.target.closest('button, a, input, select, label') || narrow()) return;
-    layout = { ...layout, panel: null };
+    layout = dock(layout);
     commit();
     app.setStatus('Docked to the right.', 'ok');
   });

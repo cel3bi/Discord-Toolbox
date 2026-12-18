@@ -386,7 +386,10 @@ async function checkInteractions(browser, port) {
     await page.mouse.dblclick(header.x + 60, header.y + 10);
     const docked = await box();
     if (Math.round(docked.right) !== VIEWPORTS.desktop.width - 16) problems.push('double-clicking the header did not dock the panel');
+    if (Math.round(docked.y) !== 48 || Math.round(docked.h) !== VIEWPORTS.desktop.height - 64) problems.push(`docking did not restore the full height (${JSON.stringify(docked)})`);
     await host.locator('button[aria-label="Customize the panel"]').click();
+    const dockPressed = await host.locator('button.preset', { hasText: 'Dock to the right' }).getAttribute('aria-pressed');
+    if (dockPressed !== 'true') problems.push('Customize does not show that the panel is docked');
     await host.locator('.swatch', { hasText: 'Rose' }).click();
     const accent = await host.evaluate((el) => el.dataset.accent);
     if (accent !== 'rose') problems.push(`the accent did not change (${accent})`);

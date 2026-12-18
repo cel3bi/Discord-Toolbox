@@ -99,3 +99,16 @@ export function applyPreset(layout, name) {
   if (!preset) return layout;
   return { ...layout, width: preset.width, height: preset.height };
 }
+
+// The preset the layout's size matches, or null after a free resize.
+export function currentPreset(layout) {
+  for (const [name, preset] of Object.entries(SIZE_PRESETS)) {
+    if (layout.width === preset.width && layout.height === preset.height) return name;
+  }
+  return null;
+}
+
+// Back on the right at full height. The width the user chose is kept.
+export function dock(layout) {
+  return { ...layout, panel: null, height: null };
+}

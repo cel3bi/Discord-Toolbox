@@ -199,6 +199,7 @@ export const PANEL_CSS = `
   font: 600 12px/16px var(--dt-font); cursor: pointer;
 }
 .swatch[aria-checked="true"] { border-color: var(--dt-text); box-shadow: inset 0 0 0 1px var(--dt-text); }
+.btn.preset[aria-pressed="true"] { border-color: var(--dt-text); box-shadow: inset 0 0 0 1px var(--dt-text); }
 .swatch-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .swatch[data-accent="teal"] .swatch-dot { background: #0d7480; }
 .swatch[data-accent="ocean"] .swatch-dot { background: #1f63a6; }

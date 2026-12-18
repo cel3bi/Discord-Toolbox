@@ -387,7 +387,7 @@ Two 44 × 44px resize grips sit in the bottom corners. The left one grows the pa
 **Placement and size.** The panel docks 48px from the top and 16px from the right.
 - **Width:** 420px, never wider than the viewport minus 16px. The user can resize it from 340 to 680px.
 - **Height:** docked, it fills the viewport under Discord's title bar (the viewport minus 64px). Once the user resizes, their height from 360 to 1200px is kept. Floating, it never runs past the bottom edge.
-- **Moving:** dragging the header, or the move handle at its left, floats the panel. It stays 8px inside the window, snaps to an edge or the dock line within 18px, and its position is remembered. The move handle also moves it with the arrow keys: 12px per press, or 40px with Shift. Double-clicking the header docks it again.
+- **Moving:** dragging the header, or the move handle at its left, floats the panel. It stays 8px inside the window, snaps to an edge or the dock line within 18px, and its position is remembered. The move handle also moves it with the arrow keys: 12px per press, or 40px with Shift. Double-clicking the header docks it again at full height, keeping its width.
 - **Launcher:** a 48px button 16px from the right and 96px from the bottom, or 56px when the large launcher is chosen. It can be dragged, or moved with the arrow keys: 12px per press, or 40px with Shift.
 
 **Customize.** The sliders button in the header opens a non-modal popover over the stage. It holds:
@@ -395,7 +395,7 @@ Two 44 × 44px resize grips sit in the bottom corners. The left one grows the pa
 - accent: Teal, Ocean, Rose and Slate, each checked to 4.5:1 or better in both themes;
 - density: Comfortable or Compact. Compact tightens padding and type but keeps every target at 44px;
 - panel opacity from 70 to 100%, plus a background blur that applies only below 100%;
-- size presets (Compact 360 × 560, Standard 420, Wide 540) and "Dock to the right";
+- size presets (Compact 360 × 560, Standard 420, Wide 540) and "Dock to the right". The preset that matches, and Dock while docked, carry the same ink outline as a chosen swatch;
 - launcher size, and "Reset look".
 
 Escape or the close button closes it. All of it is saved with the layout.

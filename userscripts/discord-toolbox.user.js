@@ -4546,7 +4546,20 @@ function applyPreset(layout, name) {
   return { ...layout, width: preset.width, height: preset.height };
 }
 
-return Object.freeze({ INSET, SNAP, WIDTH, HEIGHT, DOCK, LOOK_OPTIONS, SIZE_PRESETS, DEFAULT_LOOK, normalizeLayout, panelWidth, panelHeight, constrain, snap, panelBox, applyPreset });
+// The preset the layout's size matches, or null after a free resize.
+function currentPreset(layout) {
+  for (const [name, preset] of Object.entries(SIZE_PRESETS)) {
+    if (layout.width === preset.width && layout.height === preset.height) return name;
+  }
+  return null;
+}
+
+// Back on the right at full height. The width the user chose is kept.
+function dock(layout) {
+  return { ...layout, panel: null, height: null };
+}
+
+return Object.freeze({ INSET, SNAP, WIDTH, HEIGHT, DOCK, LOOK_OPTIONS, SIZE_PRESETS, DEFAULT_LOOK, normalizeLayout, panelWidth, panelHeight, constrain, snap, panelBox, applyPreset, currentPreset, dock });
 })();
 localModules["src/ui/styles.js"] = (() => {
 
@@ -4751,6 +4764,7 @@ const PANEL_CSS = `
   font: 600 12px/16px var(--dt-font); cursor: pointer;
 }
 .swatch[aria-checked="true"] { border-color: var(--dt-text); box-shadow: inset 0 0 0 1px var(--dt-text); }
+.btn.preset[aria-pressed="true"] { border-color: var(--dt-text); box-shadow: inset 0 0 0 1px var(--dt-text); }
 .swatch-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .swatch[data-accent="teal"] .swatch-dot { background: #0d7480; }
 .swatch[data-accent="ocean"] .swatch-dot { background: #1f63a6; }
@@ -4868,13 +4882,21 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .notice.ok .icon { color: var(--dt-success); }
 .notice strong { font-weight: 600; }
 
-/* Steps */
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 12px 16px 0; }
-.step { display: grid; gap: 6px; font-size: 12px; line-height: 16px; color: var(--dt-muted); }
-.step::before { content: ""; height: 3px; border-radius: 2px; background: var(--dt-line); }
-.step[data-state="done"]::before { background: var(--dt-accent); }
-.step[data-state="current"] { color: var(--dt-text); font-weight: 600; }
-.step[data-state="current"]::before { background: var(--dt-accent); }
+/* Who to show */
+.show-seg { display: flex; }
+.show-seg button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; white-space: nowrap; }
+.show-seg .seg-count { font-weight: 400; opacity: .85; }
+.inline-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.inline-note .hint { margin: 0; flex: 1 1 180px; }
+
+/* Action bar: how much goes, what happens after, the dry run */
+.action-bar { display: grid; gap: 8px; justify-content: stretch; }
+.action-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--dt-muted); }
+.action-hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--dt-muted); }
+.action-buttons { display: flex; align-items: center; gap: 8px; }
+.action-buttons .grow { flex: 1 1 0; }
 
 /* Progress */
 .progress { display: grid; gap: 6px; }
@@ -4891,6 +4913,8 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
   display: grid; grid-template-columns: 44px 32px minmax(0, 1fr) auto 44px; align-items: center; gap: 0 10px;
   min-height: 60px; padding: 4px 4px 4px 8px; border-bottom: 1px solid var(--dt-line);
 }
+.chat { cursor: pointer; }
+.chat:hover { background: var(--dt-sunken); }
 .chat[data-selected="true"] { background: var(--dt-accent-soft); }
 .chat[data-protected="true"] .name { color: var(--dt-muted); }
 .chat .pick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
@@ -4978,7 +5002,7 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .log .when { font-size: 12px; color: var(--dt-muted); }
 
 @container (max-width: 400px) {
-  .seg-full .seg-count { display: none; }
+  .seg-full .seg-count, .show-seg .seg-count { display: none; }
 }
 @container (max-width: 380px) {
   .chat { grid-template-columns: 44px minmax(0, 1fr) auto 44px; }
@@ -5011,7 +5035,7 @@ return Object.freeze({ PANEL_CSS });
 localModules["src/ui/shell.js"] = (() => {
 const { h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon, logoMark } = localModules["src/ui/icons.js"];
-const { applyPreset, constrain, DEFAULT_LOOK, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH } = localModules["src/ui/layout.js"];
+const { applyPreset, constrain, currentPreset, DEFAULT_LOOK, dock, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH } = localModules["src/ui/layout.js"];
 const { PANEL_CSS } = localModules["src/ui/styles.js"];
 // The floating toolbox: launcher, panel, top tabs, status line and credit.
 // Everything lives in one shadow root so Discord's styles never reach it.
@@ -5122,12 +5146,12 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   opacityInput.addEventListener('input', () => setLook({ opacity: Number(opacityInput.value) / 100 }, { save: false }));
   opacityInput.addEventListener('change', () => setLook({ opacity: Number(opacityInput.value) / 100 }));
   const presetButtons = [['compact', 'Compact'], ['standard', 'Standard'], ['wide', 'Wide']].map(([value, label]) => {
-    const button = h(doc, 'button', { class: 'btn small', type: 'button', text: label });
+    const button = h(doc, 'button', { class: 'btn small preset', type: 'button', text: label, dataset: { preset: value }, 'aria-pressed': 'false' });
     button.addEventListener('click', () => { layout = applyPreset(layout, value); commit(); });
     return button;
   });
-  const dockButton = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Dock to the right' });
-  dockButton.addEventListener('click', () => { layout = { ...layout, panel: null, height: null }; commit(); });
+  const dockButton = h(doc, 'button', { class: 'btn small preset', type: 'button', text: 'Dock to the right', 'aria-pressed': 'false' });
+  dockButton.addEventListener('click', () => { layout = dock(layout); commit(); });
   const resetLook = h(doc, 'button', { class: 'btn small quiet', type: 'button', text: 'Reset look' });
   resetLook.addEventListener('click', () => setLook({ ...DEFAULT_LOOK }));
   const closeCustomize = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close customize' }, icon(doc, 'close', { size: 18 }));
@@ -5199,6 +5223,9 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
       launcher.style.setProperty('--dt-launcher-x', `${position.x}px`);
       launcher.style.setProperty('--dt-launcher-y', `${position.y}px`);
     } else delete launcher.dataset.floating;
+    const preset = currentPreset(layout);
+    for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === preset));
+    dockButton.setAttribute('aria-pressed', String(!layout.panel && layout.height === null));
     applyLook();
   }
 
@@ -5375,7 +5402,7 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   });
   header.addEventListener('dblclick', (event) => {
     if (event.target.closest('button, a, input, select, label') || narrow()) return;
-    layout = { ...layout, panel: null };
+    layout = dock(layout);
     commit();
     app.setStatus('Docked to the right.', 'ok');
   });
@@ -5429,13 +5456,39 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
       badge.hidden = true;
       launcher.setAttribute('aria-label', 'Open Discord Toolbox. Arrow keys move it.');
     }
-    for (const key of ['firstRun', 'gate', ...TABS.map((tab) => tab.id)]) views[key].update?.(state, reason);
+    // Only the tab on screen is kept up to date; the others catch up when shown.
+    // Rebuilding hidden lists on every background tick made clicks and open
+    // dropdowns drop.
+    views.firstRun.update?.(state, reason);
+    views.gate.update?.(state, reason);
+    if (!gated) views[state.view]?.update?.(state, reason);
+  }
+
+  // Background ticks (counting, the closed-DM search, slow-down notices) are
+  // batched to one render per frame. Anything the user did renders at once.
+  const BACKGROUND = new Set(['discovery', 'status']);
+  let pendingFrame = null;
+  function schedule(state, reason) {
+    if (BACKGROUND.has(reason)) {
+      if (pendingFrame === null) {
+        pendingFrame = win.requestAnimationFrame(() => {
+          pendingFrame = null;
+          render(app.state, reason);
+        });
+      }
+      return;
+    }
+    if (pendingFrame !== null) {
+      win.cancelAnimationFrame(pendingFrame);
+      pendingFrame = null;
+    }
+    render(state, reason);
   }
 
   applyLayout();
   applyTheme();
   setOpen(layout.open, { focus: false });
-  const unsubscribe = app.subscribe(render);
+  const unsubscribe = app.subscribe(schedule);
 
   return {
     host,
@@ -5461,6 +5514,137 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
 
 return Object.freeze({ ROOT_ID, TABS, createShell });
 })();
+localModules["src/ui/cleaner-choices.js"] = (() => {
+const { resolveAfterAction } = localModules["src/engine/review.js"];
+// The DM Cleaner's everyday choices: which chats to show, how much of your
+// side goes, and what happens to each chat afterwards. Pure, so they can be
+// tested without a browser.
+
+
+const SHOW = Object.freeze([
+  { id: 'all', label: 'All', statuses: [] },
+  { id: 'friends', label: 'Friends', statuses: ['friend'] },
+  { id: 'not-friends', label: 'Not friends', statuses: ['none', 'blocked', 'deleted', 'incoming', 'outgoing'] },
+  { id: 'groups', label: 'Groups', statuses: ['group'] },
+]);
+
+const sameSet = (a, b) => a.length === b.length && a.every((value) => b.includes(value));
+
+// The chip that matches the filter's statuses, or null for a custom mix.
+function showFor(statuses = []) {
+  return SHOW.find((entry) => sameSet(entry.statuses, statuses))?.id ?? null;
+}
+
+function showCount(entry, conversations) {
+  if (!entry.statuses.length) return conversations.length;
+  return conversations.filter((conversation) => entry.statuses.includes(conversation.status)).length;
+}
+
+const DELETE_CHOICES = Object.freeze([
+  { id: 'all', label: 'All my messages', range: { mode: 'all' } },
+  { id: 'older-30', label: 'Older than 30 days', range: { mode: 'older-than', olderThanDays: 30 } },
+  { id: 'older-365', label: 'Older than a year', range: { mode: 'older-than', olderThanDays: 365 } },
+  { id: 'keep-50', label: 'All but my newest 50', range: { mode: 'keep-last', keepLast: 50 } },
+]);
+
+// Which everyday choice the scope matches; anything else is 'custom', set on
+// the options page.
+function deleteChoice(scope) {
+  if (scope.deleteMessages === false) return 'custom';
+  if (Object.values(scope.kinds ?? {}).some(Boolean)) return 'custom';
+  const range = scope.range ?? { mode: 'all' };
+  const match = DELETE_CHOICES.find((choice) => choice.range.mode === range.mode
+    && (choice.range.olderThanDays === undefined || choice.range.olderThanDays === range.olderThanDays)
+    && (choice.range.keepLast === undefined || choice.range.keepLast === range.keepLast));
+  return match?.id ?? 'custom';
+}
+
+const THEN_CHOICES = Object.freeze([
+  { id: 'keep', label: 'Nothing else' },
+  { id: 'close', label: 'Close the chat' },
+  { id: 'unfriend-close', label: 'Unfriend, then close' },
+  { id: 'block-close', label: 'Block, then close' },
+  { id: 'ignore-close', label: 'Ignore, then close' },
+  { id: 'mute', label: 'Mute the chat' },
+  { id: 'leave-silent', label: 'Close, and leave groups quietly' },
+]);
+
+const DONE = Object.freeze({
+  keep: 'stay as they are',
+  close: 'closed',
+  'unfriend-close': 'unfriended and closed',
+  'block-close': 'blocked and closed',
+  'ignore-close': 'ignored and closed',
+  mute: 'muted',
+  leave: 'left',
+  'leave-silent': 'left quietly',
+});
+
+// One plain line on what happens to the picked chats afterwards, per kind,
+// e.g. "2 chats blocked and closed, 1 group left".
+function afterSummary(conversations, after) {
+  const groups = new Map();
+  for (const conversation of conversations) {
+    const wanted = after.overrides?.[conversation.id] ?? after.default;
+    const action = resolveAfterAction({ kind: conversation.kind, status: conversation.status, after: wanted }, after.default);
+    const key = `${conversation.kind === 'group' ? 'group' : 'chat'}|${action}`;
+    groups.set(key, (groups.get(key) ?? 0) + 1);
+  }
+  const parts = [];
+  for (const [key, count] of groups) {
+    const [kind, action] = key.split('|');
+    const noun = kind === 'group' ? (count === 1 ? 'group' : 'groups') : (count === 1 ? 'chat' : 'chats');
+    const verb = action === 'keep' ? (count === 1 ? 'stays as it is' : DONE.keep) : DONE[action] ?? action;
+    parts.push(`${count} ${noun} ${verb}`);
+  }
+  return parts.join(', ');
+}
+
+return Object.freeze({ SHOW, showFor, showCount, DELETE_CHOICES, deleteChoice, THEN_CHOICES, afterSummary });
+})();
+localModules["src/ui/stable-list.js"] = (() => {
+
+// Keeps a list steady while background work updates it. Rows already on
+// screen keep their place, new rows join at the end and rows that no longer
+// match leave. A full re-sort happens only when the caller asks for one (a new
+// filter, search or pick), so nothing jumps under the pointer while counting.
+
+function stableOrder(previous, next, { reset = false } = {}) {
+  if (reset || previous.length === 0) return next.slice();
+  const wanted = new Set(next);
+  const kept = previous.filter((id) => wanted.has(id));
+  const have = new Set(kept);
+  return kept.concat(next.filter((id) => !have.has(id)));
+}
+
+// Puts a list's children in this order, moving only what has to move. With
+// append-only changes nothing already on screen is touched, so the scroll
+// position and any focus stay where they are.
+function syncChildren(list, nodes) {
+  const wanted = new Set(nodes);
+  for (const child of [...list.children]) if (!wanted.has(child)) child.remove();
+  let cursor = list.firstElementChild;
+  for (const node of nodes) {
+    if (node === cursor) {
+      cursor = cursor.nextElementSibling;
+      continue;
+    }
+    list.insertBefore(node, cursor);
+  }
+}
+
+// Runs build() only when key differs from the last key used for this element,
+// so frequent updates do not replace nodes the pointer may be pressing.
+const lastKeys = new WeakMap();
+function renderIfChanged(element, key, build) {
+  if (lastKeys.get(element) === key) return false;
+  lastKeys.set(element, key);
+  build();
+  return true;
+}
+
+return Object.freeze({ stableOrder, syncChildren, renderIfChanged });
+})();
 localModules["src/ui/views/dm-cleaner.js"] = (() => {
 const { h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
@@ -5469,6 +5653,8 @@ const { formatDuration } = localModules["src/engine/pacer.js"];
 const { QUICK_PICKS } = localModules["src/engine/presets.js"];
 const { AFTER_ACTIONS, formatCount } = localModules["src/engine/review.js"];
 const { REASON_TEXT } = localModules["src/ui/app.js"];
+const { afterSummary, DELETE_CHOICES, deleteChoice, SHOW, showCount, showFor, THEN_CHOICES } = localModules["src/ui/cleaner-choices.js"];
+const { renderIfChanged, stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
 // DM Cleaner: find, pick, choose what goes and what happens after, review,
 // run. Forms are built once per step so typing never loses focus; live parts
 // (counts, progress, strips) update in place.
@@ -5480,12 +5666,8 @@ const { REASON_TEXT } = localModules["src/ui/app.js"];
 
 
 
-const STEPS = [
-  { id: 'chats', label: 'Chats' },
-  { id: 'scope', label: 'What goes' },
-  { id: 'after', label: 'After' },
-  { id: 'review', label: 'Review' },
-];
+
+
 const STRIP_CELLS = 24;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -5576,37 +5758,39 @@ function taskResult(task) {
 
 function createDmCleanerView({ doc, app }) {
   const element = h(doc, 'div', { class: 'view flush' });
-  const steps = h(doc, 'ol', { class: 'steps', 'aria-label': 'Steps', style: { margin: '0', listStyle: 'none' } },
-    STEPS.map((step) => h(doc, 'li', { class: 'step', dataset: { step: step.id }, text: step.label })));
   const stage = h(doc, 'div', { class: 'stage' });
-  element.append(steps, stage);
+  element.append(stage);
   let current = null;
   let parts = {};
 
-  function renderSteps(step) {
-    const order = STEPS.map((entry) => entry.id);
-    const index = order.indexOf(step === 'run' || step === 'summary' ? 'review' : step);
-    steps.hidden = step === 'run' || step === 'summary';
-    [...steps.children].forEach((node, position) => {
-      node.dataset.state = position < index ? 'done' : position === index ? 'current' : 'todo';
-      if (position === index) node.setAttribute('aria-current', 'step'); else node.removeAttribute('aria-current');
-    });
-  }
-
   // ---- chats ----------------------------------------------------------------
+  // One screen: who to show, tick the chats, choose how much goes and what
+  // happens after, then the dry run. The detailed options are one click away.
   function buildChats(state) {
     const search = h(doc, 'input', { class: 'input', type: 'search', placeholder: 'Search by name', 'aria-label': 'Search chats', value: state.search });
     search.addEventListener('input', () => app.setSearch(search.value));
 
-    const statusChecks = ['friend', 'none', 'blocked', 'group', 'deleted'].map((value) => {
-      const input = h(doc, 'input', { type: 'checkbox', checked: state.filter.statuses.includes(value) });
-      input.addEventListener('change', () => {
-        const set = new Set(app.state.filter.statuses);
-        if (input.checked) set.add(value); else set.delete(value);
-        app.setFilter({ statuses: [...set] });
-      });
-      return h(doc, 'label', { class: 'check' }, input, h(doc, 'span', { text: { friend: 'Friends', none: 'Not friends', blocked: 'Blocked', group: 'Group DMs', deleted: 'Deleted accounts' }[value] }));
+    const chips = SHOW.map((entry) => {
+      const count = h(doc, 'span', { class: 'seg-count num' });
+      const button = h(doc, 'button', { type: 'button', role: 'radio', dataset: { show: entry.id } }, entry.label, count);
+      button.addEventListener('click', () => app.setFilter({ statuses: [...entry.statuses] }));
+      return { entry, button, count };
     });
+    const chipRow = h(doc, 'div', { class: 'seg seg-fill show-seg', role: 'radiogroup', 'aria-label': 'Show' }, chips.map((chip) => chip.button));
+    chipRow.addEventListener('keydown', (event) => {
+      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      const index = Math.max(0, chips.findIndex((chip) => chip.button.getAttribute('aria-checked') === 'true'));
+      const next = chips[(index + step + chips.length) % chips.length].button;
+      next.click();
+      next.focus();
+    });
+    const tidyLink = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Open Tidy up' });
+    tidyLink.addEventListener('click', () => app.openTab?.('tidy'));
+    const groupsHint = h(doc, 'div', { class: 'inline-note', hidden: true },
+      h(doc, 'p', { class: 'hint', text: 'To leave groups without deleting anything, use Tidy up.' }), tidyLink);
+
     const numberFilter = (label, key, hint) => {
       const input = h(doc, 'input', { class: 'input num-input num', type: 'number', min: '0', inputmode: 'numeric', value: state.filter[key] ?? '' });
       input.addEventListener('change', () => app.setFilter({ [key]: input.value === '' ? null : Math.max(0, Number(input.value)) }));
@@ -5620,7 +5804,6 @@ function createDmCleanerView({ doc, app }) {
       if (onlyMe.checked) app.countTheirsForVisible();
     });
     const filterBody = h(doc, 'div', { class: 'panel-body' },
-      statusChecks,
       h(doc, 'label', { class: 'row-flex', style: { minHeight: '44px' } }, quiet, h(doc, 'span', { text: 'Quiet for more than this many months' })),
       numberFilter('At least this many of my messages', 'minMine'),
       numberFilter('At most this many of my messages', 'maxMine'),
@@ -5628,7 +5811,7 @@ function createDmCleanerView({ doc, app }) {
 
     const groups = [...new Set(QUICK_PICKS.map((pick) => pick.group))];
     const picksBody = h(doc, 'div', { class: 'panel-body' },
-      h(doc, 'p', { class: 'lede', text: 'A pick fills in the chats, what goes and what happens after. You still see the dry run and the review before anything changes. Starred people are never picked.' }),
+      h(doc, 'p', { class: 'lede', text: 'Ticks the chats and fills in the choices below. You still check the dry run first. Starred chats are never picked.' }),
       groups.map((group) => h(doc, 'div', { role: 'group', 'aria-label': group },
         h(doc, 'h3', { class: 'pick-group', text: group }),
         QUICK_PICKS.filter((pick) => pick.group === group).map((pick) => {
@@ -5647,15 +5830,15 @@ function createDmCleanerView({ doc, app }) {
     const importButton = h(doc, 'button', { class: 'btn small', type: 'button' }, icon(doc, 'upload', { size: 16 }), 'Import data package');
     importButton.addEventListener('click', () => fileInput.click());
     const moreBody = h(doc, 'div', { class: 'panel-body' },
-      h(doc, 'p', { class: 'lede', text: 'Open DMs and closed DMs with friends, blocked people and requests are found on their own. These find the rest, without reopening anything.' }),
+      h(doc, 'p', { class: 'lede', text: 'Closed DMs with friends, blocked people and requests are found on their own. These find the rest, without reopening anything.' }),
       h(doc, 'div', { class: 'row-flex' }, scanButton, importButton, fileInput),
       h(doc, 'p', { class: 'hint', text: 'The package is read on this computer: only its chat list, never your messages. Request it in Discord under Settings, Data & Privacy.' }));
 
     // One row of toggles; at most one panel open at a time.
     const panels = [
       { id: 'filters', label: 'Filters', iconName: 'filter', body: filterBody },
-      { id: 'picks', label: 'Quick picks', iconName: 'star', body: picksBody },
-      { id: 'more', label: 'Find more', iconName: 'search', body: moreBody },
+      { id: 'picks', label: 'Presets', iconName: 'star', body: picksBody },
+      { id: 'more', label: 'Find older', iconName: 'search', body: moreBody },
     ];
     const toggles = panels.map((entry) => {
       const bodyId = `dt-chats-${entry.id}`;
@@ -5683,31 +5866,50 @@ function createDmCleanerView({ doc, app }) {
 
     const top = h(doc, 'div', { class: 'view tight' }, interrupted,
       h(doc, 'div', { class: 'search' }, icon(doc, 'search'), search),
+      chipRow, groupsHint,
       h(doc, 'div', { class: 'toggles' }, toggles),
       panels.map((entry) => entry.body), progress, pickNote);
 
     const selectionCount = h(doc, 'span', { class: 'count num', 'aria-live': 'polite' });
-    const tool = (label, mode, title) => {
-      const button = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: label, title });
-      button.addEventListener('click', () => app.selectVisible(mode));
-      return button;
-    };
-    const toolbar = h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' },
-      tool('All', 'all'), tool('None', 'none'), tool('Invert', 'invert'),
-      tool('All but starred', 'everyone', 'Everyone except my whitelist, including chats hidden by the search or filters'), selectionCount);
+    const selectAll = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'Select all' });
+    selectAll.addEventListener('click', () => app.selectVisible('all'));
+    const clear = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'Clear' });
+    clear.addEventListener('click', () => app.selectVisible('none'));
+    const toolbar = h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, selectAll, clear, selectionCount);
     if (state.activePick) openPanel('picks');
     const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Chats' });
     const empty = h(doc, 'div', { class: 'empty', hidden: true });
-    const footerText = h(doc, 'span', { class: 'grow small muted' });
-    const next = h(doc, 'button', { class: 'btn primary', type: 'button' }, 'Next: what goes', icon(doc, 'chevronRight', { size: 18 }));
-    next.addEventListener('click', () => app.setStep('scope'));
-    const footer = h(doc, 'div', { class: 'footer-bar' }, footerText, next);
+
+    // The action bar: how much goes, what happens after, and the dry run.
+    const deleteSelect = h(doc, 'select', { class: 'input', id: 'dt-delete-choice' },
+      DELETE_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })),
+      h(doc, 'option', { value: 'custom', text: 'Custom…' }));
+    deleteSelect.addEventListener('change', () => {
+      const choice = DELETE_CHOICES.find((entry) => entry.id === deleteSelect.value);
+      if (choice) app.setScope({ deleteMessages: true, kinds: {}, range: structuredClone(choice.range) });
+      else app.setStep('scope');
+    });
+    const thenSelect = h(doc, 'select', { class: 'input', id: 'dt-then-choice' },
+      THEN_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })));
+    thenSelect.addEventListener('change', () => app.setAfter({ default: thenSelect.value }));
+    const actionHint = h(doc, 'p', { class: 'action-hint', 'aria-live': 'polite' });
+    const options = h(doc, 'button', { class: 'btn quiet small', type: 'button' }, icon(doc, 'sliders', { size: 16 }), 'More options');
+    options.addEventListener('click', () => app.setStep('scope'));
+    const next = h(doc, 'button', { class: 'btn primary', type: 'button' }, 'Dry run', icon(doc, 'chevronRight', { size: 18 }));
+    next.addEventListener('click', () => app.setStep('review'));
+    const footer = h(doc, 'div', { class: 'footer-bar action-bar' },
+      h(doc, 'div', { class: 'action-fields' },
+        h(doc, 'label', { class: 'field', for: 'dt-delete-choice' }, h(doc, 'span', { class: 'field-label', text: 'Delete' }), deleteSelect),
+        h(doc, 'label', { class: 'field', for: 'dt-then-choice' }, h(doc, 'span', { class: 'field-label', text: 'Then' }), thenSelect)),
+      actionHint,
+      h(doc, 'div', { class: 'action-buttons' }, options, h(doc, 'span', { class: 'grow' }), next));
     replace(stage, top, toolbar, list, empty, footer);
     parts = {
-      progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, footerText, next, toggles,
-      pickButtons: [...picksBody.querySelectorAll('.pick-option')], rows: new Map(), order: [],
+      progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, next, toggles, chips, groupsHint,
+      deleteSelect, thenSelect, actionHint, selectAll,
+      pickButtons: [...picksBody.querySelectorAll('.pick-option')], rows: new Map(), order: [], pick: state.activePick,
     };
-    updateChats(app.state);
+    updateChats(app.state, { reset: true });
   }
 
   function buildRow(conversation) {
@@ -5723,6 +5925,12 @@ function createDmCleanerView({ doc, app }) {
     star.addEventListener('click', () => app.toggleStar(conversation.id));
     const li = h(doc, 'li', { class: 'chat', dataset: { id: conversation.id } },
       h(doc, 'label', { class: 'pick' }, checkbox), avatarFor(doc, conversation), h(doc, 'div', { class: 'main' }, name, meta), mine, star);
+    // The whole row toggles, not just the small box.
+    li.addEventListener('click', (event) => {
+      if (event.target.closest('.star, .pick')) return;
+      if (doc.defaultView?.getSelection?.()?.toString()) return;
+      app.toggleSelect(conversation.id, { range: event.shiftKey });
+    });
     return { li, checkbox, name, meta, mine, star };
   }
 
@@ -5741,22 +5949,25 @@ function createDmCleanerView({ doc, app }) {
       ? monthYear(counts.lastMineAt) : `${monthYear(counts.firstMineAt)} to ${monthYear(counts.lastMineAt)}`) : '';
     const bits = [status, conversation.open ? null : 'closed', range].filter(Boolean);
     setText(row.meta, bits.join(' · '));
-    const countText = {
-      pending: 'Not counted', counting: 'Counting…', indexing: 'Not indexed yet', 'no-access': 'No access', failed: 'Not counted',
-    }[counts.state];
-    if (counts.state === 'counted') {
-      replace(row.mine, h(doc, 'strong', { text: formatCount(counts.mine) }), h(doc, 'span', { class: 'small muted', text: counts.mine === 1 ? 'mine' : 'mine' }));
-    } else {
-      replace(row.mine, h(doc, 'span', { class: 'small muted', text: countText ?? '' }));
-    }
+    const countText = { indexing: 'Not indexed yet', 'no-access': 'No access' }[counts.state];
+    // Only touch the count and the star when they change, so a click that
+    // lands during background counting is never lost.
+    const mineKey = counts.state === 'counted' ? `n${counts.mine}` : counts.state;
+    renderIfChanged(row.mine, mineKey, () => {
+      if (counts.state === 'counted') replace(row.mine, h(doc, 'strong', { text: formatCount(counts.mine) }), h(doc, 'span', { class: 'small muted', text: 'mine' }));
+      else if (countText) replace(row.mine, h(doc, 'span', { class: 'small muted', text: countText }));
+      else replace(row.mine, h(doc, 'span', { class: 'small muted', title: 'Not counted yet', 'aria-label': 'Not counted yet', text: '–' }));
+    });
     const starred = isProtected;
-    row.star.setAttribute('aria-pressed', String(starred));
-    row.star.setAttribute('aria-label', starred ? `Unstar ${conversation.name}` : `Star ${conversation.name}: never touch`);
-    row.star.title = starred ? 'Starred: never touched' : 'Star to protect';
-    replace(row.star, icon(doc, 'star', { filled: starred }));
+    renderIfChanged(row.star, `${starred}|${conversation.name}`, () => {
+      row.star.setAttribute('aria-pressed', String(starred));
+      row.star.setAttribute('aria-label', starred ? `Unstar ${conversation.name}` : `Star ${conversation.name}: never touch`);
+      row.star.title = starred ? 'Starred: never touched' : 'Star to protect';
+      replace(row.star, icon(doc, 'star', { filled: starred }));
+    });
   }
 
-  function updateChats(state) {
+  function updateChats(state, { reset = false } = {}) {
     const visible = app.visibleConversations();
     const progress = state.progress;
     const counted = state.conversations.filter((c) => c.counts.state === 'counted').length;
@@ -5806,7 +6017,7 @@ function createDmCleanerView({ doc, app }) {
       button.setAttribute('aria-pressed', String(active));
       button.firstChild.replaceWith(icon(doc, active ? 'check' : 'chevronRight', { size: 18 }));
     }
-    const filterCount = state.filter.statuses.length + (state.filter.quietMonths ? 1 : 0)
+    const filterCount = (state.filter.quietMonths ? 1 : 0)
       + (state.filter.minMine ? 1 : 0) + (state.filter.maxMine !== null && state.filter.maxMine !== undefined ? 1 : 0) + (state.filter.onlyITalked ? 1 : 0);
     const badge = parts.toggles?.[0]?.querySelector('.toggle-count');
     if (badge) {
@@ -5814,34 +6025,70 @@ function createDmCleanerView({ doc, app }) {
       setText(badge, filterCount);
     }
 
-    if (state.activePick) {
+    // Who to show.
+    const shown = showFor(state.filter.statuses);
+    for (const chip of parts.chips) {
+      const on = chip.entry.id === shown;
+      chip.button.setAttribute('aria-checked', String(on));
+      chip.button.tabIndex = on || (shown === null && chip.entry.id === 'all') ? 0 : -1;
+      const count = showCount(chip.entry, state.conversations);
+      setText(chip.count, formatCount(count));
+      chip.button.setAttribute('aria-label', `${chip.entry.label}, ${count}`);
+    }
+    parts.groupsHint.hidden = shown !== 'groups';
+
+    // Rows keep their place while counting and the closed-DM search run; the
+    // order is only rebuilt for a new filter, search or pick.
+    const pickChanged = parts.pick !== state.activePick;
+    parts.pick = state.activePick;
+    if (state.activePick && pickChanged) {
       visible.sort((a, b) => Number(state.selection.has(b.id)) - Number(state.selection.has(a.id)));
     }
-    const ids = visible.map((c) => c.id);
-    for (const conversation of visible) {
-      let row = parts.rows.get(conversation.id);
+    const byId = new Map(visible.map((c) => [c.id, c]));
+    const ids = stableOrder(parts.order, visible.map((c) => c.id), { reset: reset || pickChanged });
+    for (const id of ids) {
+      const conversation = byId.get(id);
+      let row = parts.rows.get(id);
       if (!row) {
         row = buildRow(conversation);
-        parts.rows.set(conversation.id, row);
+        parts.rows.set(id, row);
       }
       updateRow(row, conversation, state);
     }
     if (ids.join() !== parts.order.join()) {
-      const active = doc.activeElement === undefined ? null : element.getRootNode().activeElement;
-      replace(parts.list, ids.map((id) => parts.rows.get(id).li));
+      syncChildren(parts.list, ids.map((id) => parts.rows.get(id).li));
       parts.order = ids;
-      if (active && parts.list.contains(active)) active.focus();
     }
+
     const selected = app.selectedConversations();
+    const hidden = selected.filter((c) => !byId.has(c.id)).length;
+    const selectable = visible.filter((c) => !app.isProtected(c)).length;
+    setText(parts.selectAll, selectable === visible.length ? `Select all ${formatCount(visible.length)}` : `Select ${formatCount(selectable)} unstarred`);
+    parts.selectAll.disabled = selectable === 0;
+    setText(parts.selectionCount, `${formatCount(selected.length)} selected${hidden ? ` · ${formatCount(hidden)} not shown` : ''}`);
+
+    // The action bar.
+    const choice = deleteChoice(state.scope);
+    if (parts.deleteSelect.value !== choice) parts.deleteSelect.value = choice;
+    const then = THEN_CHOICES.some((entry) => entry.id === state.after.default) ? state.after.default : 'keep';
+    if (parts.thenSelect.value !== then) parts.thenSelect.value = then;
     const mine = selected.reduce((sum, c) => sum + (c.counts.mine ?? 0), 0);
-    setText(parts.selectionCount, `${formatCount(selected.length)} of ${formatCount(total)} selected${working ? '' : ` · ${formatCount(counted)} counted`}`);
-    setText(parts.footerText, selected.length ? `${formatCount(selected.length)} chats · about ${formatCount(mine)} of your messages` : 'Pick the chats to clean.');
+    const anyCounted = selected.some((c) => c.counts.state === 'counted');
+    if (selected.length) {
+      const what = `${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}${anyCounted ? `, about ${formatCount(mine)} of your messages` : ''}.`;
+      const after = afterSummary(selected, state.after);
+      setText(parts.actionHint, `${what} Then ${after}.`);
+    } else {
+      setText(parts.actionHint, 'Tick the chats to clean. Nothing changes before the dry run.');
+    }
+    setText(parts.next.firstChild, selected.length ? `Dry run: ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` : 'Dry run');
     parts.next.disabled = selected.length === 0;
+
     parts.empty.hidden = visible.length > 0;
     if (!visible.length) {
       replace(parts.empty, state.conversations.length
-        ? h(doc, 'p', { text: 'No chats match. Clear the search or the filters.' })
-        : h(doc, 'p', { text: progress.open === 'done' ? 'No DMs found yet. Try “Find every chat I wrote in”.' : 'Loading your DMs…' }));
+        ? h(doc, 'p', { text: shown && shown !== 'all' && !state.search ? 'No chats of this kind.' : 'No chats match. Clear the search or the filters.' })
+        : h(doc, 'p', { text: progress.open === 'done' ? 'No DMs found yet. Try Find older.' : 'Loading your DMs…' }));
     }
   }
 
@@ -6010,8 +6257,8 @@ function createDmCleanerView({ doc, app }) {
         const error = h(doc, 'div', { class: 'notice danger', hidden: true });
         replace(parts.holder, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Dry run' }),
           h(doc, 'p', { class: 'lede', text: 'Counting what would go. Nothing is changed.' }), h(doc, 'div', { class: 'progress' }, text, bar), error));
-        const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'After');
-        back.addEventListener('click', () => app.setStep('after'));
+        const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'Chats');
+        back.addEventListener('click', () => app.setStep('chats'));
         const retry = h(doc, 'button', { class: 'btn', type: 'button', text: 'Try again', hidden: true });
         retry.addEventListener('click', () => app.startDryRun());
         replace(parts.footer, back, h(doc, 'span', { class: 'grow' }), retry);
@@ -6061,8 +6308,8 @@ function createDmCleanerView({ doc, app }) {
       const expires = h(doc, 'p', { class: 'small muted', text: `Frozen for this account, these ${review.items.length} chats, this scope and these after-actions. It expires at ${new Date(review.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` });
       replace(parts.holder, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
         h(doc, 'p', { class: 'lede', text: app.describeScope() }), facts, confirm, expires, legend), items);
-      const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'After');
-      back.addEventListener('click', () => app.setStep('after'));
+      const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'Chats');
+      back.addEventListener('click', () => app.setStep('chats'));
       const label = totals.messages > 0 ? `Delete ${formatCount(totals.messages)} messages` : 'Run';
       const start = h(doc, 'button', { class: `btn ${totals.messages > 0 || totals.blocks || totals.unfriends ? 'danger' : 'primary'}`, type: 'button', text: label });
       start.addEventListener('click', () => app.startRun());
@@ -6221,11 +6468,10 @@ function createDmCleanerView({ doc, app }) {
     const step = state.step;
     if (current !== step || (step === 'chats' && reason === 'step')) {
       current = step;
-      renderSteps(step);
       builders[step](state);
       return;
     }
-    if (reason === 'interrupted' && step === 'chats') updateChats(state);
+    if (step === 'chats') updateChats(state, { reset: reason === 'filter' });
     else updaters[step]?.(state);
   }
 
@@ -6664,8 +6910,10 @@ const { icon } = localModules["src/ui/icons.js"];
 const { formatCount } = localModules["src/engine/review.js"];
 const { createActionFlow, ACTION_LABELS } = localModules["src/ui/views/action-flow.js"];
 const { avatarFor, monthYear } = localModules["src/ui/views/dm-cleaner.js"];
+const { renderIfChanged, stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
 // People: friends, requests, blocked and ignored, with bulk actions that go
 // through the same review and typed confirmation as DM Cleaner.
+
 
 
 
@@ -6686,13 +6934,18 @@ function createPeopleView({ doc, app }) {
   const local = { list: 'friends', search: '', neverMessaged: false, selection: new Set(), action: 'unfriend', last: null };
   let rowsByKey = new Map();
   let order = [];
+  let resetOrder = true;
 
+  const listCounts = [];
   const listButtons = LISTS.map((entry) => {
-    const button = h(doc, 'button', { type: 'button', role: 'radio', 'aria-checked': String(entry.id === local.list), tabIndex: entry.id === local.list ? 0 : -1 });
+    const count = h(doc, 'span', { class: 'seg-count num' });
+    listCounts.push(count);
+    const button = h(doc, 'button', { type: 'button', role: 'radio', 'aria-checked': String(entry.id === local.list), tabIndex: entry.id === local.list ? 0 : -1 }, entry.label, count);
     button.addEventListener('click', () => {
       local.list = entry.id;
       local.selection.clear();
       local.action = entry.actions[0];
+      resetOrder = true;
       rebuildActions();
       render(app.state);
     });
@@ -6709,9 +6962,9 @@ function createPeopleView({ doc, app }) {
     next.focus();
   });
   const search = h(doc, 'input', { class: 'input', type: 'search', placeholder: 'Search people', 'aria-label': 'Search people' });
-  search.addEventListener('input', () => { local.search = search.value; render(app.state); });
+  search.addEventListener('input', () => { local.search = search.value; resetOrder = true; render(app.state); });
   const never = h(doc, 'input', { type: 'checkbox' });
-  never.addEventListener('change', () => { local.neverMessaged = never.checked; render(app.state); });
+  never.addEventListener('change', () => { local.neverMessaged = never.checked; resetOrder = true; render(app.state); });
   const neverLabel = h(doc, 'label', { class: 'check' }, never, h(doc, 'span', {}, 'Never messaged', h(doc, 'span', { class: 'hint', text: 'You never sent them a message.' })));
   const mutuals = h(doc, 'button', { class: 'btn small toggle', type: 'button' }, icon(doc, 'users', { size: 16 }), 'Mutual servers');
   mutuals.addEventListener('click', () => app.loadMutuals(visibleRows(app.state).map((row) => row.userId)));
@@ -6722,6 +6975,7 @@ function createPeopleView({ doc, app }) {
     local.list = 'friends';
     local.neverMessaged = true;
     never.checked = true;
+    resetOrder = true;
     local.action = 'unfriend';
     rebuildActions();
     local.selection = new Set(visibleRows(app.state).filter((row) => !row.protected).map((row) => row.userId));
@@ -6828,22 +7082,32 @@ function createPeopleView({ doc, app }) {
     star.addEventListener('click', () => app.toggleStarUser(row.userId, row.name));
     const li = h(doc, 'li', { class: 'chat' }, h(doc, 'label', { class: 'pick' }, checkbox),
       avatarFor(doc, { kind: 'dm', userId: row.userId, id: row.userId, name: row.name, recipients: [] }), h(doc, 'div', { class: 'main' }, name, meta), figure, star);
+    li.addEventListener('click', (event) => {
+      if (event.target.closest('.star, .pick') || checkbox.disabled) return;
+      checkbox.dispatchEvent(new (doc.defaultView?.MouseEvent ?? Event)('click', { bubbles: false, cancelable: true, shiftKey: event.shiftKey }));
+    });
     return { li, checkbox, name, meta, figure, star };
   }
 
   function render(state) {
     if (flow.active(state)) return;
+    const everyone = app.peopleRows();
     listButtons.forEach((button, index) => {
       const entry = LISTS[index];
       const on = entry.id === local.list;
       button.setAttribute('aria-checked', String(on));
       button.tabIndex = on ? 0 : -1;
-      replace(button, entry.label, h(doc, 'span', { class: 'seg-count num', text: formatCount(app.peopleRows().filter(entry.match).length) }));
-      button.setAttribute('aria-label', `${entry.label}, ${app.peopleRows().filter(entry.match).length}`);
+      const total = everyone.filter(entry.match).length;
+      setText(listCounts[index], formatCount(total));
+      button.setAttribute('aria-label', `${entry.label}, ${total}`);
     });
     const rows = visibleRows(state);
-    const keys = rows.map((row) => row.userId);
-    for (const row of rows) {
+    const byKey = new Map(rows.map((row) => [row.userId, row]));
+    // People keep their place while background counting fills in figures.
+    const keys = stableOrder(order, rows.map((row) => row.userId), { reset: resetOrder });
+    resetOrder = false;
+    for (const key of keys) {
+      const row = byKey.get(key);
       let parts = rowsByKey.get(row.userId);
       if (!parts) {
         parts = buildRow(row);
@@ -6862,15 +7126,19 @@ function createPeopleView({ doc, app }) {
         row.hasNote ? 'note' : null, row.nickname ? `nickname “${row.nickname}”` : null,
         row.mutuals !== null ? `${row.mutuals} mutual server${row.mutuals === 1 ? '' : 's'}` : null].filter(Boolean);
       setText(parts.meta, bits.join(' · '));
-      if (row.mine === 0) replace(parts.figure, h(doc, 'span', { class: 'small muted', text: 'never messaged' }));
-      else if (Number.isInteger(row.mine)) replace(parts.figure, h(doc, 'strong', { text: formatCount(row.mine) }), h(doc, 'span', { class: 'small muted', text: 'mine' }));
-      else replace(parts.figure, h(doc, 'span', { class: 'small muted', text: '' }));
-      parts.star.setAttribute('aria-pressed', String(row.protected));
-      parts.star.setAttribute('aria-label', row.protected ? `Unstar ${row.name}` : `Star ${row.name}: never touch`);
-      replace(parts.star, icon(doc, 'star', { filled: row.protected }));
+      renderIfChanged(parts.figure, String(row.mine), () => {
+        if (row.mine === 0) replace(parts.figure, h(doc, 'span', { class: 'small muted', text: 'never messaged' }));
+        else if (Number.isInteger(row.mine)) replace(parts.figure, h(doc, 'strong', { text: formatCount(row.mine) }), h(doc, 'span', { class: 'small muted', text: 'mine' }));
+        else replace(parts.figure, h(doc, 'span', { class: 'small muted', text: '' }));
+      });
+      renderIfChanged(parts.star, `${row.protected}|${row.name}`, () => {
+        parts.star.setAttribute('aria-pressed', String(row.protected));
+        parts.star.setAttribute('aria-label', row.protected ? `Unstar ${row.name}` : `Star ${row.name}: never touch`);
+        replace(parts.star, icon(doc, 'star', { filled: row.protected }));
+      });
     }
     if (keys.join() !== order.join()) {
-      replace(list, keys.map((key) => rowsByKey.get(key).li));
+      syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
       order = keys;
     }
     for (const key of [...local.selection]) if (!keys.includes(key)) local.selection.delete(key);
@@ -6902,7 +7170,9 @@ const { icon } = localModules["src/ui/icons.js"];
 const { formatCount } = localModules["src/engine/review.js"];
 const { createActionFlow, ACTION_LABELS } = localModules["src/ui/views/action-flow.js"];
 const { monthYear } = localModules["src/ui/views/dm-cleaner.js"];
+const { stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
 // Tidy up: close, leave, clear requests and mark read. Nothing is deleted.
+
 
 
 
@@ -6928,8 +7198,8 @@ function tasks(app, settings) {
       rows: openDms.filter((c) => c.lastActivityAt && now - c.lastActivityAt > settings.quietMonths * 30 * DAY).map((c) => toRow(c, 'close')),
     },
     { id: 'deleted', label: 'Close DMs with deleted accounts', hint: 'The account no longer exists.', rows: openDms.filter((c) => c.status === 'deleted').map((c) => toRow(c, 'close')) },
-    { id: 'groups', label: 'Leave group DMs', hint: 'Pick the groups to leave. Leaving silently skips the “left the group” notice.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
-    { id: 'empty-groups', label: 'Leave empty groups', hint: 'Groups with no messages.', rows: groups.filter((c) => !c.lastMessageId).map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
+    { id: 'groups', label: 'Leave group chats', hint: 'Pick the group chats to leave. Leaving silently skips the “left the group” notice.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
+    { id: 'empty-groups', label: 'Leave empty group chats', hint: 'Group chats with no messages.', rows: groups.filter((c) => !c.lastMessageId).map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
     {
       id: 'outgoing', label: `Cancel requests older than ${settings.requestDays} days`, hint: 'Friend requests you sent that were never answered.', setting: 'requestDays',
       rows: people.filter((row) => row.type === 4 && (!row.since || now - row.since > settings.requestDays * DAY))
@@ -6994,30 +7264,75 @@ function createTidyView({ doc, app }) {
   }
 
   let chosen = false;
+  // Options and rows are built once and updated in place: rebuilding them on
+  // every background tick closed an open dropdown and dropped clicks.
+  const optionsById = new Map();
+  const rowsByKey = new Map();
+  let order = [];
+  function buildTaskRow(key) {
+    const box = h(doc, 'input', { type: 'checkbox' });
+    box.addEventListener('change', () => { if (box.checked) local.selection.add(key); else local.selection.delete(key); render(); });
+    const name = h(doc, 'span', { class: 'name' });
+    const meta = h(doc, 'span', { class: 'meta' });
+    const action = h(doc, 'span', { class: 'small muted', style: { paddingRight: '12px' } });
+    const li = h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: '44px minmax(0, 1fr) auto' } },
+      h(doc, 'label', { class: 'pick' }, box), h(doc, 'div', { class: 'main' }, name, meta), action);
+    li.addEventListener('click', (event) => {
+      if (event.target.closest('.pick')) return;
+      box.checked = !box.checked;
+      box.dispatchEvent(new Event('change'));
+    });
+    return { li, box, name, meta, action };
+  }
+
   function render() {
     const all = tasks(app, local.settings);
     if (!chosen && app.state.progress.counting === 'done') {
       chosen = true;
       local.task = (all.find((task) => task.rows.length > 0) ?? all[0]).id;
     }
-    replace(taskList, all.map((task) => h(doc, 'option', { value: task.id, text: `${task.label} (${formatCount(task.rows.length)})` })));
-    taskList.value = local.task;
+    for (const task of all) {
+      let option = optionsById.get(task.id);
+      if (!option) {
+        option = h(doc, 'option', { value: task.id });
+        optionsById.set(task.id, option);
+        taskList.append(option);
+      }
+      const label = `${task.label} (${formatCount(task.rows.length)})`;
+      if (option.textContent !== label) option.textContent = label;
+    }
+    if (taskList.value !== local.task) taskList.value = local.task;
     const task = all.find((entry) => entry.id === local.task);
     setText(taskHint, task.hint);
+    let reset = false;
     if (local.lastTask !== task.id) {
       local.lastTask = task.id;
       local.selection = new Set(task.rows.map((row) => row.key));
       renderOptions(task);
+      reset = true;
     }
     for (const key of [...local.selection]) if (!task.rows.some((row) => row.key === key)) local.selection.delete(key);
-    replace(list, task.rows.map((row) => {
-      const box = h(doc, 'input', { type: 'checkbox', checked: local.selection.has(row.key), 'aria-label': `Include ${row.name}` });
-      box.addEventListener('change', () => { if (box.checked) local.selection.add(row.key); else local.selection.delete(row.key); render(); });
-      return h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: '44px minmax(0, 1fr) auto' }, dataset: { selected: String(local.selection.has(row.key)) } },
-        h(doc, 'label', { class: 'pick' }, box),
-        h(doc, 'div', { class: 'main' }, h(doc, 'span', { class: 'name', text: row.name }), h(doc, 'span', { class: 'meta', text: row.meta })),
-        h(doc, 'span', { class: 'small muted', style: { paddingRight: '12px' }, text: ACTION_LABELS[row.action] }));
-    }));
+    const byKey = new Map(task.rows.map((row) => [row.key, row]));
+    const keys = stableOrder(order, task.rows.map((row) => row.key), { reset });
+    for (const key of keys) {
+      const row = byKey.get(key);
+      let parts = rowsByKey.get(key);
+      if (!parts) {
+        parts = buildTaskRow(key);
+        rowsByKey.set(key, parts);
+      }
+      const on = local.selection.has(key);
+      parts.box.checked = on;
+      parts.box.setAttribute('aria-label', `Include ${row.name}`);
+      parts.li.dataset.selected = String(on);
+      setText(parts.name, row.name);
+      setText(parts.meta, row.meta);
+      setText(parts.action, ACTION_LABELS[row.action]);
+    }
+    if (keys.join() !== order.join()) {
+      syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
+      order = keys;
+    }
     setText(count, `${formatCount(local.selection.size)} of ${formatCount(task.rows.length)} selected`);
     review.disabled = local.selection.size === 0;
     empty.hidden = task.rows.length > 0;

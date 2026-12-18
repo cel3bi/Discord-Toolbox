@@ -7,7 +7,8 @@ The first version.
 - **DM Cleaner:**
   - finds open DMs, closed DMs with friends, blocked people and requests, and every chat you wrote in, without reopening anything;
   - counts your messages per chat;
-  - filters, a whitelist and quick picks;
+  - one screen: Show (all, friends, not friends, groups), tick the chats, Delete and Then, dry run;
+  - filters, a whitelist and presets;
   - what goes: dates, keep last N, older than N days, kinds of message, skip pinned, reactions, unpin, save a copy first, thorough;
   - after-actions with per-chat overrides;
   - a dry run, a frozen review and typed confirmation for big runs;

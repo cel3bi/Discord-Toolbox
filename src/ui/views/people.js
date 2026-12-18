@@ -6,6 +6,7 @@ import { icon } from '../icons.js';
 import { formatCount } from '../../engine/review.js';
 import { createActionFlow, ACTION_LABELS } from './action-flow.js';
 import { avatarFor, monthYear } from './dm-cleaner.js';
+import { renderIfChanged, stableOrder, syncChildren } from '../stable-list.js';
 
 const LISTS = [
   { id: 'friends', label: 'Friends', match: (row) => row.type === 1, actions: ['unfriend', 'block', 'ignore', 'clear-note', 'clear-nickname'] },
@@ -21,13 +22,18 @@ export function createPeopleView({ doc, app }) {
   const local = { list: 'friends', search: '', neverMessaged: false, selection: new Set(), action: 'unfriend', last: null };
   let rowsByKey = new Map();
   let order = [];
+  let resetOrder = true;
 
+  const listCounts = [];
   const listButtons = LISTS.map((entry) => {
-    const button = h(doc, 'button', { type: 'button', role: 'radio', 'aria-checked': String(entry.id === local.list), tabIndex: entry.id === local.list ? 0 : -1 });
+    const count = h(doc, 'span', { class: 'seg-count num' });
+    listCounts.push(count);
+    const button = h(doc, 'button', { type: 'button', role: 'radio', 'aria-checked': String(entry.id === local.list), tabIndex: entry.id === local.list ? 0 : -1 }, entry.label, count);
     button.addEventListener('click', () => {
       local.list = entry.id;
       local.selection.clear();
       local.action = entry.actions[0];
+      resetOrder = true;
       rebuildActions();
       render(app.state);
     });
@@ -44,9 +50,9 @@ export function createPeopleView({ doc, app }) {
     next.focus();
   });
   const search = h(doc, 'input', { class: 'input', type: 'search', placeholder: 'Search people', 'aria-label': 'Search people' });
-  search.addEventListener('input', () => { local.search = search.value; render(app.state); });
+  search.addEventListener('input', () => { local.search = search.value; resetOrder = true; render(app.state); });
   const never = h(doc, 'input', { type: 'checkbox' });
-  never.addEventListener('change', () => { local.neverMessaged = never.checked; render(app.state); });
+  never.addEventListener('change', () => { local.neverMessaged = never.checked; resetOrder = true; render(app.state); });
   const neverLabel = h(doc, 'label', { class: 'check' }, never, h(doc, 'span', {}, 'Never messaged', h(doc, 'span', { class: 'hint', text: 'You never sent them a message.' })));
   const mutuals = h(doc, 'button', { class: 'btn small toggle', type: 'button' }, icon(doc, 'users', { size: 16 }), 'Mutual servers');
   mutuals.addEventListener('click', () => app.loadMutuals(visibleRows(app.state).map((row) => row.userId)));
@@ -57,6 +63,7 @@ export function createPeopleView({ doc, app }) {
     local.list = 'friends';
     local.neverMessaged = true;
     never.checked = true;
+    resetOrder = true;
     local.action = 'unfriend';
     rebuildActions();
     local.selection = new Set(visibleRows(app.state).filter((row) => !row.protected).map((row) => row.userId));
@@ -163,22 +170,32 @@ export function createPeopleView({ doc, app }) {
     star.addEventListener('click', () => app.toggleStarUser(row.userId, row.name));
     const li = h(doc, 'li', { class: 'chat' }, h(doc, 'label', { class: 'pick' }, checkbox),
       avatarFor(doc, { kind: 'dm', userId: row.userId, id: row.userId, name: row.name, recipients: [] }), h(doc, 'div', { class: 'main' }, name, meta), figure, star);
+    li.addEventListener('click', (event) => {
+      if (event.target.closest('.star, .pick') || checkbox.disabled) return;
+      checkbox.dispatchEvent(new (doc.defaultView?.MouseEvent ?? Event)('click', { bubbles: false, cancelable: true, shiftKey: event.shiftKey }));
+    });
     return { li, checkbox, name, meta, figure, star };
   }
 
   function render(state) {
     if (flow.active(state)) return;
+    const everyone = app.peopleRows();
     listButtons.forEach((button, index) => {
       const entry = LISTS[index];
       const on = entry.id === local.list;
       button.setAttribute('aria-checked', String(on));
       button.tabIndex = on ? 0 : -1;
-      replace(button, entry.label, h(doc, 'span', { class: 'seg-count num', text: formatCount(app.peopleRows().filter(entry.match).length) }));
-      button.setAttribute('aria-label', `${entry.label}, ${app.peopleRows().filter(entry.match).length}`);
+      const total = everyone.filter(entry.match).length;
+      setText(listCounts[index], formatCount(total));
+      button.setAttribute('aria-label', `${entry.label}, ${total}`);
     });
     const rows = visibleRows(state);
-    const keys = rows.map((row) => row.userId);
-    for (const row of rows) {
+    const byKey = new Map(rows.map((row) => [row.userId, row]));
+    // People keep their place while background counting fills in figures.
+    const keys = stableOrder(order, rows.map((row) => row.userId), { reset: resetOrder });
+    resetOrder = false;
+    for (const key of keys) {
+      const row = byKey.get(key);
       let parts = rowsByKey.get(row.userId);
       if (!parts) {
         parts = buildRow(row);
@@ -197,15 +214,19 @@ export function createPeopleView({ doc, app }) {
         row.hasNote ? 'note' : null, row.nickname ? `nickname “${row.nickname}”` : null,
         row.mutuals !== null ? `${row.mutuals} mutual server${row.mutuals === 1 ? '' : 's'}` : null].filter(Boolean);
       setText(parts.meta, bits.join(' · '));
-      if (row.mine === 0) replace(parts.figure, h(doc, 'span', { class: 'small muted', text: 'never messaged' }));
-      else if (Number.isInteger(row.mine)) replace(parts.figure, h(doc, 'strong', { text: formatCount(row.mine) }), h(doc, 'span', { class: 'small muted', text: 'mine' }));
-      else replace(parts.figure, h(doc, 'span', { class: 'small muted', text: '' }));
-      parts.star.setAttribute('aria-pressed', String(row.protected));
-      parts.star.setAttribute('aria-label', row.protected ? `Unstar ${row.name}` : `Star ${row.name}: never touch`);
-      replace(parts.star, icon(doc, 'star', { filled: row.protected }));
+      renderIfChanged(parts.figure, String(row.mine), () => {
+        if (row.mine === 0) replace(parts.figure, h(doc, 'span', { class: 'small muted', text: 'never messaged' }));
+        else if (Number.isInteger(row.mine)) replace(parts.figure, h(doc, 'strong', { text: formatCount(row.mine) }), h(doc, 'span', { class: 'small muted', text: 'mine' }));
+        else replace(parts.figure, h(doc, 'span', { class: 'small muted', text: '' }));
+      });
+      renderIfChanged(parts.star, `${row.protected}|${row.name}`, () => {
+        parts.star.setAttribute('aria-pressed', String(row.protected));
+        parts.star.setAttribute('aria-label', row.protected ? `Unstar ${row.name}` : `Star ${row.name}: never touch`);
+        replace(parts.star, icon(doc, 'star', { filled: row.protected }));
+      });
     }
     if (keys.join() !== order.join()) {
-      replace(list, keys.map((key) => rowsByKey.get(key).li));
+      syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
       order = keys;
     }
     for (const key of [...local.selection]) if (!keys.includes(key)) local.selection.delete(key);

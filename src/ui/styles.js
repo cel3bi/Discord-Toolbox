@@ -317,13 +317,21 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .notice.ok .icon { color: var(--dt-success); }
 .notice strong { font-weight: 600; }
 
-/* Steps */
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 12px 16px 0; }
-.step { display: grid; gap: 6px; font-size: 12px; line-height: 16px; color: var(--dt-muted); }
-.step::before { content: ""; height: 3px; border-radius: 2px; background: var(--dt-line); }
-.step[data-state="done"]::before { background: var(--dt-accent); }
-.step[data-state="current"] { color: var(--dt-text); font-weight: 600; }
-.step[data-state="current"]::before { background: var(--dt-accent); }
+/* Who to show */
+.show-seg { display: flex; }
+.show-seg button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; white-space: nowrap; }
+.show-seg .seg-count { font-weight: 400; opacity: .85; }
+.inline-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.inline-note .hint { margin: 0; flex: 1 1 180px; }
+
+/* Action bar: how much goes, what happens after, the dry run */
+.action-bar { display: grid; gap: 8px; justify-content: stretch; }
+.action-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--dt-muted); }
+.action-hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--dt-muted); }
+.action-buttons { display: flex; align-items: center; gap: 8px; }
+.action-buttons .grow { flex: 1 1 0; }
 
 /* Progress */
 .progress { display: grid; gap: 6px; }
@@ -340,6 +348,8 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
   display: grid; grid-template-columns: 44px 32px minmax(0, 1fr) auto 44px; align-items: center; gap: 0 10px;
   min-height: 60px; padding: 4px 4px 4px 8px; border-bottom: 1px solid var(--dt-line);
 }
+.chat { cursor: pointer; }
+.chat:hover { background: var(--dt-sunken); }
 .chat[data-selected="true"] { background: var(--dt-accent-soft); }
 .chat[data-protected="true"] .name { color: var(--dt-muted); }
 .chat .pick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
@@ -428,6 +438,9 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 
 @container (max-width: 400px) {
   .seg-full .seg-count { display: none; }
+}
+@container (max-width: 360px) {
+  .show-seg .seg-count { display: none; }
 }
 @container (max-width: 380px) {
   .chat { grid-template-columns: 44px minmax(0, 1fr) auto 44px; }

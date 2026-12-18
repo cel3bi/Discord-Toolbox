@@ -314,10 +314,10 @@ The identity is drawn in pixels. The DT mark is built from square blocks on a 12
 The palette is graphite tuned away from Discord's blue greys, with one teal for action and selection and four state hues that each mean one thing. Every role has a light value and a `-dark` twin. In the build these are the `--dt-*` custom properties on the panel's host, swapped when `data-theme="dark"` is set.
 
 ### Primary
-- **Instrument Teal** (accent #0d7480 / dark #52c2cb): it fills primary buttons, checked boxes and radios, and the selected segmented option. It also draws the selected tab's underline, the done and current segments of the step bar, the progress fill and the launcher badge. In the pixel art it colours the D of the mark and every "goes" or "to go" block in the strip. An expanded toggle gets a teal border, a pressed icon button turns teal, and so do the icons beside the first-run points that are not risks.
+- **Instrument Teal** (accent #0d7480 / dark #52c2cb): it fills primary buttons, checked boxes and radios, and the selected segmented option. It also draws the selected tab's underline, the progress fill and the launcher badge. In the pixel art it colours the D of the mark and every "goes" or "to go" block in the strip. An expanded toggle gets a teal border, a pressed icon button turns teal, and so do the icons beside the first-run points that are not risks.
 - **Deep Teal** (accent-strong #0a5e68 / dark #79d4da): the hover colour for primary buttons.
 - **On Teal** (on-accent #ffffff / dark #062a2e): text, check marks and radio dots on teal. In dark mode it flips to near-black ink on the lighter teal.
-- **Teal Wash** (accent-soft #e2f1f2 / dark #15363a): marks a selected chat row, an expanded toggle, a pressed quick pick and the plan item that is running.
+- **Teal Wash** (accent-soft #e2f1f2 / dark #15363a): marks a selected chat row, an expanded toggle, a pressed preset and the plan item that is running.
 - **Focus Teal** (focus #0d7480 / dark #79d4da): the 2px focus ring, set 2px out from the element.
 - **Selection Tint** (selection rgba(13, 116, 128, .22) / dark rgba(82, 194, 203, .3)): the background of selected text.
 
@@ -402,7 +402,14 @@ Escape or the close button closes it. All of it is saved with the layout.
 
 **Inside a tool.** Views are padded 16px with 16px gaps, tightened to 12px in list headers. Lists run full bleed with 1px dividers. A list carries a sticky toolbar at its top: quiet selection tools on the left and a count on the right.
 
-DM Cleaner adds a four-part step bar above its stage (Chats, What goes, After, Review). Each part is a 3px bar over a 12px label.
+DM Cleaner's chat list is one screen:
+- search, then a Show row (All, Friends, Not friends, Groups) as a segmented control with counts;
+- the Filters, Presets and Find older toggles;
+- the sticky selection toolbar (Select all N, Clear, "N selected · M not shown");
+- the rows, which keep their order while background work runs: new rows join at the end, and only a new filter, search or preset re-sorts;
+- a sticky action bar with two labelled selects side by side (Delete, Then), one muted line saying what happens to each kind, and "More options" beside the primary "Dry run: N chats".
+
+More options opens the detailed What goes and After pages. The review's way back returns to the list.
 
 The fact grid has two columns separated by 1px hairline gaps. An odd last cell spans both columns.
 
@@ -436,7 +443,7 @@ Corners grow with the size of the thing:
 - **Controls and containers (8px):** buttons, icon buttons, toggles, segmented controls, disclosures, notices, toggle panels, the fact grid and the confirm box.
 - **The panel (14px):** as a bottom sheet it keeps only its top corners.
 - **The launcher (12px).**
-- **Small parts get small radii:** 5px for checkboxes, 4px for tags, 3px for the progress bar, and 2px for pixel blocks and step bars.
+- **Small parts get small radii:** 5px for checkboxes, 4px for tags, 3px for the progress bar, and 2px for pixel blocks.
 - **Round shapes:** avatars are circles (group DMs get a 9px rounded square), radios are circles, and the launcher badge is a pill.
 
 Borders are 1px everywhere, except checkbox and radio borders, which are 1.5px. The selected tab is marked by a 2px underline, not a box.
@@ -459,7 +466,7 @@ Plain, bordered, 44px and quick to read.
 - **Default:** a raised fill, ink text and a 1px Control Edge border. Type is 600 14px and padding is 0 16px. On hover the border darkens to ink. Used for Download report, Try again, Skip, Stop and Pause.
 - **Primary:** a teal fill and border with On Teal text, deepening to Deep Teal on hover. Used for every "Next: …" button, "Dry run and review", "I understand", "Back to chats" and "Done". The pause button turns primary when it reads Resume.
 - **Danger:** a Delete Red fill with white text that brightens slightly (1.08) on hover. It is only the final commit of a review that deletes, unfriends or blocks, such as "Delete 16 messages", or "Apply N changes" when the changes are dangerous.
-- **Quiet:** transparent with muted text and 0 12px padding. Hover gives a sunken wash and ink text. Used for the way back (with a chevron-left), the selection tools (All, None, Invert, All but starred), Discard and Clear History.
+- **Quiet:** transparent with muted text and 0 12px padding. Hover gives a sunken wash and ink text. Used for the way back (with a chevron-left), the selection tools (Select all, Clear), More options, Discard and Clear History.
 - **Small:** 13px type and 0 12px padding, still 44px tall.
 - **Disabled:** 45% opacity and a not-allowed cursor. The footer explains why.
 - **Icons:** a chevron-right trails "Next" labels. Skip, Stop, Pause and Resume, Download and Undo lead with an icon.
@@ -468,7 +475,7 @@ Plain, bordered, 44px and quick to read.
 
 ### Chips
 - **Toggle:** a small bordered button with a 16px icon, a label and an optional teal count pill (18px tall). Expanded, it gets a teal border, the teal wash and ink text. Toggles sit in one row of three (two in People), and at most one panel is open at a time. That panel opens below the row as a raised, 8px-radius body.
-- **Quick pick option:** a full-width 44px row with an icon, a bold name and a hint. Hover gives a sunken wash. When pressed it shows the teal wash and a teal check.
+- **Preset option:** a full-width 44px row with an icon, a bold name and a hint. Hover gives a sunken wash. When pressed it shows the teal wash and a teal check.
 - **Tag:** 18px tall with a 4px corner, sunken fill, a 1px hairline and muted 11px 600 type. Blocked tags use red text, and deleted-account tags use violet.
 
 ### Cards / Containers
@@ -488,7 +495,7 @@ Plain, bordered, 44px and quick to read.
 ### Navigation
 - **Header:** a 56px row: a 44px move handle, the mark at 2px cells, the 15px title over a muted 12px account line that truncates, a sliders button for Customize, then a chevron-down collapse button. The whole header drags (grab cursor) except on a bottom sheet, where the move handle hides.
 - **Tabs:** a sunken strip of five equal 46px tabs in 600 13px muted type, turning ink on hover. The selected tab gets the ground fill, ink text and a 2px teal underline. Focus moves with the arrow keys and Home/End, and the focus ring sits 3px inside the tab.
-- **Step bar:** four segments, each a 3px bar over a 12px label. Done and current segments are teal, and upcoming ones are hairline. The current label is ink at 600. The bar hides during a run and its summary.
+- **Updating in place:** background ticks are batched to one render per frame and only the tab on screen renders. Rows, stars, counts and dropdown options are updated in place, never rebuilt, so a click or an open dropdown is never lost.
 - **Launcher:** 48px, ground fill, a 1px hairline border and a 12px corner, with the Float shadow and the mark at 3px cells. On hover the border strengthens, and on press it scales to .96. During a run, its teal badge shows the percentage done (up to 99%), or a pause icon when the run is paused.
 
 ### Chat Row

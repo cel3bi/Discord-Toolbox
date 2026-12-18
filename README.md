@@ -26,7 +26,7 @@ It runs in Discord in the browser only: discord.com, ptb.discord.com and canary.
 
 ### DM Cleaner
 
-Find, pick, choose what goes and what happens after, review, run.
+One screen: choose who to show, tick the chats, choose how much goes and what happens after, then the dry run and the review.
 
 - **Finding.** It lists your open DMs and group DMs.
   - It also finds closed DMs with friends, blocked people and requests, without reopening them.
@@ -34,10 +34,12 @@ Find, pick, choose what goes and what happens after, review, run.
   - Each row shows the person, whether they're a friend, how many of the messages there are yours, and your first and last dates.
   - Finding changes nothing: no chat is reopened or marked read.
 - **Picking.**
-  - Select all, none or invert, and shift-click for ranges.
-  - Filters: friends, not friends, blocked, groups, deleted accounts, quiet for N months, how many of your messages, and "only I talked".
+  - Show all chats, friends, not friends (blocked people, requests and deleted accounts included) or group chats.
+  - Click a row to tick it, select all shown or clear, and shift-click for ranges. Rows keep their place while counting runs.
+  - More filters: quiet for N months, how many of your messages, and "only I talked".
   - Starred people are your whitelist. They're never touched and can't be selected.
-- **Quick picks.** One click fills in a common combination:
+- **Delete and Then.** Under the list: delete all your messages, those older than 30 days or a year, or all but your newest 50; then nothing, close, unfriend, block, ignore or mute. Group chats are left instead of closed, and the line under the choices says what happens to each kind. More options holds the rest.
+- **Presets.** One click fills in a common combination:
   - Not my friends: wipe, then block. The opposite is only my friends: wipe, then unfriend, or stay friends.
   - Strangers who never replied; friends who never replied.
   - People I blocked; pending requests; deleted accounts.

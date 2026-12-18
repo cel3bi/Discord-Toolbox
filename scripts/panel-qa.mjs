@@ -44,6 +44,20 @@ const SCENARIOS = [
     },
   },
   {
+    name: 'not-friends',
+    async run(page) {
+      await ready(page);
+      await app(page, "app.setFilter({ statuses: ['none', 'blocked', 'deleted', 'incoming', 'outgoing'] }); app.selectVisible('all'); app.setAfter({ default: 'block-close' });");
+    },
+  },
+  {
+    name: 'groups',
+    async run(page) {
+      await ready(page);
+      await app(page, "app.setFilter({ statuses: ['group'] }); app.selectVisible('all'); app.setAfter({ default: 'close' });");
+    },
+  },
+  {
     name: 'what-goes',
     async run(page) {
       await ready(page);
@@ -353,7 +367,36 @@ async function checkInteractions(browser, port) {
     const focused = await host.evaluate((el) => el.shadowRoot.activeElement?.textContent);
     if (focused !== 'People') problems.push(`ArrowRight focused ${focused}`);
     await page.keyboard.press('Home');
-    await host.locator('button.toggle', { hasText: 'Quick picks' }).click();
+    // Who to show, select all, the whole row, the Then choice and the dry run.
+    await host.locator('.show-seg button', { hasText: 'Not friends' }).click();
+    const shown = await page.evaluate(() => {
+      const app = window.__DT_QA__.handle.app;
+      return { statuses: app.state.filter.statuses, kinds: app.visibleConversations().map((c) => c.status) };
+    });
+    if (!shown.kinds.length || shown.kinds.some((status) => status === 'friend' || status === 'group')) problems.push(`the Not friends chip showed ${JSON.stringify(shown.kinds)}`);
+    await host.locator('.toolbar button', { hasText: /^Select / }).click();
+    const all = await page.evaluate(() => {
+      const app = window.__DT_QA__.handle.app;
+      return { selected: app.selectedConversations().length, visible: app.visibleConversations().filter((c) => !app.isProtected(c)).length };
+    });
+    if (all.selected < all.visible || all.visible === 0) problems.push(`Select all picked ${all.selected} of ${all.visible}`);
+    await host.locator('.toolbar button', { hasText: 'Clear' }).click();
+    await host.locator('li.chat .name').first().click();
+    const rowPick = await page.evaluate(() => window.__DT_QA__.handle.app.state.selection.size);
+    if (rowPick !== 1) problems.push(`clicking a row's name selected ${rowPick}`);
+    await host.locator('#dt-then-choice').selectOption('block-close');
+    const then = await page.evaluate(() => window.__DT_QA__.handle.app.state.after.default);
+    if (then !== 'block-close') problems.push(`the Then choice did not apply (${then})`);
+    const hint = await host.locator('.action-hint').textContent();
+    if (!/blocked and closed/.test(hint)) problems.push(`the action hint does not say what happens: ${hint}`);
+    await host.locator('.show-seg button', { hasText: 'Groups' }).click();
+    if (!(await host.locator('.inline-note').isVisible())) problems.push('the Groups chip does not point to Tidy up');
+    await host.locator('.show-seg button', { hasText: 'All' }).first().click();
+    await host.locator('.action-bar button.primary').click();
+    const step = await page.evaluate(() => window.__DT_QA__.handle.app.state.step);
+    if (step !== 'review') problems.push(`the dry run button went to ${step}`);
+    await page.evaluate(() => { const app = window.__DT_QA__.handle.app; app.setStep('chats'); app.selectVisible('none'); });
+    await host.locator('#dt-panel-cleaner button.toggle', { hasText: 'Presets' }).click();
     await host.locator('button.pick-option', { hasText: 'Only my friends: wipe, then unfriend' }).click();
     const pick = await page.evaluate(() => {
       const app = window.__DT_QA__.handle.app;

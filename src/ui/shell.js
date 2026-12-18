@@ -420,13 +420,39 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
       badge.hidden = true;
       launcher.setAttribute('aria-label', 'Open Discord Toolbox. Arrow keys move it.');
     }
-    for (const key of ['firstRun', 'gate', ...TABS.map((tab) => tab.id)]) views[key].update?.(state, reason);
+    // Only the tab on screen is kept up to date; the others catch up when shown.
+    // Rebuilding hidden lists on every background tick made clicks and open
+    // dropdowns drop.
+    views.firstRun.update?.(state, reason);
+    views.gate.update?.(state, reason);
+    if (!gated) views[state.view]?.update?.(state, reason);
+  }
+
+  // Background ticks (counting, the closed-DM search, slow-down notices) are
+  // batched to one render per frame. Anything the user did renders at once.
+  const BACKGROUND = new Set(['discovery', 'status']);
+  let pendingFrame = null;
+  function schedule(state, reason) {
+    if (BACKGROUND.has(reason)) {
+      if (pendingFrame === null) {
+        pendingFrame = win.requestAnimationFrame(() => {
+          pendingFrame = null;
+          render(app.state, reason);
+        });
+      }
+      return;
+    }
+    if (pendingFrame !== null) {
+      win.cancelAnimationFrame(pendingFrame);
+      pendingFrame = null;
+    }
+    render(state, reason);
   }
 
   applyLayout();
   applyTheme();
   setOpen(layout.open, { focus: false });
-  const unsubscribe = app.subscribe(render);
+  const unsubscribe = app.subscribe(schedule);
 
   return {
     host,

@@ -1,0 +1,18 @@
+# Changelog
+
+## 1.0.0 (unreleased)
+
+The first version.
+
+- **DM Cleaner:**
+  - finds open DMs, closed DMs with friends, blocked people and requests, and every chat you wrote in, without reopening anything;
+  - counts your messages per chat;
+  - filters, a whitelist and quick picks;
+  - what goes: dates, keep last N, older than N days, kinds of message, skip pinned, reactions, unpin, save a copy first, thorough;
+  - after-actions with per-chat overrides;
+  - a dry run, a frozen review and typed confirmation for big runs;
+  - verified deletes, pause, resume, skip and stop, checkpoints, and a summary.
+- **People:** friends, requests, blocked and ignored, with bulk actions, presets and a friend-list backup before unfriending.
+- **Tidy up:** close, leave, clear requests and mark read, without deleting anything.
+- **History:** every run and dry run, undo where Discord allows, and JSON or CSV export.
+- **Settings:** speed, whitelist, defaults, theme, notifications, keyboard shortcut and rolling auto-clean.

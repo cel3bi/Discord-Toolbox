@@ -259,6 +259,8 @@ export function createDiscordClient({
     openDm: (userId) => write('POST', '/users/@me/channels', { body: { recipients: [id(userId, 'userId')] } }),
 
     removeRelationship: (userId) => write('DELETE', `/users/@me/relationships/${id(userId, 'userId')}`),
+    // Sends the person a friend request (only ever from a reviewed run).
+    sendFriendRequest: (userId) => write('PUT', `/users/@me/relationships/${id(userId, 'userId')}`, { body: {} }),
     block: (userId) => write('PUT', `/users/@me/relationships/${id(userId, 'userId')}`, { body: { type: 2 } }),
     ignore: (userId) => write('PUT', `/users/@me/relationships/${id(userId, 'userId')}/ignore`),
     unignore: (userId) => write('DELETE', `/users/@me/relationships/${id(userId, 'userId')}/ignore`),

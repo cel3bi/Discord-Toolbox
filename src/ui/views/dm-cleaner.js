@@ -25,12 +25,21 @@ export const monthYear = (ms) => {
   return `${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 };
 
+// Muted fills kept away from the state colours (green, amber, red, violet) and
+// from the teal accent; white initials stay above 4.5:1 on each.
+export const AVATAR_COLORS = Object.freeze(['#4a5f80', '#7a5646', '#7e4f68', '#56606f', '#665a86', '#3f6470', '#6e5a3d', '#5b4f6e']);
+
+export function avatarColor(id) {
+  let hash = 0x811c9dc5;
+  for (const ch of String(id)) hash = Math.imul(hash ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
 export function avatarFor(doc, conversation) {
   const user = conversation.kind === 'dm' ? conversation.recipients[0] : null;
-  const seed = [...(conversation.userId ?? conversation.id)].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 360, 7);
   const element = h(doc, 'span', {
     class: `avatar${conversation.kind === 'group' ? ' group' : ''}`, 'aria-hidden': 'true',
-    style: { '--dt-avatar': `hsl(${seed} 26% 42%)` },
+    style: { '--dt-avatar': avatarColor(conversation.userId ?? conversation.id) },
   });
   if (user?.avatar && /^[a-f0-9_]{8,40}$/i.test(user.avatar)) {
     const image = h(doc, 'img', { alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', src: `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` });
@@ -99,7 +108,7 @@ export function createDmCleanerView({ doc, app }) {
   const element = h(doc, 'div', { class: 'view flush' });
   const steps = h(doc, 'ol', { class: 'steps', 'aria-label': 'Steps', style: { margin: '0', listStyle: 'none' } },
     STEPS.map((step) => h(doc, 'li', { class: 'step', dataset: { step: step.id }, text: step.label })));
-  const stage = h(doc, 'div');
+  const stage = h(doc, 'div', { class: 'stage' });
   element.append(steps, stage);
   let current = null;
   let parts = {};
@@ -671,19 +680,27 @@ export function createDmCleanerView({ doc, app }) {
 
   function summarySentence(summary) {
     const t = summary.totals;
-    const chats = summary.tasks.length;
-    const verified = summary.tasks.filter((task) => task.status === 'verified').length;
     const plural = (count, word) => `${formatCount(count)} ${word}${count === 1 ? '' : 's'}`;
+    const chats = summary.tasks.length;
+    const verified = summary.tasks.filter((task) => task.status === 'verified');
+    const partial = summary.tasks.filter((task) => task.status !== 'verified');
     const afterRan = summary.tasks.filter((task) => task.afterDone.length).length;
-    const held = summary.tasks.filter((task) => task.afterStatus === 'held').length;
-    let text = `${plural(t.deleted, 'message')} deleted`;
-    if (verified === chats) text += ` and verified in ${plural(chats, 'chat')}.`;
-    else if (verified === 0) text += ` in ${plural(chats, 'chat')}, not verified.`;
-    else text += ` in ${plural(chats, 'chat')}; ${formatCount(verified)} verified.`;
-    if (afterRan) text += ` After-actions ran for ${plural(afterRan, 'chat')}.`;
-    if (held) text += ` ${plural(held, 'after-action')} held back because the wipe was not verified.`;
-    if (summary.status !== 'completed') text += ` ${REASON_TEXT[summary.reason] ?? ''}`;
-    return text.trim();
+    const parts = [];
+    if (partial.length === 0) {
+      parts.push(`${plural(t.deleted, 'message')} deleted and verified in ${plural(chats, 'chat')}.`);
+      if (afterRan) parts.push(`After-actions ran for ${plural(afterRan, 'chat')}.`);
+    } else if (partial.length === 1 && chats === 1) {
+      const task = partial[0];
+      const bits = [`${formatCount(task.deleted)} deleted`, task.failed ? `${formatCount(task.failed)} failed` : null, task.uncertain ? `${formatCount(task.uncertain)} uncertain` : null].filter(Boolean);
+      parts.push(`${task.name} was ${task.status === 'skipped' ? 'skipped' : 'partly wiped'}: ${bits.join(', ')}.`);
+      if (task.afterStatus === 'held') parts.push('Its after-action was held.');
+    } else {
+      parts.push(`${plural(t.deleted, 'message')} deleted in ${plural(chats, 'chat')}. ${formatCount(verified.length)} verified, ${formatCount(partial.length)} not fully cleaned.`);
+      const held = summary.tasks.filter((task) => task.afterStatus === 'held').length;
+      if (held) parts.push(`${plural(held, 'after-action')} held.`);
+    }
+    if (summary.status === 'stopped' && REASON_TEXT[summary.reason]) parts.push(REASON_TEXT[summary.reason]);
+    return parts.join(' ');
   }
 
   function buildSummary(state) {

@@ -19,6 +19,8 @@ const PATHS = Object.freeze({
   upload: ['M12 20V9', 'M7 14l5-5 5 5', 'M5 4h14'],
   refresh: ['M19 8a8 8 0 1 0 1 6', 'M20 4v5h-5'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
+  users: ['M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 'M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6', 'M16 4.5a3.5 3.5 0 0 1 0 6.5', 'M18 14.5c1.8.8 3 2.6 3 5.5'],
+  undo: ['M9 7L4 12l5 5', 'M4 12h10a6 6 0 0 1 0 12h-2'],
   alert: ['M12 4l9 16H3z', 'M12 10v4', 'M12 17h.01'],
   info: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 11v6', 'M12 7.5h.01'],
   resize: ['M20 14l-6 6', 'M20 8L8 20'],
@@ -62,7 +64,7 @@ export function logoMark(doc, { cell = 2 } = {}) {
 }
 
 // The same mark as a data URI for the userscript @icon.
-export function markDataUri(background = '#17191c', d = '#4fc1c9', t = '#eceef0') {
+export function markDataUri(background = '#17191c', d = '#52c2cb', t = '#eceef0') {
   const rects = markCells().map((cell) => `<rect x="${cell.x + 2}" y="${cell.y + 5}" width="1" height="1" fill="${cell.part === 'd' ? d : t}"/>`).join('');
   const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" rx="3" fill="${background}"/>${rects}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(body)}`;

@@ -1,7 +1,7 @@
 // The floating toolbox: launcher, panel, top tabs, status line and credit.
 // Everything lives in one shadow root so Discord's styles never reach it.
 
-import { h, setText } from './dom.js';
+import { h, replace, setText } from './dom.js';
 import { icon, logoMark } from './icons.js';
 import { PANEL_CSS } from './styles.js';
 
@@ -27,12 +27,12 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   const launcher = h(doc, 'button', {
     class: 'launcher', type: 'button', 'aria-label': 'Open Discord Toolbox', 'aria-expanded': 'false',
     title: 'Discord Toolbox (Alt+Shift+D). Drag to move.',
-  }, logoMark(doc, { size: 30 }), badge);
+  }, logoMark(doc, { cell: 3 }), badge);
 
   const accountLine = h(doc, 'span', { class: 'account' });
   const collapse = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': 'Collapse Discord Toolbox' }, icon(doc, 'chevronDown'));
   const header = h(doc, 'header', { class: 'header' },
-    logoMark(doc, { size: 26 }),
+    logoMark(doc, { cell: 2 }),
     h(doc, 'div', { style: { minWidth: '0' } }, h(doc, 'h1', { text: 'Discord Toolbox' }), accountLine),
     collapse);
 
@@ -69,7 +69,8 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
 
   function applyLayout() {
     panel.style.setProperty('--dt-width', `${clamp(layout.width, WIDTH.min, WIDTH.max)}px`);
-    panel.style.setProperty('--dt-height', `${clamp(layout.height, HEIGHT.min, HEIGHT.max)}px`);
+    if (layout.userHeight) panel.style.setProperty('--dt-height', `${clamp(layout.height, HEIGHT.min, HEIGHT.max)}px`);
+    else panel.style.removeProperty('--dt-height');
     if (layout.panel) {
       panel.dataset.floating = 'true';
       panel.style.setProperty('--dt-panel-x', `${clamp(layout.panel.x, 0, win.innerWidth - 120)}px`);
@@ -189,6 +190,7 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     if (!resizing) return;
     layout.width = clamp(resizing.width - (event.clientX - resizing.x), WIDTH.min, WIDTH.max);
     layout.height = clamp(resizing.height + (event.clientY - resizing.y), HEIGHT.min, HEIGHT.max);
+    layout.userHeight = true;
     if (layout.panel) layout.panel = { x: resizing.rect.right - layout.width, y: resizing.rect.top };
     applyLayout();
   });
@@ -202,6 +204,7 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     event.preventDefault();
     layout.width = clamp(layout.width + steps[event.key][0], WIDTH.min, WIDTH.max);
     layout.height = clamp(layout.height + steps[event.key][1], HEIGHT.min, HEIGHT.max);
+    layout.userHeight = true;
     applyLayout();
     saveLayout({ ...layout });
   });
@@ -235,7 +238,8 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
       const expected = state.review?.totals.messages || 1;
       const done = (run.totals?.deleted ?? 0) + (run.totals?.alreadyGone ?? 0);
       badge.hidden = false;
-      setText(badge, run.status === 'paused' ? 'II' : `${Math.min(99, Math.floor((done / expected) * 100))}%`);
+      if (run.status === 'paused') replace(badge, icon(doc, 'pause', { size: 12 }));
+      else setText(badge, `${Math.min(99, Math.floor((done / expected) * 100))}%`);
       launcher.setAttribute('aria-label', `Open Discord Toolbox. Run ${run.status}.`);
     } else {
       badge.hidden = true;

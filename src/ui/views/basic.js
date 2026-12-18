@@ -9,15 +9,15 @@ export function createFirstRunView({ doc, app }) {
   const accept = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'I understand' });
   accept.addEventListener('click', () => app.acknowledgeFirstRun());
   const point = (name, text, risk = false) => h(doc, 'li', { class: risk ? 'risk' : '' }, icon(doc, name), h(doc, 'span', { text }));
-  const element = h(doc, 'div', { class: 'first-run' },
+  const element = h(doc, 'div', {}, h(doc, 'div', { class: 'first-run' },
     h(doc, 'h2', { text: 'Before you start' }),
     h(doc, 'ul', {},
       point('check', 'Discord Toolbox deletes your own messages in the DMs you pick, then can close, unfriend, block, ignore or leave. Every run starts as a dry run you review.'),
       point('alert', 'Deleted messages can’t be recovered, by you or by Discord.', true),
       point('alert', 'Discord’s terms don’t allow automating user accounts. Using this tool puts your account at risk.', true),
       point('info', 'It keeps to Discord’s rate limits and stops for captchas, but it can’t remove that risk.'),
-      point('check', 'Nothing leaves your browser. Your sign-in stays in memory and is only ever sent to Discord.')),
-    h(doc, 'div', { class: 'row-flex' }, accept));
+      point('check', 'Nothing leaves your browser. Your sign-in stays in memory and is only ever sent to Discord.'))),
+    h(doc, 'div', { class: 'footer-bar' }, accept));
   return { element, update() {} };
 }
 

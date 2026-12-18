@@ -29,13 +29,16 @@ test('the build carries the engine but never the fake API or test hooks for Disc
 });
 
 test('the review strip shows what goes and what stays', () => {
-  assert.deepEqual(reviewCells({ messages: 0, kept: 0 }), Array(24).fill('empty'));
-  const half = reviewCells({ messages: 10, kept: 10 });
+  assert.deepEqual(reviewCells({ messages: 0, kept: 0 }), ['empty']);
+  assert.deepEqual(reviewCells({ messages: 5, kept: 1 }), ['go', 'go', 'go', 'go', 'go', 'kept'], 'one block per message up to 24');
+  const half = reviewCells({ messages: 100, kept: 100 });
+  assert.equal(half.length, 24);
   assert.equal(half.filter((cell) => cell === 'go').length, 12);
   assert.equal(reviewCells({ messages: 1, kept: 1000 }).filter((cell) => cell === 'go').length, 1, 'never hides a small run');
 });
 
 test('the run strip clears as deletes verify and marks failures', () => {
+  assert.equal(runCells({ deleted: 2, alreadyGone: 0, failed: 0, uncertain: 0, status: 'running' }, 5).length, 5);
   const cells = runCells({ deleted: 12, alreadyGone: 0, failed: 1, uncertain: 1, status: 'running' }, 24);
   assert.equal(cells.filter((cell) => cell === 'done').length, 12);
   assert.ok(cells.includes('failed') && cells.includes('uncertain'));

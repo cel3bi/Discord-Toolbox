@@ -86,6 +86,21 @@ const SCENARIOS = [
     },
   },
   {
+    name: 'failures',
+    async run(page) {
+      await ready(page);
+      await app(page, `
+        const mine = qa.fake.myMessages(app.state.conversations.find((c) => c.status === 'blocked').id);
+        qa.fake.knobs.forbidDeletes.add(mine[0].id);
+        qa.fake.knobs.serverErrorDeletes.add(mine[1].id);
+        app.applyPick('blocked-wipe'); app.setStep('review');`);
+      await waitFor(page, 'Boolean(app.state.review)');
+      await app(page, 'app.startRun();');
+      await waitFor(page, "app.state.step === 'summary'", 60_000);
+    },
+  },
+  { name: 'launcher', query: 'open=no', async run(page) { await ready(page); } },
+  {
     name: 'settings',
     async run(page) {
       await ready(page);

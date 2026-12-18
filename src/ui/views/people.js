@@ -173,7 +173,7 @@ export function createPeopleView({ doc, app }) {
       const on = entry.id === local.list;
       button.setAttribute('aria-checked', String(on));
       button.tabIndex = on ? 0 : -1;
-      replace(button, entry.label, h(doc, 'span', { class: 'seg-count num', text: ` ${formatCount(app.peopleRows().filter(entry.match).length)}` }));
+      replace(button, entry.label, h(doc, 'span', { class: 'seg-count num', text: formatCount(app.peopleRows().filter(entry.match).length) }));
       button.setAttribute('aria-label', `${entry.label}, ${app.peopleRows().filter(entry.match).length}`);
     });
     const rows = visibleRows(state);

@@ -127,7 +127,7 @@ export const PANEL_CSS = `
 .footer-bar { margin-top: auto; }
 .seg-full { display: grid; grid-auto-flow: unset; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .seg-full button { padding: 2px 4px; font-size: 12px; line-height: 14px; white-space: normal; text-wrap: balance; }
-.seg-full .seg-count { display: inline-block; }
+.seg-full .seg-count { display: inline-block; margin-left: 4px; }
 .seg-full .seg-count { opacity: .8; }
 .toggles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .task-hint { margin-top: -4px; }

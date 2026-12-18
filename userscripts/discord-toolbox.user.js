@@ -18,6 +18,7 @@
 // @grant        GM.deleteValue
 // @grant        GM.notification
 // @grant        unsafeWindow
+// @sandbox      JavaScript
 // @run-at       document-idle
 // @noframes
 // ==/UserScript==
@@ -84,12 +85,57 @@ function gm(global) {
   };
 }
 
-// The signed-in session's authorization, read from Discord's own storage
-// through a hidden same-origin frame (Discord removes window.localStorage).
-// It stays in this closure: never stored, logged or sent anywhere but Discord.
-function createTokenReader(doc) {
+// The signed-in session's authorization. Discord keeps it in its token
+// module and deliberately removes it from localStorage while the tab is
+// visible (hideToken/showToken), so the module is the primary source:
+// every webpack runtime sharing Discord's chunk array is asked once, and the
+// already-loaded module whose exports have getToken, hideToken and showToken
+// is read from the cache (nothing is re-instantiated). localStorage, read
+// through a hidden same-origin frame, is the fallback. The value stays in
+// this closure: never stored, logged or sent anywhere but Discord.
+function findTokenModule(page) {
+  const chunks = page?.webpackChunkdiscord_app;
+  if (!chunks || typeof chunks.push !== 'function') return null;
+  const requires = [];
+  try {
+    chunks.push([[Symbol('discord-toolbox')], {}, (require) => { requires.push(require); }]);
+    chunks.pop();
+  } catch {
+    return null;
+  }
+  const isTokenModule = (value) => value && typeof value.getToken === 'function'
+    && typeof value.hideToken === 'function' && typeof value.showToken === 'function';
+  for (const require of requires) {
+    const cache = require?.c;
+    if (!cache || typeof cache !== 'object') continue;
+    for (const entry of Object.values(cache)) {
+      const exports = entry?.exports;
+      if (!exports || typeof exports !== 'object') continue;
+      try {
+        if (isTokenModule(exports)) return exports;
+        if (isTokenModule(exports.default)) return exports.default;
+      } catch {
+        // A getter that throws is not the token module.
+      }
+    }
+  }
+  return null;
+}
+
+function createTokenReader(doc, page = doc?.defaultView) {
   let cached = null;
-  function read() {
+  let tokenModule = null;
+  const valid = (value) => (typeof value === 'string' && value.length > 20 ? value : null);
+  function fromModule() {
+    try {
+      tokenModule ??= findTokenModule(page);
+      return tokenModule ? valid(tokenModule.getToken()) : null;
+    } catch {
+      tokenModule = null;
+      return null;
+    }
+  }
+  function fromStorage() {
     const frame = doc.createElement('iframe');
     frame.setAttribute('aria-hidden', 'true');
     frame.tabIndex = -1;
@@ -97,9 +143,7 @@ function createTokenReader(doc) {
     (doc.body ?? doc.documentElement).append(frame);
     try {
       const raw = frame.contentWindow?.localStorage?.getItem('token');
-      if (!raw) return null;
-      const value = JSON.parse(raw);
-      return typeof value === 'string' && value.length > 20 ? value : null;
+      return raw ? valid(JSON.parse(raw)) : null;
     } catch {
       return null;
     } finally {
@@ -108,11 +152,14 @@ function createTokenReader(doc) {
   }
   return {
     async get() {
-      const fresh = read();
+      const fresh = fromModule() ?? fromStorage();
       if (fresh) cached = fresh;
       return fresh ?? cached;
     },
-    forget() { cached = null; },
+    forget() {
+      cached = null;
+      tokenModule = null;
+    },
   };
 }
 
@@ -129,7 +176,7 @@ function createPlatform({ global = globalThis, doc = global.document } = {}) {
     read: () => store.get(key, null),
     write: (value) => store.set(key, value),
   });
-  const token = createTokenReader(doc);
+  const token = createTokenReader(doc, global.unsafeWindow ?? global);
   return {
     doc,
     fetch: (...args) => global.fetch(...args),
@@ -193,7 +240,7 @@ function createPlatform({ global = globalThis, doc = global.document } = {}) {
   };
 }
 
-return Object.freeze({ STORAGE_KEYS, createTokenReader, discordTheme, createPlatform });
+return Object.freeze({ STORAGE_KEYS, findTokenModule, createTokenReader, discordTheme, createPlatform });
 })();
 localModules["src/engine/snowflake.js"] = (() => {
 

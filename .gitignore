@@ -17,3 +17,8 @@ package.zip
 *-discord-package*/
 discord-toolbox-backup-*.json
 discord-toolbox-backup-*.html
+
+# Local tooling
+.claude/
+.impeccable/mocks/
+.impeccable/review/

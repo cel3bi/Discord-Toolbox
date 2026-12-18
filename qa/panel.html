@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" class="theme-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord Toolbox panel QA</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.4 system-ui, sans-serif; background: #313338; color: #dbdee1; display: grid; grid-template-columns: 72px 240px 1fr; }
+  html.theme-light body { background: #ffffff; color: #313338; }
+  .rail { background: #1e1f22; } html.theme-light .rail { background: #e3e5e8; }
+  .side { background: #2b2d31; } html.theme-light .side { background: #f2f3f5; }
+  .chat { padding: 24px; display: grid; align-content: end; gap: 12px; }
+  .line { height: 12px; border-radius: 6px; background: rgba(128, 128, 128, .25); }
+  .composer { height: 44px; border-radius: 8px; background: rgba(128, 128, 128, .18); margin-bottom: 8px; }
+  @media (max-width: 700px) { body { grid-template-columns: 1fr; } .rail, .side { display: none; } }
+</style>
+</head>
+<body>
+<div class="rail"></div><div class="side"></div>
+<main class="chat" aria-hidden="true">
+  <div class="line" style="width: 40%"></div><div class="line" style="width: 62%"></div><div class="line" style="width: 30%"></div>
+  <div class="composer"></div>
+</main>
+<script type="module">
+  import { buildStandardFixture } from '../src/fake/fixtures.js';
+  const params = new URLSearchParams(location.search);
+  const theme = params.get('theme') ?? 'dark';
+  document.documentElement.className = `theme-${theme}`;
+  const now = () => Date.now();
+  const { fake } = buildStandardFixture({ now, bigMessages: Number(params.get('big') ?? 1200) });
+  fake.knobs.rateLimits.write = { limit: Infinity, windowMs: 1 };
+  fake.knobs.rateLimits.search = { limit: Infinity, windowMs: 1 };
+  fake.knobs.rateLimits.read = { limit: Infinity, windowMs: 1 };
+  fake.knobs.rateLimits.relationship = { limit: Infinity, windowMs: 1 };
+  localStorage.setItem('token', JSON.stringify(fake.token));
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    return /\/api\/v\d+\//.test(url) ? fake.fetch(url, init) : realFetch(input, init);
+  };
+  const store = new Map();
+  if (params.get('firstRun') !== 'show') store.set('discordToolbox.firstRun.v1', { acknowledgedAt: 1, version: 1 });
+  store.set('discordToolbox.layout.v1', { open: params.get('open') !== 'no' });
+  window.GM = {
+    getValue: async (key, fallback) => (store.has(key) ? structuredClone(store.get(key)) : fallback),
+    setValue: async (key, value) => { store.set(key, structuredClone(value)); },
+    deleteValue: async (key) => { store.delete(key); },
+    notification: (details) => { window.__notifications = [...(window.__notifications ?? []), details.text]; },
+  };
+  window.__DT_QA__ = { timeScale: Number(params.get('timeScale') ?? 0.02), fake, store };
+  const script = document.createElement('script');
+  script.src = '../userscripts/discord-toolbox.user.js';
+  document.body.append(script);
+</script>
+</body>
+</html>

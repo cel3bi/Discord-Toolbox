@@ -44,7 +44,7 @@ const error = (status, code, message) => reply(status, { code, message });
 
 export function createFakeDiscord({
   me = { id: '100000000000000001', username: 'me_account', global_name: 'Me' },
-  token = 'fake-token-for-tests',
+  token = 'fake-session-for-tests-and-panel-qa',
   now = Date.now,
 } = {}) {
   const users = new Map([[me.id, { ...me }]]);
@@ -77,6 +77,8 @@ export function createFakeDiscord({
     },
     globalLimitNext: false,
     deletedInSearch: new Map(),
+    forbidDeletes: new Set(),
+    serverErrorDeletes: new Set(),
   };
   const buckets = new Map();
 
@@ -456,6 +458,8 @@ export function createFakeDiscord({
         const message = (messages.get(channel.id) ?? []).find((entry) => entry.id === inner[1]);
         if (!message || message.deleted) return error(404, 10008, 'Unknown Message');
         if (message.author_id !== me.id) return error(403, 50003, 'Cannot execute action on a DM channel');
+        if (knobs.forbidDeletes.has(message.id)) return error(403, 50013, 'Missing Permissions');
+        if (knobs.serverErrorDeletes.has(message.id)) return reply(502, { message: 'Bad gateway' });
         if (SYSTEM_TYPES.has(message.type) || !DELETABLE_TYPES.has(message.type)) return error(400, 50021, 'Cannot execute action on a system message');
         message.deleted = true;
         if (knobs.staleSearches > 0) knobs.deletedInSearch.set(message.id, knobs.staleSearches);

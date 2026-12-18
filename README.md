@@ -71,7 +71,7 @@ One screen: choose who to show, tick the chats, choose how much goes and what ha
 Nothing here deletes messages.
 
 - Close empty DMs, DMs quiet for N months and DMs with deleted accounts.
-- Leave group DMs, or just the empty ones.
+- Leave group DMs, or just the empty ones. You tick each group to leave; none are ticked to start with.
 - Cancel old outgoing requests, decline incoming ones and clear message requests.
 - Mark all DMs read.
 
@@ -85,7 +85,7 @@ Nothing here deletes messages.
 ### Settings
 
 - **Speed:** Careful (the default) or Normal. There is no faster setting, because Discord limits deletes per chat.
-- **Whitelist:** star people by pasting usernames or IDs, or star all your current friends.
+- **Starred:** star people by pasting usernames or IDs, or star all your current friends.
 - **Defaults:** the after-action, skipping pinned messages, theme (follow Discord, light or dark), notifications and the keyboard shortcut.
 - **Rolling auto-clean:** keep only your last N days in the chats you choose.
   - It checks at most once a day while Discord is open and deletes at most 500 messages a day.

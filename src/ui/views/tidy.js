@@ -26,7 +26,8 @@ function tasks(app, settings) {
       rows: openDms.filter((c) => c.lastActivityAt && now - c.lastActivityAt > settings.quietMonths * 30 * DAY).map((c) => toRow(c, 'close')),
     },
     { id: 'deleted', label: 'Close DMs with deleted accounts', hint: 'The account no longer exists.', rows: openDms.filter((c) => c.status === 'deleted').map((c) => toRow(c, 'close')) },
-    { id: 'groups', label: 'Leave group chats', hint: 'Pick the group chats to leave. Leaving silently skips the “left the group” notice.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
+    // Nothing is ticked to start with: leaving is hard to undo, so each group is picked by hand.
+    { id: 'groups', label: 'Leave group chats', hint: 'Tick the group chats to leave.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true, pickByHand: true },
     { id: 'empty-groups', label: 'Leave empty group chats', hint: 'Group chats with no messages.', rows: groups.filter((c) => !c.lastMessageId).map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
     {
       id: 'outgoing', label: `Cancel requests older than ${settings.requestDays} days`, hint: 'Friend requests you sent that were never answered.', setting: 'requestDays',
@@ -66,7 +67,7 @@ export function createTidyView({ doc, app }) {
   const empty = h(doc, 'p', { class: 'empty', hidden: true });
   replace(picker,
     h(doc, 'div', { class: 'view tight' }, h(doc, 'h2', { text: 'Tidy up' }),
-      h(doc, 'p', { class: 'lede', text: 'Nothing here deletes messages. Starred people and groups are left out.' }), taskList, taskHint, options),
+      h(doc, 'p', { class: 'lede', text: 'Nothing here deletes messages. Starred chats are skipped.' }), taskList, taskHint, options),
     h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, all, none, count), list, empty,
     h(doc, 'div', { class: 'footer-bar' }, h(doc, 'span', { class: 'grow' }), review));
 
@@ -85,7 +86,8 @@ export function createTidyView({ doc, app }) {
     }
     if (task.leave) {
       const silent = h(doc, 'input', { type: 'checkbox', checked: local.settings.leaveSilently });
-      silent.addEventListener('change', () => { local.settings.leaveSilently = silent.checked; local.lastTask = null; render(); });
+      // Same groups either way, so the ticks stay.
+      silent.addEventListener('change', () => { local.settings.leaveSilently = silent.checked; render(); });
       nodes.push(h(doc, 'label', { class: 'check' }, silent, h(doc, 'span', {}, 'Leave silently', h(doc, 'span', { class: 'hint', text: 'Others don’t see a “left the group” notice.' }))));
     }
     replace(options, nodes);
@@ -135,7 +137,7 @@ export function createTidyView({ doc, app }) {
     let reset = false;
     if (local.lastTask !== task.id) {
       local.lastTask = task.id;
-      local.selection = new Set(task.rows.map((row) => row.key));
+      local.selection = new Set(task.pickByHand ? [] : task.rows.map((row) => row.key));
       renderOptions(task);
       reset = true;
     }
@@ -176,6 +178,12 @@ export function createTidyView({ doc, app }) {
       flow.element.hidden = !active;
       if (!active && state.phase === 'ready' && state.view === 'tidy') render();
     },
-    shown: () => render(),
+    shown: ({ task } = {}) => {
+      if (task) {
+        chosen = true;
+        local.task = task;
+      }
+      render();
+    },
   };
 }

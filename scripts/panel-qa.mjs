@@ -391,10 +391,22 @@ async function checkInteractions(browser, port) {
     if (!/blocked and closed/.test(hint)) problems.push(`the action hint does not say what happens: ${hint}`);
     await host.locator('.show-seg button', { hasText: 'Groups' }).click();
     if (!(await host.locator('.inline-note').isVisible())) problems.push('the Groups chip does not point to Tidy up');
+    // "Open Tidy up" lands on leaving groups, with nothing ticked.
+    await host.locator('.inline-note button', { hasText: 'Open Tidy up' }).click();
+    const tidy = await host.evaluate((el) => {
+      const panel = el.shadowRoot.querySelector('#dt-panel-tidy');
+      return { task: panel.querySelector('select').value, ticked: panel.querySelectorAll('li.chat input:checked').length, rows: panel.querySelectorAll('li.chat').length };
+    });
+    if (tidy.task !== 'groups' || tidy.ticked !== 0) problems.push(`Open Tidy up showed ${JSON.stringify(tidy)}`);
+    await host.locator('[role=tab]', { hasText: 'DM Cleaner' }).click();
     await host.locator('.show-seg button', { hasText: 'All' }).first().click();
     await host.locator('.action-bar button.primary').click();
     const step = await page.evaluate(() => window.__DT_QA__.handle.app.state.step);
     if (step !== 'review') problems.push(`the dry run button went to ${step}`);
+    // The start button sits where "Dry run" was: it stays off for a moment.
+    await page.waitForFunction(() => window.__DT_QA__.handle.app.state.review !== null, null, { timeout: 15_000 });
+    const armed = await host.evaluate((el) => el.shadowRoot.querySelector('#dt-panel-cleaner .footer-bar .btn.danger, #dt-panel-cleaner .footer-bar .btn.primary')?.disabled);
+    if (armed !== true) problems.push('the start button was live the moment the review appeared');
     await page.evaluate(() => { const app = window.__DT_QA__.handle.app; app.setStep('chats'); app.selectVisible('none'); });
     await host.locator('#dt-panel-cleaner button.toggle', { hasText: 'Presets' }).click();
     await host.locator('button.pick-option', { hasText: 'Only my friends: wipe, then unfriend' }).click();

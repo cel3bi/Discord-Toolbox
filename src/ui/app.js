@@ -226,6 +226,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
       const result = await discovery.scanAllMyChats({ signal });
       setStatus(result.found ? `Found ${result.found} more chats you wrote in.` : 'No other chats found.', 'ok');
       await discovery.countAll(undefined, { signal });
+      resumeCounting();
     } catch (error) {
       if (error?.name !== 'AbortedError') setStatus(`The search stopped: ${safeErrorText(error)}`, 'error');
     }
@@ -258,6 +259,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     try {
       for (const id of ids) await discovery.countTheirs(id, { signal });
       if (state.activePick) applyPick(state.activePick);
+      resumeCounting();
     } catch (error) {
       if (error?.name !== 'AbortedError') setStatus(`Counting stopped: ${safeErrorText(error)}`, 'error');
     }
@@ -430,15 +432,12 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
   }
 
   // ---- dry run and review ---------------------------------------------------
-  // Background counting continues after a dry run or a run, never alongside it.
+  // Background finding and counting continue after a dry run, a run or any
+  // other read that paused them, never alongside it. The closed-chat search
+  // skips people it already checked, so it picks up where it stopped.
   function resumeCounting() {
     if (!discovery || controller) return;
-    background?.abort();
-    background = new AbortController();
-    const { signal } = background;
-    discovery.countAll(undefined, { signal }).catch((error) => {
-      if (error?.name !== 'AbortedError') setStatus(`Counting stopped: ${safeErrorText(error)}`, 'error');
-    });
+    findInBackground();
   }
 
   async function startDryRun() {
@@ -816,6 +815,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
         state.mutuals[userId] = result.kind === 'ok' && Array.isArray(result.data?.mutual_guilds) ? result.data.mutual_guilds.length : null;
         emit('people');
       }
+      resumeCounting();
     } catch (error) {
       if (error?.name !== 'AbortedError') setStatus(`Stopped reading mutual servers: ${safeErrorText(error)}`, 'error');
     }

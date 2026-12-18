@@ -7,7 +7,7 @@
 import { h, replace, setText } from './dom.js';
 import { icon, logoMark } from './icons.js';
 import {
-  applyPreset, constrain, DEFAULT_LOOK, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH,
+  applyPreset, constrain, currentPreset, DEFAULT_LOOK, dock, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH,
 } from './layout.js';
 import { PANEL_CSS } from './styles.js';
 
@@ -110,12 +110,12 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   opacityInput.addEventListener('input', () => setLook({ opacity: Number(opacityInput.value) / 100 }, { save: false }));
   opacityInput.addEventListener('change', () => setLook({ opacity: Number(opacityInput.value) / 100 }));
   const presetButtons = [['compact', 'Compact'], ['standard', 'Standard'], ['wide', 'Wide']].map(([value, label]) => {
-    const button = h(doc, 'button', { class: 'btn small', type: 'button', text: label });
+    const button = h(doc, 'button', { class: 'btn small preset', type: 'button', text: label, dataset: { preset: value }, 'aria-pressed': 'false' });
     button.addEventListener('click', () => { layout = applyPreset(layout, value); commit(); });
     return button;
   });
-  const dockButton = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Dock to the right' });
-  dockButton.addEventListener('click', () => { layout = { ...layout, panel: null, height: null }; commit(); });
+  const dockButton = h(doc, 'button', { class: 'btn small preset', type: 'button', text: 'Dock to the right', 'aria-pressed': 'false' });
+  dockButton.addEventListener('click', () => { layout = dock(layout); commit(); });
   const resetLook = h(doc, 'button', { class: 'btn small quiet', type: 'button', text: 'Reset look' });
   resetLook.addEventListener('click', () => setLook({ ...DEFAULT_LOOK }));
   const closeCustomize = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close customize' }, icon(doc, 'close', { size: 18 }));
@@ -187,6 +187,9 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
       launcher.style.setProperty('--dt-launcher-x', `${position.x}px`);
       launcher.style.setProperty('--dt-launcher-y', `${position.y}px`);
     } else delete launcher.dataset.floating;
+    const preset = currentPreset(layout);
+    for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.preset === preset));
+    dockButton.setAttribute('aria-pressed', String(!layout.panel && layout.height === null));
     applyLook();
   }
 
@@ -363,7 +366,7 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   });
   header.addEventListener('dblclick', (event) => {
     if (event.target.closest('button, a, input, select, label') || narrow()) return;
-    layout = { ...layout, panel: null };
+    layout = dock(layout);
     commit();
     app.setStatus('Docked to the right.', 'ok');
   });
@@ -417,13 +420,39 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
       badge.hidden = true;
       launcher.setAttribute('aria-label', 'Open Discord Toolbox. Arrow keys move it.');
     }
-    for (const key of ['firstRun', 'gate', ...TABS.map((tab) => tab.id)]) views[key].update?.(state, reason);
+    // Only the tab on screen is kept up to date; the others catch up when shown.
+    // Rebuilding hidden lists on every background tick made clicks and open
+    // dropdowns drop.
+    views.firstRun.update?.(state, reason);
+    views.gate.update?.(state, reason);
+    if (!gated) views[state.view]?.update?.(state, reason);
+  }
+
+  // Background ticks (counting, the closed-DM search, slow-down notices) are
+  // batched to one render per frame. Anything the user did renders at once.
+  const BACKGROUND = new Set(['discovery', 'status']);
+  let pendingFrame = null;
+  function schedule(state, reason) {
+    if (BACKGROUND.has(reason)) {
+      if (pendingFrame === null) {
+        pendingFrame = win.requestAnimationFrame(() => {
+          pendingFrame = null;
+          render(app.state, reason);
+        });
+      }
+      return;
+    }
+    if (pendingFrame !== null) {
+      win.cancelAnimationFrame(pendingFrame);
+      pendingFrame = null;
+    }
+    render(state, reason);
   }
 
   applyLayout();
   applyTheme();
   setOpen(layout.open, { focus: false });
-  const unsubscribe = app.subscribe(render);
+  const unsubscribe = app.subscribe(schedule);
 
   return {
     host,

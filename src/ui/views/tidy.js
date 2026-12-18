@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 import { formatCount } from '../../engine/review.js';
 import { createActionFlow, ACTION_LABELS } from './action-flow.js';
 import { monthYear } from './dm-cleaner.js';
+import { stableOrder, syncChildren } from '../stable-list.js';
 
 const DAY = 86_400_000;
 
@@ -25,8 +26,8 @@ function tasks(app, settings) {
       rows: openDms.filter((c) => c.lastActivityAt && now - c.lastActivityAt > settings.quietMonths * 30 * DAY).map((c) => toRow(c, 'close')),
     },
     { id: 'deleted', label: 'Close DMs with deleted accounts', hint: 'The account no longer exists.', rows: openDms.filter((c) => c.status === 'deleted').map((c) => toRow(c, 'close')) },
-    { id: 'groups', label: 'Leave group DMs', hint: 'Pick the groups to leave. Leaving silently skips the “left the group” notice.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
-    { id: 'empty-groups', label: 'Leave empty groups', hint: 'Groups with no messages.', rows: groups.filter((c) => !c.lastMessageId).map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
+    { id: 'groups', label: 'Leave group chats', hint: 'Pick the group chats to leave. Leaving silently skips the “left the group” notice.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
+    { id: 'empty-groups', label: 'Leave empty group chats', hint: 'Group chats with no messages.', rows: groups.filter((c) => !c.lastMessageId).map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
     {
       id: 'outgoing', label: `Cancel requests older than ${settings.requestDays} days`, hint: 'Friend requests you sent that were never answered.', setting: 'requestDays',
       rows: people.filter((row) => row.type === 4 && (!row.since || now - row.since > settings.requestDays * DAY))
@@ -91,30 +92,75 @@ export function createTidyView({ doc, app }) {
   }
 
   let chosen = false;
+  // Options and rows are built once and updated in place: rebuilding them on
+  // every background tick closed an open dropdown and dropped clicks.
+  const optionsById = new Map();
+  const rowsByKey = new Map();
+  let order = [];
+  function buildTaskRow(key) {
+    const box = h(doc, 'input', { type: 'checkbox' });
+    box.addEventListener('change', () => { if (box.checked) local.selection.add(key); else local.selection.delete(key); render(); });
+    const name = h(doc, 'span', { class: 'name' });
+    const meta = h(doc, 'span', { class: 'meta' });
+    const action = h(doc, 'span', { class: 'small muted', style: { paddingRight: '12px' } });
+    const li = h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: '44px minmax(0, 1fr) auto' } },
+      h(doc, 'label', { class: 'pick' }, box), h(doc, 'div', { class: 'main' }, name, meta), action);
+    li.addEventListener('click', (event) => {
+      if (event.target.closest('.pick')) return;
+      box.checked = !box.checked;
+      box.dispatchEvent(new Event('change'));
+    });
+    return { li, box, name, meta, action };
+  }
+
   function render() {
     const all = tasks(app, local.settings);
     if (!chosen && app.state.progress.counting === 'done') {
       chosen = true;
       local.task = (all.find((task) => task.rows.length > 0) ?? all[0]).id;
     }
-    replace(taskList, all.map((task) => h(doc, 'option', { value: task.id, text: `${task.label} (${formatCount(task.rows.length)})` })));
-    taskList.value = local.task;
+    for (const task of all) {
+      let option = optionsById.get(task.id);
+      if (!option) {
+        option = h(doc, 'option', { value: task.id });
+        optionsById.set(task.id, option);
+        taskList.append(option);
+      }
+      const label = `${task.label} (${formatCount(task.rows.length)})`;
+      if (option.textContent !== label) option.textContent = label;
+    }
+    if (taskList.value !== local.task) taskList.value = local.task;
     const task = all.find((entry) => entry.id === local.task);
     setText(taskHint, task.hint);
+    let reset = false;
     if (local.lastTask !== task.id) {
       local.lastTask = task.id;
       local.selection = new Set(task.rows.map((row) => row.key));
       renderOptions(task);
+      reset = true;
     }
     for (const key of [...local.selection]) if (!task.rows.some((row) => row.key === key)) local.selection.delete(key);
-    replace(list, task.rows.map((row) => {
-      const box = h(doc, 'input', { type: 'checkbox', checked: local.selection.has(row.key), 'aria-label': `Include ${row.name}` });
-      box.addEventListener('change', () => { if (box.checked) local.selection.add(row.key); else local.selection.delete(row.key); render(); });
-      return h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: '44px minmax(0, 1fr) auto' }, dataset: { selected: String(local.selection.has(row.key)) } },
-        h(doc, 'label', { class: 'pick' }, box),
-        h(doc, 'div', { class: 'main' }, h(doc, 'span', { class: 'name', text: row.name }), h(doc, 'span', { class: 'meta', text: row.meta })),
-        h(doc, 'span', { class: 'small muted', style: { paddingRight: '12px' }, text: ACTION_LABELS[row.action] }));
-    }));
+    const byKey = new Map(task.rows.map((row) => [row.key, row]));
+    const keys = stableOrder(order, task.rows.map((row) => row.key), { reset });
+    for (const key of keys) {
+      const row = byKey.get(key);
+      let parts = rowsByKey.get(key);
+      if (!parts) {
+        parts = buildTaskRow(key);
+        rowsByKey.set(key, parts);
+      }
+      const on = local.selection.has(key);
+      parts.box.checked = on;
+      parts.box.setAttribute('aria-label', `Include ${row.name}`);
+      parts.li.dataset.selected = String(on);
+      setText(parts.name, row.name);
+      setText(parts.meta, row.meta);
+      setText(parts.action, ACTION_LABELS[row.action]);
+    }
+    if (keys.join() !== order.join()) {
+      syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
+      order = keys;
+    }
     setText(count, `${formatCount(local.selection.size)} of ${formatCount(task.rows.length)} selected`);
     review.disabled = local.selection.size === 0;
     empty.hidden = task.rows.length > 0;

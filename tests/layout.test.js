@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyPreset, constrain, normalizeLayout, panelBox, panelHeight, snap, INSET, DOCK } from '../src/ui/layout.js';
+import { applyPreset, constrain, currentPreset, dock, normalizeLayout, panelBox, panelHeight, snap, INSET, DOCK } from '../src/ui/layout.js';
 
 const viewport = { width: 1280, height: 860 };
 
@@ -47,6 +47,18 @@ test('constrain and snap keep boxes inside and pull them to edges', () => {
   assert.deepEqual(snap({ x: 20, y: 60 }, { width: 400, height: 600 }, viewport), { x: INSET, y: DOCK.top });
   assert.deepEqual(snap({ x: 300, y: 300 }, { width: 400, height: 600 }, viewport), { x: 300, y: 300 });
   assert.equal(snap({ x: 1280 - 400 - 20, y: 300 }, { width: 400, height: 600 }, viewport).x, 1280 - 400 - INSET);
+});
+
+test('docking returns to full height and keeps the width; presets are recognised', () => {
+  const floating = normalizeLayout({ width: 561, height: 938, userHeight: true, panel: { x: 300, y: 200 } });
+  const docked = dock(floating);
+  assert.equal(docked.panel, null);
+  assert.equal(docked.height, null);
+  assert.equal(docked.width, 561);
+  assert.equal(panelBox(docked, viewport).height, viewport.height - DOCK.top - DOCK.bottom);
+  assert.equal(currentPreset(normalizeLayout({})), 'standard');
+  assert.equal(currentPreset(applyPreset(floating, 'compact')), 'compact');
+  assert.equal(currentPreset(floating), null);
 });
 
 test('size presets and a user height', () => {

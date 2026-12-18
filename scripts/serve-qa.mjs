@@ -12,7 +12,7 @@ export function startServer(port = Number(process.env.PORT ?? 4317)) {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
     const file = path.resolve(root, `.${decodeURIComponent(url.pathname)}`);
-    if (!file.startsWith(root) || !/^(qa|src|userscripts)[\\/]/.test(path.relative(root, file))) {
+    if (!file.startsWith(root) || !/^(qa|src|userscripts|dist[\\/]local)[\\/]/.test(path.relative(root, file))) {
       response.writeHead(404).end();
       return;
     }

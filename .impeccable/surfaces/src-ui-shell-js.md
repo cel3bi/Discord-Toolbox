@@ -47,13 +47,12 @@ FIRST VIEWPORT:
 - **Header:** the DT mark, "Discord Toolbox" and the signed-in account, with collapse. Settings is its own tab.
 - **Tabs:** DM Cleaner, People, Tidy up, History, Settings.
 - **DM Cleaner opens on its chat list:**
-  - a step bar (Chats, What goes, After, Review);
-  - a search field and a Filters disclosure;
-  - one row of toggles (Filters, Quick picks, Find more), each opening one panel at a time. Quick picks are one-click combos such as "Not my friends: wipe, then block" and its opposite;
+  - a search field, then a Show row: All, Friends, Not friends, Groups, with counts;
+  - one row of toggles (Filters, Presets, Find older), each opening one panel at a time. Presets are one-click combos such as "Not my friends: wipe, then block" and its opposite;
   - a counting progress bar, shown only while counting;
-  - the selection toolbar (All, None, Invert, "All but starred", which means everyone except my whitelist, and "N of M selected · counted");
-  - rows with an avatar, name, status, my message count, first to last date and a star.
-- **Sticky footer:** "Next: what goes" is the primary action.
+  - the selection toolbar (Select all N, Clear, "N selected · M not shown");
+  - rows with an avatar, name, status, my message count, first to last date and a star. A click anywhere on a row ticks it, and rows never move while counting runs.
+- **Sticky action bar:** Delete and Then selects, one line on what happens to each kind, More options, and "Dry run: N chats" as the primary action. (Owner feedback 2026-12-18: the four-step wizard was hard to navigate and read as generated; the everyday path is now one screen.)
 
 FORM:
 - An Operate shell pinned by the brief: the Insta Toolbox family shell with top tabs.

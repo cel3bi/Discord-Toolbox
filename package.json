@@ -15,6 +15,7 @@
   },
   "scripts": {
     "build": "node scripts/build-userscript.mjs",
+    "build:local": "node scripts/build-userscript.mjs && node scripts/build-local-install.mjs",
     "test": "node scripts/build-userscript.mjs --check && node scripts/check-repository-hygiene.mjs && node --test",
     "test:unit": "node --test",
     "qa:serve": "node scripts/serve-qa.mjs",

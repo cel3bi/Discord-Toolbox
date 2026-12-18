@@ -71,7 +71,8 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     pickNote: null,
     dryRun: { status: 'idle', done: 0, total: 0, results: {}, error: null },
     review: null,
-    typed: '',
+    // The one confirm before a run, as in Insta Toolbox: { tool, review }.
+    confirm: null,
     run: null,
     summary: null,
     interrupted: null,
@@ -80,7 +81,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     status: { text: '', tone: 'info' },
     view: 'cleaner',
     runTool: null,
-    actions: { people: { step: 'pick', review: null, typed: '', summary: null }, tidy: { step: 'pick', review: null, typed: '', summary: null }, undo: { step: 'pick', review: null, typed: '', summary: null } },
+    actions: { people: { step: 'pick', review: null, summary: null }, tidy: { step: 'pick', review: null, summary: null }, undo: { step: 'pick', review: null, summary: null } },
     notes: new Set(),
     mutuals: {},
     autoClean: {},
@@ -456,7 +457,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     }
     const chats = selectedConversations();
     state.review = null;
-    state.typed = '';
     state.dryRun = { status: 'running', done: 0, total: chats.length, results: {}, error: null };
     emit('dry-run');
     const items = [];
@@ -505,27 +505,99 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     resumeCounting();
   }
 
-  function setTyped(text) {
-    state.typed = text;
-    emit('typed');
-  }
-
   function canStart() {
     const review = state.review;
-    if (!review || state.run) return false;
-    if (now() >= review.expiresAt) return false;
-    if (review.confirmation.required) {
-      const normalize = (value) => String(value).trim().toUpperCase().replace(/\s+/g, ' ').replace(/,/g, '');
-      return normalize(state.typed) === normalize(review.confirmation.phrase);
+    if (!review || state.run || controller) return false;
+    return now() < review.expiresAt;
+  }
+
+  // ---- Delete: one confirm, then the run ------------------------------------
+  // The everyday path. It freezes the picked chats into a review straight
+  // away, with the counts already found; chats not counted yet are counted as
+  // the run goes. The dry run stays available as an extra look first.
+  function askToDelete() {
+    if (controller) {
+      setStatus('Another run is going. Let it finish or stop it first.', 'error');
+      return null;
     }
-    return true;
+    const chats = selectedConversations();
+    if (!chats.length) {
+      setStatus('Tick at least one chat first.', 'error');
+      return null;
+    }
+    let scope;
+    try {
+      scope = normalizeScope(state.scope);
+    } catch (error) {
+      setStatus(error.message, 'error');
+      return null;
+    }
+    // Background counts are "all my messages": they only stand in for the
+    // run's count when that is what goes.
+    const plain = scope.deleteMessages !== false && scope.range.mode === 'all' && !Object.values(scope.kinds ?? {}).some(Boolean);
+    const items = chats.map((conversation) => {
+      const counted = plain && conversation.counts.state === 'counted';
+      return {
+        channelId: conversation.id,
+        userId: conversation.userId,
+        kind: conversation.kind,
+        name: conversation.name,
+        status: conversation.status,
+        expected: { messages: counted ? conversation.counts.mine : 0, exact: false, known: counted || scope.deleteMessages === false, kept: 0, reactions: 0 },
+        after: state.after.overrides[conversation.id] ?? state.after.default,
+        extras: { clearNote: state.after.clearNote, clearNickname: state.after.clearNickname },
+      };
+    });
+    const resolved = items.map((item) => ({ ...item, after: resolveAfterAction(item, state.after.default) }));
+    let review;
+    try {
+      review = createReview({
+        accountId: state.account.id,
+        accountName: state.account.globalName || state.account.username,
+        tool: 'dm-cleaner',
+        scope,
+        defaultAfter: state.after.default,
+        allowPartialAfter: state.after.allowPartial,
+        items: resolved,
+      }, { now: now(), estimateMs: estimateRunMs(pacerFor(state.settings.speed), resolved, scope) });
+    } catch {
+      setStatus('Could not get the run ready. Nothing was changed.', 'error');
+      return null;
+    }
+    state.confirm = { tool: 'dm-cleaner', review };
+    emit('confirm');
+    return review;
+  }
+
+  function cancelConfirm() {
+    if (!state.confirm) return;
+    state.confirm = null;
+    emit('confirm');
+  }
+
+  function confirmRun() {
+    const pending = state.confirm;
+    if (!pending || controller) return null;
+    state.confirm = null;
+    if (now() >= pending.review.expiresAt) {
+      setStatus(RUN_ERRORS['review-expired'], 'error');
+      emit('confirm');
+      return null;
+    }
+    if (pending.tool === 'dm-cleaner') {
+      dryAbort?.abort();
+      state.review = pending.review;
+    } else {
+      state.actions[pending.tool] = { step: 'pick', review: pending.review, summary: null };
+    }
+    emit('confirm');
+    return runReview(pending.review, pending.tool);
   }
 
   // ---- runs: DM Cleaner, People, Tidy up, undo and auto-clean --------------------
   const RUN_ERRORS = {
-    'review-expired': 'This review expired. Review it again. Nothing was changed.',
+    'review-expired': 'This was ready too long ago. Press it again. Nothing was changed.',
     'account-changed': 'The Discord account changed. Nothing was changed.',
-    'phrase-mismatch': 'The confirmation does not match. Nothing was changed.',
   };
   const ACTION_WORDS = {
     unfriend: 'unfriend', block: 'block', unblock: 'unblock', ignore: 'ignore', unignore: 'unignore',
@@ -543,7 +615,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     return parts.length ? `${parts.join(', ')}.` : 'No changes.';
   }
 
-  async function runReview(review, typed, tool, { auto = false, maxDeletes = Infinity } = {}) {
+  async function runReview(review, tool, { auto = false, maxDeletes = Infinity } = {}) {
     if (controller) {
       setStatus('Another run is going. Let it finish or stop it first.', 'error');
       return null;
@@ -551,7 +623,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     let grant;
     try {
       const me = await readClient.me();
-      grant = authorizeRun(review, { typed, accountId: me.user?.id ?? null, now: now() });
+      grant = authorizeRun(review, { accountId: me.user?.id ?? null, now: now() });
     } catch (error) {
       setStatus(RUN_ERRORS[error.message] ?? 'The run could not start. Nothing was changed.', 'error');
       return null;
@@ -579,7 +651,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     activeReview = review;
     state.runTool = tool;
     state.summary = null;
-    state.run = { tool, auto, status: 'running', reason: null, currentIndex: 0, tasks: [], totals: {}, pace: 0, waiting: null, need: null, startedAt: now() };
+    state.run = { tool, auto, status: 'running', reason: null, currentIndex: 0, tasks: [], totals: {}, pace: 0, waiting: null, need: null, percent: 0, startedAt: now() };
     if (tool === 'dm-cleaner') state.step = 'run';
     else if (state.actions[tool]) state.actions[tool] = { ...state.actions[tool], step: 'run' };
     emit('step');
@@ -602,7 +674,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
 
   function startRun() {
     if (!canStart()) return null;
-    return runReview(state.review, state.typed, 'dm-cleaner');
+    return runReview(state.review, 'dm-cleaner');
   }
 
   function onRunEvent(event) {
@@ -614,11 +686,13 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     });
     if (event.type === 'needs-user') run.need = event.need;
     if (event.type === 'resumed') run.need = null;
-    const messages = activeReview.totals.messages;
+    // By messages when every count is known, otherwise by chats.
+    const messages = activeReview.totals.known ? activeReview.totals.messages : 0;
     const done = messages
       ? ((event.totals.deleted ?? 0) + (event.totals.alreadyGone ?? 0)) / messages
       : event.tasks.filter((task) => ['verified', 'partial', 'skipped', 'failed'].includes(task.status)).length / Math.max(1, event.tasks.length);
-    title.set(event.status === 'paused' ? 'paused' : `${Math.min(100, Math.floor(done * 100))}%`);
+    run.percent = Math.min(99, Math.floor(done * 100));
+    title.set(event.status === 'paused' ? 'paused' : `${run.percent}%`);
     if (run.auto) setStatus(`Auto-clean: ${formatCountText(event.totals.deleted ?? 0)} deleted so far.`);
     if (state.settings.watch && event.type === 'task-start' && run.tool === 'dm-cleaner') {
       const id = activeReview.items[event.currentIndex]?.channelId;
@@ -658,7 +732,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     }
     await refreshHistory();
     const doneCount = summary.tasks.filter((task) => task.status === 'verified' && task.afterStatus !== 'failed').length;
-    const line = review.totals.messages
+    const line = review.tool === 'dm-cleaner' || review.tool === 'auto-clean'
       ? `${REASON_TEXT[summary.reason] ?? 'Run ended.'} Deleted ${formatCountText(summary.totals.deleted)} messages.`
       : `${REASON_TEXT[summary.reason] ?? 'Run ended.'} ${doneCount} of ${summary.tasks.length} done.`;
     if (state.settings.notifications) platform.notify(auto ? 'Discord Toolbox auto-clean' : 'Discord Toolbox', line);
@@ -683,7 +757,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
       state.summary = null;
       state.run = null;
     }
-    state.typed = '';
+    state.confirm = null;
     state.selection.clear();
     state.activePick = null;
     state.pickNote = null;
@@ -704,34 +778,19 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
           status: item.status ?? 'none', expected: { messages: 0 }, after: 'keep', action: item.action, lastMessageId: item.lastMessageId ?? null,
         })),
       }, { now: now(), estimateMs: pacer.estimateMs({ relationship: items.length }) });
-      state.actions[tool] = { step: 'review', review, typed: '', summary: null };
-      emit('actions');
+      if (controller) {
+        setStatus('Another run is going. Let it finish or stop it first.', 'error');
+        return;
+      }
+      state.confirm = { tool, review };
+      emit('confirm');
     } catch (error) {
       setStatus(error.message === 'review-duplicate' ? 'The same person or chat is listed twice.' : 'Could not build the review.', 'error');
     }
   }
 
-  function canStartAction(tool) {
-    const flow = state.actions[tool];
-    if (!flow?.review || controller || now() >= flow.review.expiresAt) return false;
-    if (!flow.review.confirmation.required) return true;
-    const normalize = (value) => String(value).trim().toUpperCase().replace(/\s+/g, ' ').replace(/,/g, '');
-    return normalize(flow.typed) === normalize(flow.review.confirmation.phrase);
-  }
-
-  function setActionTyped(tool, text) {
-    state.actions[tool] = { ...state.actions[tool], typed: text };
-    emit('typed');
-  }
-
-  function startActionRun(tool) {
-    if (!canStartAction(tool)) return null;
-    const flow = state.actions[tool];
-    return runReview(flow.review, flow.typed, tool);
-  }
-
   function closeActionFlow(tool) {
-    state.actions[tool] = { step: 'pick', review: null, typed: '', summary: null };
+    state.actions[tool] = { step: 'pick', review: null, summary: null };
     if (state.runTool === tool && !controller) {
       state.run = null;
       state.summary = null;
@@ -874,7 +933,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
         scope: normalizeScope({ range: { mode: 'older-than', olderThanDays: days }, skipPinned: true }), defaultAfter: 'keep',
         items: group.map(({ days: ignored, ...item }) => item),
       }, { now: now() });
-      await runReview(review, review.confirmation.phrase, 'auto-clean', { auto: true, maxDeletes: 500 });
+      await runReview(review, 'auto-clean', { auto: true, maxDeletes: 500 });
     }
   }
 
@@ -885,8 +944,8 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('interrupted');
   }
 
-  // Rebuilds the selection from the interrupted run's unfinished chats; the
-  // user then goes through the dry run and review again.
+  // Rebuilds the selection from the interrupted run's unfinished chats and
+  // asks once again before anything runs.
   function reviewInterrupted() {
     const job = state.interrupted;
     if (!job) return;
@@ -899,9 +958,9 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     state.after = { ...state.after, overrides: Object.fromEntries(unfinished.map((item) => [item.channelId, item.after])) };
     checkpoints.discard(job.review.id).catch(() => {});
     state.interrupted = null;
-    state.step = 'review';
+    state.step = 'chats';
     emit('step');
-    startDryRun();
+    askToDelete();
   }
 
   // ---- settings and history -----------------------------------------------------
@@ -975,13 +1034,12 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     setOverride,
     setStep,
     startDryRun,
-    setTyped,
     canStart,
     startRun,
+    askToDelete,
+    confirmRun,
+    cancelConfirm,
     prepareActionReview,
-    canStartAction,
-    setActionTyped,
-    startActionRun,
     closeActionFlow,
     peopleRows,
     undoItems,

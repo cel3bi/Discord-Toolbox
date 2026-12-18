@@ -14,7 +14,7 @@ export function createFirstRunView({ doc, app }) {
   const element = h(doc, 'div', { class: 'stage' }, h(doc, 'div', { class: 'first-run' },
     h(doc, 'h2', { text: 'Before you start' }),
     h(doc, 'ul', {},
-      point('check', 'Discord Toolbox deletes your own messages in the DMs you pick, then can close, unfriend, block, ignore or leave. Every run starts as a dry run you review.'),
+      point('check', 'Discord Toolbox deletes your own messages in the DMs you pick, then can close, unfriend, block, ignore or leave. Each run shows what goes and asks once before it starts.'),
       point('alert', 'Deleted messages can’t be recovered, by you or by Discord.', true),
       point('alert', 'Discord’s terms don’t allow automating user accounts. Using this tool puts your account at risk.', true),
       point('info', 'It keeps to Discord’s rate limits and stops for captchas, but it can’t remove that risk.'),
@@ -189,8 +189,8 @@ export function createHistoryView({ doc, app }) {
   const backups = h(doc, 'div', { class: 'stack' });
   const flow = createActionFlow({ doc, app, tool: 'undo', backLabel: 'History' });
   const picker = h(doc, 'div', { class: 'view flush' },
-    h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'History' }),
-      h(doc, 'p', { class: 'lede', text: 'Every run and dry run: what was reviewed, what was verified, and why it ended. Message text and your sign-in are never stored.' }),
+    h(doc, 'div', { class: 'view' },
+      h(doc, 'p', { class: 'lede', text: 'Every run and dry run: what was picked, what was verified, and why it ended. Message text and your sign-in are never stored.' }),
       h(doc, 'div', { class: 'row-flex' }, json, csv, clear), backups),
     list);
   const element = h(doc, 'div', { class: 'stage' }, picker, flow.element);

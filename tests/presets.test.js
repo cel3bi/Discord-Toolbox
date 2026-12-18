@@ -76,7 +76,7 @@ test('"not my friends: wipe, then block" runs end to end on the fake API', async
     return { channelId: c.id, userId: c.userId, kind: c.kind, name: c.name, status: c.status, expected: { messages: c.counts.mine ?? 0 } };
   });
   const review = createReview({ accountId: env.fake.me.id, tool: 'dm-cleaner', scope: normalizeScope(pick.scope ?? {}), defaultAfter: pick.after, items }, { now: env.clock.now() });
-  const grant = authorizeRun(review, { typed: review.confirmation.phrase, accountId: env.fake.me.id, now: env.clock.now() });
+  const grant = authorizeRun(review, { accountId: env.fake.me.id, now: env.clock.now() });
   const run = createRunController({
     client: env.client, pacer: env.pacer, review, grant, now: env.clock.now,
     verifyAccount: async () => (await env.client.me()).user?.id ?? null,

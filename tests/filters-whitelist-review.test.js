@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   describeScope, matchesConversationFilter, matchesKinds, messageInScope, normalizeScope, searchBounds,
 } from '../src/engine/filters.js';
-import { authorizeRun, createReview, phraseMatches, resolveAfterAction } from '../src/engine/review.js';
+import { authorizeRun, createReview, resolveAfterAction } from '../src/engine/review.js';
 import { createWhitelist, resolvePastedPeople } from '../src/engine/whitelist.js';
 import { snowflakeFromTime, snowflakeTime, isSnowflake, compareSnowflakes } from '../src/engine/snowflake.js';
 import { redact } from '../src/engine/redact.js';
@@ -117,25 +117,30 @@ const dm = (n, extra = {}) => ({
   expected: { messages: 100 }, ...extra,
 });
 
-test('small runs need no typed confirmation; big runs and unfriends do', () => {
-  const small = createReview(plan([dm(1)]), { now: 0 });
-  assert.equal(small.confirmation.required, false);
+test('no run needs a typed phrase: the confirm sheet is the confirmation', () => {
   const big = createReview(plan([dm(1, { expected: { messages: 1284 } })]), { now: 0 });
-  assert.equal(big.confirmation.phrase, 'DELETE 1,284');
-  assert.equal(phraseMatches(big, 'delete 1284'), true);
-  assert.equal(phraseMatches(big, 'DELETE 1,285'), false);
+  assert.equal(big.confirmation.required, false);
   const unfriend = createReview(plan([dm(1, { after: 'unfriend-close', expected: { messages: 0 } })]), { now: 0 });
-  assert.equal(unfriend.confirmation.phrase, 'CONFIRM 1');
+  assert.equal(unfriend.confirmation.required, false);
+  assert.ok(authorizeRun(unfriend, { accountId: ME, now: 0 }));
+});
+
+test('counts not known yet are marked, so the run counts as it goes', () => {
+  const known = createReview(plan([dm(1), dm(2)]), { now: 0 });
+  assert.equal(known.totals.known, true);
+  const mixed = createReview(plan([dm(1), dm(2, { expected: { messages: 0, known: false } })]), { now: 0 });
+  assert.equal(mixed.items[1].expected.known, false);
+  assert.equal(mixed.totals.known, false);
+  assert.equal(mixed.totals.messages, 100);
 });
 
 test('a review is frozen and binds the account, chats and expiry', () => {
   const review = createReview(plan([dm(1), dm(2, { after: 'block-close' })]), { now: 1000 });
   assert.ok(Object.isFrozen(review.items[0]));
   assert.throws(() => { review.items[0].after = 'keep'; });
-  assert.throws(() => authorizeRun(review, { typed: 'x', accountId: ME, now: 1000 }), /phrase-mismatch/);
-  assert.throws(() => authorizeRun(review, { typed: review.confirmation.phrase, accountId: '100000000000000009', now: 1000 }), /account-changed/);
-  assert.throws(() => authorizeRun(review, { typed: review.confirmation.phrase, accountId: ME, now: review.expiresAt }), /review-expired/);
-  const grant = authorizeRun(review, { typed: review.confirmation.phrase, accountId: ME, now: 1000 });
+  assert.throws(() => authorizeRun(review, { accountId: '100000000000000009', now: 1000 }), /account-changed/);
+  assert.throws(() => authorizeRun(review, { accountId: ME, now: review.expiresAt }), /review-expired/);
+  const grant = authorizeRun(review, { accountId: ME, now: 1000 });
   assert.equal(grant.reviewId, review.id);
   assert.throws(() => createReview(plan([dm(1), dm(1)])), /review-duplicate/);
 });

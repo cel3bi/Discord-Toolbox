@@ -2,7 +2,7 @@
 
 A Tampermonkey userscript by [@cel3bi](https://github.com/cel3bi) that cleans up your own Discord DMs.
 
-It deletes your messages in the chats you pick, then can close, unfriend, block, ignore or leave. A whitelist keeps the people who matter out of it, and every run starts as a dry run you review.
+It deletes your messages in the chats you pick, then can close, unfriend, block, ignore or leave. A whitelist keeps the people who matter out of it. Delete shows what goes and asks once, then runs.
 
 It runs in Discord in the browser only: discord.com, ptb.discord.com and canary.discord.com. **It does not work in the Discord desktop app.**
 
@@ -26,7 +26,7 @@ It runs in Discord in the browser only: discord.com, ptb.discord.com and canary.
 
 ### DM Cleaner
 
-One screen: choose who to show, tick the chats, choose how much goes and what happens after, then the dry run and the review.
+One screen: choose who to show, tick the chats, choose how much goes and what happens after, then Delete.
 
 - **Finding.** It lists your open DMs and group DMs.
   - It also finds closed DMs with friends, blocked people and requests, without reopening them.
@@ -35,7 +35,7 @@ One screen: choose who to show, tick the chats, choose how much goes and what ha
   - Finding changes nothing: no chat is reopened or marked read.
 - **Picking.**
   - Show all chats, friends, not friends (blocked people, requests and deleted accounts included) or group chats.
-  - Click a row to tick it, select all shown or clear, and shift-click for ranges. Rows keep their place while counting runs.
+  - Click a row to tick it, use the box above the list to tick or clear every chat shown, and shift-click for ranges. Rows keep their place while counting runs.
   - More filters: quiet for N months, how many of your messages, and "only I talked".
   - Starred people are your whitelist. They're never touched and can't be selected.
 - **Delete and Then.** Under the list: delete all your messages, those older than 30 days or a year, or all but your newest 50; then nothing, close, unfriend, block, ignore or mute. Group chats are left instead of closed, and the line under the choices says what happens to each kind. More options holds the rest.
@@ -54,15 +54,16 @@ One screen: choose who to show, tick the chats, choose how much goes and what ha
   - It can also remove your reactions on their messages, unpin, save a copy of each chat first (JSON and HTML, both sides) and run a thorough history walk.
 - **What happens after.** Keep the DM, close it, unfriend, block or ignore (then close), mute, or leave a group (silently if you like). You can also clear your note and the friend nickname, and override the default for any one chat.
   - After-actions only run once that chat's wipe has finished and been verified.
-- **Review and run.**
-  - The dry run counts what goes. The review then freezes the account, the chats, the scope and the after-actions.
-  - Runs over 500 messages, and any run that unfriends or blocks, need a typed confirmation such as `DELETE 1,284`.
+- **Delete and run.**
+  - Delete asks once, like Insta Toolbox: the chats, what goes, about how many of your messages, what happens after and the account. Confirm, and it runs. The confirm button waits a moment, so a double click can't start a run.
+  - Chats not counted yet are counted as the run goes.
+  - **Dry run** is optional. It counts exactly what would go in each chat, with reactions and a time estimate, and you can start the run from there. While it counts, Delete now skips the wait.
   - While it runs you see progress per chat, a pace and time left, and Pause, Resume, Skip and Stop. "Watch it" opens each chat as it is cleaned; Discord then marks it read.
 
 ### People
 
 - Friends, requests, blocked and ignored, with search, filters, stars and mutual servers on demand.
-- Bulk actions: unfriend, block, unblock, ignore, unignore, cancel or decline requests, clear notes and remove nicknames.
+- Bulk actions: unfriend, block, unblock, ignore, unignore, cancel or decline requests, clear notes and remove nicknames. The button names the action and the count, such as Unfriend 3, and asks once.
 - Presets: Unfriend people I've never messaged, Clean slate, and Exit plan for one person.
 - Before any unfriend, your friend list is saved to History and downloaded as a CSV.
 
@@ -77,8 +78,8 @@ Nothing here deletes messages.
 
 ### History
 
-- Every run and dry run: what was reviewed, what was verified, and why it ended.
-- Undo where Discord allows: unblock, unignore and reopen a DM. Taking back an unfriend sends a friend request, so that is a reviewed action too.
+- Every run and dry run: what was picked, what was verified, and why it ended.
+- Undo where Discord allows: unblock, unignore and reopen a DM. Taking back an unfriend sends a friend request, so it asks first too.
 - Export as JSON or CSV, or clear it.
 - It never stores message text or your sign-in.
 

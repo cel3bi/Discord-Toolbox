@@ -22,12 +22,12 @@ function item(env, key, extra = {}) {
   };
 }
 
-function prepare(env, items, { scope = {}, defaultAfter = 'keep', allowPartialAfter = false, typed } = {}) {
+function prepare(env, items, { scope = {}, defaultAfter = 'keep', allowPartialAfter = false } = {}) {
   const review = createReview({
     accountId: env.fake.me.id, accountName: 'Test Me', tool: 'dm-cleaner',
     scope: normalizeScope(scope), defaultAfter, allowPartialAfter, items,
   }, { now: env.clock.now() });
-  const grant = authorizeRun(review, { typed: typed ?? review.confirmation.phrase, accountId: env.fake.me.id, now: env.clock.now() });
+  const grant = authorizeRun(review, { accountId: env.fake.me.id, now: env.clock.now() });
   return { review, grant };
 }
 
@@ -199,7 +199,7 @@ test('a run cannot start without a matching grant', () => {
   }), /grant-required/);
   assert.throws(() => createRunController({
     client: env.readClient, pacer: env.pacer, review,
-    grant: authorizeRun(review, { typed: review.confirmation.phrase, accountId: env.fake.me.id, now: env.clock.now() }),
+    grant: authorizeRun(review, { accountId: env.fake.me.id, now: env.clock.now() }),
     verifyAccount: async () => env.fake.me.id,
   }), /write-client-required/);
 });

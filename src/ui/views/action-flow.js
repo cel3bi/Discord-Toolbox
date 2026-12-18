@@ -1,5 +1,5 @@
-// The reviewed-action flow shared by People, Tidy up and History undo:
-// review (frozen, typed confirmation for unfriend or block) -> run -> summary.
+// The run and summary shared by People, Tidy up and History undo. The one
+// confirm before the run is the panel's confirm sheet.
 
 import { h, replace, setText } from '../dom.js';
 import { icon } from '../icons.js';
@@ -27,8 +27,6 @@ export const ACTION_LABELS = Object.freeze({
   'mark-read': 'Mark read',
 });
 
-const DANGEROUS = new Set(['unfriend', 'block', 'refriend']);
-export const ARM_DELAY_MS = 900;
 
 function resultFor(task) {
   if (task.status === 'running') return { text: 'Working…', tone: 'info' };
@@ -43,60 +41,6 @@ export function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
   const element = h(doc, 'div', { class: 'stage' });
   let built = null;
   let parts = {};
-
-  function buildReview(review, flow) {
-    const counts = {};
-    for (const item of review.items) counts[item.action] = (counts[item.action] ?? 0) + 1;
-    const facts = h(doc, 'dl', { class: 'facts' },
-      Object.entries(counts).map(([action, count]) => h(doc, 'div', {},
-        h(doc, 'dt', { text: ACTION_LABELS[action] ?? action }),
-        h(doc, 'dd', { class: DANGEROUS.has(action) ? 'danger' : '', text: formatCount(count) }))),
-      h(doc, 'div', {}, h(doc, 'dt', { text: 'Time, at this speed' }), h(doc, 'dd', { text: review.estimateMs > 60_000 ? `about ${formatDuration(review.estimateMs)}` : 'under a minute' })),
-      h(doc, 'div', {}, h(doc, 'dt', { text: 'Account' }), h(doc, 'dd', { text: review.accountName || 'This account' })));
-    const confirm = review.confirmation.required ? (() => {
-      const input = h(doc, 'input', { class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': `Type ${review.confirmation.phrase} to confirm`, value: flow.typed });
-      input.addEventListener('input', () => app.setActionTyped(tool, input.value));
-      return h(doc, 'div', { class: 'confirm-box' },
-        h(doc, 'p', {}, 'Unfriending or blocking needs a typed confirmation. Type ', h(doc, 'code', { text: review.confirmation.phrase }), ' to unlock it.'), input);
-    })() : null;
-    const notes = [];
-    if (counts.unfriend) notes.push('Your friend list is saved to History and downloaded as a CSV before anything changes.');
-    if (counts.refriend) notes.push('Each person gets a friend request from you. Nobody becomes your friend until they accept.');
-    if (counts.block) notes.push('Blocking someone also removes them as a friend.');
-    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Reviewed changes' }, review.items.map((item) => h(doc, 'li', { class: 'plan-item' },
-      h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })))));
-    const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), backLabel);
-    back.addEventListener('click', () => app.closeActionFlow(tool));
-    const dangerous = Object.keys(counts).some((action) => DANGEROUS.has(action));
-    const start = h(doc, 'button', { class: `btn ${dangerous ? 'danger' : 'primary'}`, type: 'button', text: `Apply ${formatCount(review.items.length)} change${review.items.length === 1 ? '' : 's'}` });
-    // "Apply" sits where "Review" was and the review opens at once, so it
-    // stays off for a moment: a double click on "Review" can't apply anything.
-    const arming = { armed: false };
-    start.addEventListener('click', () => { if (arming.armed) app.startActionRun(tool); });
-    doc.defaultView?.setTimeout(() => {
-      arming.armed = true;
-      if (parts.start === start) start.disabled = !app.canStartAction(tool);
-    }, ARM_DELAY_MS);
-    const reason = h(doc, 'span', { class: 'reason', 'aria-live': 'polite' });
-    replace(element,
-      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
-        h(doc, 'p', { class: 'lede', text: 'Nothing has changed yet. Only this list can run, on this account.' }),
-        facts, confirm, notes.length ? h(doc, 'div', { class: 'notice' }, icon(doc, 'info'), h(doc, 'p', { text: notes.join(' ') })) : null),
-      list,
-      h(doc, 'div', { class: 'footer-bar' }, reason, back, h(doc, 'span', { class: 'grow' }), start));
-    parts = { start, reason, arming };
-  }
-
-  function updateReview(review) {
-    const ready = app.canStartAction(tool);
-    parts.start.disabled = !ready || !parts.arming.armed;
-    let why = '';
-    if (!ready && app.isRunning()) why = 'Another run is going. Let it finish first.';
-    else if (!ready && Date.now() >= review.expiresAt) why = 'This review expired. Go back and review again.';
-    else if (!ready && review.confirmation.required) why = `Type ${review.confirmation.phrase} above to unlock.`;
-    setText(parts.reason, why);
-    parts.reason.hidden = !why;
-  }
 
   function buildRun(review) {
     const title = h(doc, 'h2', { text: 'Working' });
@@ -177,11 +121,9 @@ export function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
       const key = `${flow.step}:${flow.review?.id}`;
       if (built !== key) {
         built = key;
-        if (flow.step === 'review') buildReview(flow.review, flow);
-        else if (flow.step === 'run') buildRun(flow.review);
+        if (flow.step === 'run') buildRun(flow.review);
         else if (flow.step === 'summary') buildSummary(flow.review, flow.summary ?? state.summary);
       }
-      if (flow.step === 'review') updateReview(flow.review);
       if (flow.step === 'run') updateRun(state.runTool === tool ? state.run : null);
     },
   };

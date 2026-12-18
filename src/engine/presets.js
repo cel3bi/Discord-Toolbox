@@ -1,7 +1,6 @@
 // Quick picks: one click sets the selection, what goes and what happens
-// after. They only fill in the form: every pick still goes through the dry
-// run, the frozen review and, for big runs, the typed confirmation. Starred
-// people are never selected.
+// after. They only fill in the form: nothing runs until the user presses
+// Delete and confirms it once. Starred people are never selected.
 
 const DAY = 86_400_000;
 const NOT_FRIENDS = new Set(['none', 'blocked', 'deleted', 'incoming', 'outgoing']);

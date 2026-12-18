@@ -1,10 +1,11 @@
-// People: friends, requests, blocked and ignored, with bulk actions that go
-// through the same review and typed confirmation as DM Cleaner.
+// People: friends, requests, blocked and ignored, with bulk actions that ask
+// once, in the same confirm sheet as DM Cleaner, then run.
 
 import { h, replace, setText } from '../dom.js';
 import { icon } from '../icons.js';
 import { formatCount } from '../../engine/review.js';
 import { createActionFlow, ACTION_LABELS } from './action-flow.js';
+import { createSelectBar } from '../select-bar.js';
 import { avatarFor, monthYear } from './dm-cleaner.js';
 import { renderIfChanged, stableOrder, syncChildren } from '../stable-list.js';
 
@@ -54,11 +55,11 @@ export function createPeopleView({ doc, app }) {
   const never = h(doc, 'input', { type: 'checkbox' });
   never.addEventListener('change', () => { local.neverMessaged = never.checked; resetOrder = true; render(app.state); });
   const neverLabel = h(doc, 'label', { class: 'check' }, never, h(doc, 'span', {}, 'Never messaged', h(doc, 'span', { class: 'hint', text: 'You never sent them a message.' })));
-  const mutuals = h(doc, 'button', { class: 'btn small toggle', type: 'button' }, icon(doc, 'users', { size: 16 }), 'Mutual servers');
+  const mutuals = h(doc, 'button', { class: 'toggle', type: 'button' }, icon(doc, 'users', { size: 16 }), 'Mutual servers');
   mutuals.addEventListener('click', () => app.loadMutuals(visibleRows(app.state).map((row) => row.userId)));
 
   const unfriendNever = h(doc, 'button', { class: 'pick-option', type: 'button' }, icon(doc, 'chevronRight', { size: 18 }),
-    h(doc, 'span', {}, h(doc, 'strong', { text: 'Unfriend people I’ve never messaged' }), h(doc, 'span', { class: 'hint', text: 'Selects every friend you never wrote to. You review it before anything changes.' })));
+    h(doc, 'span', {}, h(doc, 'strong', { text: 'Unfriend people I’ve never messaged' }), h(doc, 'span', { class: 'hint', text: 'Ticks every friend you never wrote to. Nothing changes until you confirm.' })));
   unfriendNever.addEventListener('click', () => {
     local.list = 'friends';
     local.neverMessaged = true;
@@ -82,38 +83,33 @@ export function createPeopleView({ doc, app }) {
     app.exitPlan([...local.selection][0]);
   });
   const presets = h(doc, 'div', { class: 'panel-body', id: 'dt-people-presets', hidden: true }, unfriendNever, cleanSlate, exitPlan);
-  const presetsToggle = h(doc, 'button', { class: 'btn small toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'dt-people-presets' },
+  const presetsToggle = h(doc, 'button', { class: 'toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'dt-people-presets' },
     icon(doc, 'star', { size: 16 }), 'Presets');
   presetsToggle.addEventListener('click', () => {
     presets.hidden = !presets.hidden;
     presetsToggle.setAttribute('aria-expanded', String(!presets.hidden));
   });
 
-  const selectionCount = h(doc, 'span', { class: 'count num' });
-  const tool = (label, mode) => {
-    const button = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: label });
-    button.addEventListener('click', () => {
+  const selectBar = createSelectBar(doc, {
+    onChange: (on) => {
       const rows = visibleRows(app.state).filter((row) => !row.protected);
-      if (mode === 'all') rows.forEach((row) => local.selection.add(row.userId));
-      if (mode === 'none') local.selection.clear();
-      if (mode === 'invert') rows.forEach((row) => (local.selection.has(row.userId) ? local.selection.delete(row.userId) : local.selection.add(row.userId)));
+      if (on) rows.forEach((row) => local.selection.add(row.userId));
+      else local.selection.clear();
       render(app.state);
-    });
-    return button;
-  };
-  const toolbar = h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, tool('All', 'all'), tool('None', 'none'), tool('Invert', 'invert'), selectionCount);
+    },
+  });
   const list = h(doc, 'ul', { class: 'list', 'aria-label': 'People' });
   const empty = h(doc, 'p', { class: 'empty', hidden: true });
-  const actionSelect = h(doc, 'select', { class: 'input', 'aria-label': 'Action for the selected people' });
-  actionSelect.addEventListener('change', () => { local.action = actionSelect.value; });
-  const review = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Review' });
-  review.addEventListener('click', () => startReview());
+  const actionSelect = h(doc, 'select', { class: 'input', 'aria-label': 'Action for the ticked people' });
+  actionSelect.addEventListener('change', () => { local.action = actionSelect.value; render(app.state); });
+  const go = h(doc, 'button', { class: 'btn primary go', type: 'button', text: 'Apply' });
+  go.addEventListener('click', () => startReview());
   replace(picker,
-    h(doc, 'div', { class: 'view tight' }, h(doc, 'h2', { text: 'People' }), lists,
+    h(doc, 'div', { class: 'view tight' }, lists,
       h(doc, 'div', { class: 'search' }, icon(doc, 'search'), search),
-      h(doc, 'div', { class: 'toggles two' }, presetsToggle, mutuals), presets, neverLabel),
-    toolbar, list, empty,
-    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'div', { class: 'grow' }, actionSelect), review));
+      h(doc, 'div', { class: 'tool-row' }, presetsToggle, mutuals), presets, neverLabel),
+    selectBar.element, list, empty,
+    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'div', { class: 'grow' }, actionSelect), go));
 
   function rebuildActions() {
     const entry = LISTS.find((item) => item.id === local.list);
@@ -230,8 +226,13 @@ export function createPeopleView({ doc, app }) {
       order = keys;
     }
     for (const key of [...local.selection]) if (!keys.includes(key)) local.selection.delete(key);
-    setText(selectionCount, `${formatCount(local.selection.size)} of ${formatCount(rows.length)} selected`);
-    review.disabled = local.selection.size === 0;
+    const selectable = rows.filter((row) => !row.protected).length;
+    selectBar.update({ selected: local.selection.size, selectable, label: `Select all ${formatCount(selectable)}`, countText: `${formatCount(local.selection.size)} ticked` });
+    // The button names what it does: "Unfriend 3", "Block 1".
+    const verb = local.action === 'cancel-or-decline' ? 'Cancel or decline' : (ACTION_LABELS[local.action] ?? 'Apply').replace(/^(Clear|Remove) (my|the) /, '$1 ');
+    setText(go, local.selection.size ? `${verb} ${formatCount(local.selection.size)}` : verb);
+    go.className = `btn go ${['unfriend', 'block'].includes(local.action) ? 'danger' : 'primary'}`;
+    go.disabled = local.selection.size === 0 || app.isRunning();
     empty.hidden = rows.length > 0;
     setText(empty, local.search || local.neverMessaged ? 'Nobody matches.' : 'Nobody here.');
   }

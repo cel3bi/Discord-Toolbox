@@ -9,7 +9,7 @@ function actionRun(env, tool, items) {
     accountId: env.fake.me.id, tool, scope: null, defaultAfter: 'keep',
     items: items.map((item) => ({ kind: 'dm', expected: { messages: 0 }, after: 'keep', name: item.name ?? 'x', ...item })),
   }, { now: env.clock.now() });
-  const grant = authorizeRun(review, { typed: review.confirmation.phrase, accountId: env.fake.me.id, now: env.clock.now() });
+  const grant = authorizeRun(review, { accountId: env.fake.me.id, now: env.clock.now() });
   return { review, run: createRunController({ client: env.client, pacer: env.pacer, review, grant, now: env.clock.now, verifyAccount: async () => env.fake.me.id }) };
 }
 
@@ -23,7 +23,6 @@ test('people actions: unfriend, block, unblock, ignore and unignore', async () =
   ]);
   assert.equal(review.totals.unfriends, 1);
   assert.equal(review.totals.blocks, 1);
-  assert.equal(review.confirmation.required, true, 'unfriend and block need the typed confirmation');
   const summary = await run.start();
   assert.equal(summary.status, 'completed');
   assert.equal(env.fake.state.relationships.has(env.ids.ada), false);

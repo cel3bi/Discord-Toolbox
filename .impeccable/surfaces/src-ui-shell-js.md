@@ -49,8 +49,9 @@ FIRST VIEWPORT:
 - **DM Cleaner opens on its chat list:**
   - a step bar (Chats, What goes, After, Review);
   - a search field and a Filters disclosure;
-  - a one-line counting progress bar;
-  - the selection toolbar (All, None, Invert, the selected count, "Everyone except my whitelist");
+  - one row of toggles (Filters, Quick picks, Find more), each opening one panel at a time. Quick picks are one-click combos such as "Not my friends: wipe, then block" and its opposite;
+  - a counting progress bar, shown only while counting;
+  - the selection toolbar (All, None, Invert, "All but starred", which means everyone except my whitelist, and "N of M selected · counted");
   - rows with an avatar, name, status, my message count, first to last date and a star.
 - **Sticky footer:** "Next: what goes" is the primary action.
 

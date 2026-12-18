@@ -17,7 +17,12 @@ function applyProps(element, props) {
     else if (key === 'text') element.textContent = String(value);
     else if (key === 'on') for (const [type, handler] of Object.entries(value)) element.addEventListener(type, handler);
     else if (key === 'dataset') Object.assign(element.dataset, value);
-    else if (key === 'style') Object.assign(element.style, value);
+    else if (key === 'style') {
+      for (const [name, entry] of Object.entries(value)) {
+        if (name.startsWith('--')) element.style.setProperty(name, entry);
+        else element.style[name] = entry;
+      }
+    }
     else if (key in element && typeof value !== 'string') element[key] = value;
     else element.setAttribute(key, value === true ? '' : String(value));
   }

@@ -8,7 +8,7 @@
 // @supportURL   https://github.com/cel3bi/Discord-Toolbox/issues
 // @downloadURL  https://github.com/cel3bi/Discord-Toolbox/releases/latest/download/discord-toolbox.user.js
 // @updateURL    https://github.com/cel3bi/Discord-Toolbox/releases/latest/download/discord-toolbox.user.js
-// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2015%2015%22%3E%3Crect%20width%3D%2215%22%20height%3D%2215%22%20rx%3D%223%22%20fill%3D%22%2317191c%22%2F%3E%3Crect%20x%3D%221.08%22%20y%3D%223.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%222.08%22%20y%3D%223.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%223.08%22%20y%3D%223.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%224.08%22%20y%3D%223.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%221.08%22%20y%3D%224.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%225.08%22%20y%3D%224.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%221.08%22%20y%3D%225.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%226.08%22%20y%3D%225.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%221.08%22%20y%3D%226.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%226.08%22%20y%3D%226.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%221.08%22%20y%3D%227.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%226.08%22%20y%3D%227.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%221.08%22%20y%3D%228.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%225.08%22%20y%3D%228.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%221.08%22%20y%3D%229.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%222.08%22%20y%3D%229.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%223.08%22%20y%3D%229.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%224.08%22%20y%3D%229.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%228.08%22%20y%3D%223.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%229.08%22%20y%3D%223.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2210.08%22%20y%3D%223.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211.08%22%20y%3D%223.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2212.08%22%20y%3D%223.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2210.08%22%20y%3D%224.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2210.08%22%20y%3D%225.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2210.08%22%20y%3D%226.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2210.08%22%20y%3D%227.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2210.08%22%20y%3D%228.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2210.08%22%20y%3D%229.58%22%20width%3D%22.84%22%20height%3D%22.84%22%20rx%3D%22.12%22%20fill%3D%22%23eceef0%22%2F%3E%3C%2Fsvg%3E
+// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%223%22%20fill%3D%22%2317191c%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%228%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%229%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%229%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%234fc1c9%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%228%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%229%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3C%2Fsvg%3E
 // @license      MIT
 // @match        https://discord.com/*
 // @match        https://ptb.discord.com/*
@@ -3933,7 +3933,12 @@ function applyProps(element, props) {
     else if (key === 'text') element.textContent = String(value);
     else if (key === 'on') for (const [type, handler] of Object.entries(value)) element.addEventListener(type, handler);
     else if (key === 'dataset') Object.assign(element.dataset, value);
-    else if (key === 'style') Object.assign(element.style, value);
+    else if (key === 'style') {
+      for (const [name, entry] of Object.entries(value)) {
+        if (name.startsWith('--')) element.style.setProperty(name, entry);
+        else element.style[name] = entry;
+      }
+    }
     else if (key in element && typeof value !== 'string') element[key] = value;
     else element.setAttribute(key, value === true ? '' : String(value));
   }
@@ -4030,22 +4035,22 @@ function markCells() {
   return cells;
 }
 
-function logoMark(doc, { size = 28 } = {}) {
+// cell: CSS pixels per block (whole numbers keep the blocks crisp).
+function logoMark(doc, { cell = 2 } = {}) {
   const element = svg(doc, {
-    viewBox: '-1 -3 14 13', width: size, height: size, 'aria-hidden': 'true', focusable: 'false', class: 'mark',
+    viewBox: '0 0 12 7', width: 12 * cell, height: 7 * cell, 'aria-hidden': 'true', focusable: 'false',
+    class: 'mark', 'shape-rendering': 'crispEdges',
   });
-  for (const cell of markCells()) {
-    element.append(svgNode(doc, 'rect', {
-      x: cell.x + 0.08, y: cell.y + 0.08, width: 0.84, height: 0.84, rx: 0.12, class: `mark-${cell.part}`,
-    }));
+  for (const block of markCells()) {
+    element.append(svgNode(doc, 'rect', { x: block.x, y: block.y, width: 1, height: 1, class: `mark-${block.part}` }));
   }
   return element;
 }
 
 // The same mark as a data URI for the userscript @icon.
 function markDataUri(background = '#17191c', d = '#4fc1c9', t = '#eceef0') {
-  const rects = markCells().map((cell) => `<rect x="${cell.x + 1.08}" y="${cell.y + 3.58}" width=".84" height=".84" rx=".12" fill="${cell.part === 'd' ? d : t}"/>`).join('');
-  const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15"><rect width="15" height="15" rx="3" fill="${background}"/>${rects}</svg>`;
+  const rects = markCells().map((cell) => `<rect x="${cell.x + 2}" y="${cell.y + 5}" width="1" height="1" fill="${cell.part === 'd' ? d : t}"/>`).join('');
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" rx="3" fill="${background}"/>${rects}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(body)}`;
 }
 
@@ -4139,16 +4144,17 @@ const PANEL_CSS = `
 .launcher:active { transform: scale(.96); }
 .launcher[data-floating="true"] { right: auto; bottom: auto; left: var(--dt-launcher-x); top: var(--dt-launcher-y); }
 .launcher .badge {
-  position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+  position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center;
   background: var(--dt-accent); color: var(--dt-on-accent); font: 600 11px/20px var(--dt-font);
 }
+.mark { flex: none; display: block; }
 .mark .mark-d { fill: var(--dt-accent); }
 .mark .mark-t { fill: currentColor; }
 
 /* Panel */
 .panel {
   position: fixed; top: 48px; right: 16px; z-index: 2147482901;
-  width: min(var(--dt-width), calc(100vw - 24px)); height: min(var(--dt-height, 720px), calc(100dvh - 64px));
+  width: min(var(--dt-width), calc(100vw - 24px)); height: min(var(--dt-height, calc(100dvh - 64px)), calc(100dvh - 64px));
   display: flex; flex-direction: column; overflow: hidden;
   background: var(--dt-bg); border: 1px solid var(--dt-line); border-radius: var(--dt-r-lg); box-shadow: var(--dt-shadow);
   container-type: inline-size;
@@ -4178,15 +4184,16 @@ const PANEL_CSS = `
 .scroll { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--dt-line-strong) transparent; }
 .view { padding: 16px; display: grid; gap: 16px; align-content: start; }
 .view.flush { padding: 0; gap: 0; }
-.footer-bar { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--dt-line); background: var(--dt-bg); }
-.footer-bar .grow { flex: 1 1 auto; min-width: 0; }
+.footer-bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--dt-line); background: var(--dt-bg); }
+.footer-bar .grow { flex: 1 1 0; min-width: 0; }
+.footer-bar .reason { flex: 1 1 100%; font-size: 12px; line-height: 16px; color: var(--dt-muted); text-align: right; }
 .credit { display: flex; justify-content: center; padding: 0 48px; border-top: 1px solid var(--dt-line); background: var(--dt-sunken); }
 .credit a { display: inline-flex; align-items: center; min-height: 44px; color: var(--dt-muted); font-size: 12px; line-height: 16px; text-decoration: none; padding: 0 8px; border-radius: var(--dt-r-sm); }
 .credit a:hover { color: var(--dt-text); text-decoration: underline; text-underline-offset: 3px; }
 .resize { position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; border: 0; padding: 0; background: transparent; color: var(--dt-muted); cursor: nesw-resize; display: grid; place-items: center; }
 
 /* Type */
-h2 { margin: 0; font: 600 15px/20px var(--dt-font); }
+h2 { margin: 0; font: 600 18px/24px var(--dt-font); letter-spacing: -0.005em; }
 h3 { margin: 0; font: 600 14px/20px var(--dt-font); }
 p { margin: 0; }
 .lede { color: var(--dt-muted); font-size: 13px; line-height: 18px; }
@@ -4306,7 +4313,7 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 
 /* Toolbar + list */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 16px; border-bottom: 1px solid var(--dt-line); position: sticky; top: 0; z-index: 1; background: var(--dt-bg); }
-.toolbar .count { margin-left: auto; font-size: 13px; color: var(--dt-muted); }
+.toolbar .count { margin-left: auto; font-size: 13px; color: var(--dt-muted); text-align: right; }
 .list { list-style: none; margin: 0; padding: 0; }
 .chat {
   display: grid; grid-template-columns: 44px 32px minmax(0, 1fr) auto 44px; align-items: center; gap: 0 10px;
@@ -4319,7 +4326,7 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .chat .pick input:checked { background: var(--dt-accent); border-color: var(--dt-accent); }
 .chat .pick input:checked::after { content: ""; width: 10px; height: 5px; border: 2px solid var(--dt-on-accent); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
 .chat .pick input:disabled { opacity: .35; cursor: not-allowed; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--dt-font); color: var(--dt-on-accent); background: var(--dt-avatar, var(--dt-accent)); overflow: hidden; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--dt-font); color: #fff; background: var(--dt-avatar, var(--dt-accent)); overflow: hidden; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar.group { border-radius: 9px; }
 .chat .main { min-width: 0; display: grid; gap: 2px; }
@@ -4335,7 +4342,7 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .empty { padding: 32px 16px; text-align: center; color: var(--dt-muted); display: grid; gap: 12px; justify-items: center; }
 
 /* Pixel strip (signature) */
-.strip { display: grid; grid-template-columns: repeat(24, 8px); gap: 2px; }
+.strip { display: grid; grid-template-columns: repeat(24, 8px); gap: 2px; min-height: 8px; }
 .strip i { display: block; width: 8px; height: 8px; border-radius: 2px; background: var(--dt-accent); transition: background 240ms var(--dt-ease), box-shadow 240ms var(--dt-ease); }
 .strip i[data-s="kept"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dt-line-strong); }
 .strip i[data-s="done"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dt-accent); }
@@ -4346,6 +4353,7 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 /* Review + run */
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--dt-line); border: 1px solid var(--dt-line); border-radius: var(--dt-r-md); overflow: hidden; margin: 0; }
 .facts div { background: var(--dt-raised); padding: 10px 12px; display: grid; gap: 2px; }
+.facts div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .facts dt { font-size: 12px; line-height: 16px; color: var(--dt-muted); }
 .facts dd { margin: 0; font-weight: 600; font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .facts dd.danger { color: var(--dt-danger); }
@@ -4363,7 +4371,11 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .result[data-tone="unsure"] { color: var(--dt-uncertain); }
 .confirm-box { display: grid; gap: 8px; padding: 12px; border: 1px solid color-mix(in srgb, var(--dt-danger) 40%, var(--dt-line)); border-radius: var(--dt-r-md); background: var(--dt-danger-soft); }
 .confirm-box code { font: 600 14px/20px ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--dt-danger); }
-.run-head { display: grid; gap: 12px; padding: 16px; border-bottom: 1px solid var(--dt-line); }
+.run-head { display: grid; gap: 10px; padding: 16px 16px 12px; border-bottom: 1px solid var(--dt-line); }
+.run-line { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; line-height: 18px; color: var(--dt-muted); }
+.run-line strong { color: var(--dt-text); font-weight: 600; }
+.run-line .bad { color: var(--dt-danger); }
+.after-list { padding: 12px 16px; }
 .run-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .kv { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: var(--dt-muted); }
 .kv strong { color: var(--dt-text); font-weight: 600; }
@@ -4420,7 +4432,7 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 return Object.freeze({ PANEL_CSS });
 })();
 localModules["src/ui/shell.js"] = (() => {
-const { h, setText } = localModules["src/ui/dom.js"];
+const { h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon, logoMark } = localModules["src/ui/icons.js"];
 const { PANEL_CSS } = localModules["src/ui/styles.js"];
 // The floating toolbox: launcher, panel, top tabs, status line and credit.
@@ -4451,12 +4463,12 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   const launcher = h(doc, 'button', {
     class: 'launcher', type: 'button', 'aria-label': 'Open Discord Toolbox', 'aria-expanded': 'false',
     title: 'Discord Toolbox (Alt+Shift+D). Drag to move.',
-  }, logoMark(doc, { size: 30 }), badge);
+  }, logoMark(doc, { cell: 3 }), badge);
 
   const accountLine = h(doc, 'span', { class: 'account' });
   const collapse = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': 'Collapse Discord Toolbox' }, icon(doc, 'chevronDown'));
   const header = h(doc, 'header', { class: 'header' },
-    logoMark(doc, { size: 26 }),
+    logoMark(doc, { cell: 2 }),
     h(doc, 'div', { style: { minWidth: '0' } }, h(doc, 'h1', { text: 'Discord Toolbox' }), accountLine),
     collapse);
 
@@ -4493,7 +4505,8 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
 
   function applyLayout() {
     panel.style.setProperty('--dt-width', `${clamp(layout.width, WIDTH.min, WIDTH.max)}px`);
-    panel.style.setProperty('--dt-height', `${clamp(layout.height, HEIGHT.min, HEIGHT.max)}px`);
+    if (layout.userHeight) panel.style.setProperty('--dt-height', `${clamp(layout.height, HEIGHT.min, HEIGHT.max)}px`);
+    else panel.style.removeProperty('--dt-height');
     if (layout.panel) {
       panel.dataset.floating = 'true';
       panel.style.setProperty('--dt-panel-x', `${clamp(layout.panel.x, 0, win.innerWidth - 120)}px`);
@@ -4613,6 +4626,7 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     if (!resizing) return;
     layout.width = clamp(resizing.width - (event.clientX - resizing.x), WIDTH.min, WIDTH.max);
     layout.height = clamp(resizing.height + (event.clientY - resizing.y), HEIGHT.min, HEIGHT.max);
+    layout.userHeight = true;
     if (layout.panel) layout.panel = { x: resizing.rect.right - layout.width, y: resizing.rect.top };
     applyLayout();
   });
@@ -4626,6 +4640,7 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     event.preventDefault();
     layout.width = clamp(layout.width + steps[event.key][0], WIDTH.min, WIDTH.max);
     layout.height = clamp(layout.height + steps[event.key][1], HEIGHT.min, HEIGHT.max);
+    layout.userHeight = true;
     applyLayout();
     saveLayout({ ...layout });
   });
@@ -4659,7 +4674,8 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
       const expected = state.review?.totals.messages || 1;
       const done = (run.totals?.deleted ?? 0) + (run.totals?.alreadyGone ?? 0);
       badge.hidden = false;
-      setText(badge, run.status === 'paused' ? 'II' : `${Math.min(99, Math.floor((done / expected) * 100))}%`);
+      if (run.status === 'paused') replace(badge, icon(doc, 'pause', { size: 12 }));
+      else setText(badge, `${Math.min(99, Math.floor((done / expected) * 100))}%`);
       launcher.setAttribute('aria-label', `Open Discord Toolbox. Run ${run.status}.`);
     } else {
       badge.hidden = true;
@@ -4750,14 +4766,19 @@ function strip(doc, cells) {
 }
 
 function updateStrip(element, cells) {
+  while (element.children.length < cells.length) element.append(element.ownerDocument.createElement('i'));
+  while (element.children.length > cells.length) element.lastChild.remove();
   const nodes = element.children;
-  cells.forEach((value, index) => { if (nodes[index] && nodes[index].dataset.s !== value) nodes[index].dataset.s = value; });
+  cells.forEach((value, index) => { if (nodes[index].dataset.s !== value) nodes[index].dataset.s = value; });
 }
 
 // Review: how much of the chat's own messages go (filled) vs stay (outlined).
 function reviewCells(expected) {
   const total = expected.messages + expected.kept;
-  if (total === 0) return Array(STRIP_CELLS).fill('empty');
+  if (total === 0) return ['empty'];
+  if (total <= STRIP_CELLS) {
+    return Array.from({ length: total }, (_, index) => (index < expected.messages ? 'go' : 'kept'));
+  }
   const go = Math.max(expected.messages > 0 ? 1 : 0, Math.round((expected.messages / total) * STRIP_CELLS));
   return Array.from({ length: STRIP_CELLS }, (_, index) => (index < go ? 'go' : 'kept'));
 }
@@ -4765,11 +4786,12 @@ function reviewCells(expected) {
 // Run: cleared blocks outlined, failures red, uncertain violet, the rest filled.
 function runCells(task, expected) {
   const total = Math.max(1, expected, task.deleted + task.alreadyGone + task.failed + task.uncertain);
-  const scale = (value) => Math.round((value / total) * STRIP_CELLS);
+  const length = total <= STRIP_CELLS ? total : STRIP_CELLS;
+  const scale = (value) => (total <= STRIP_CELLS ? value : Math.round((value / total) * STRIP_CELLS));
   const done = scale(task.deleted + task.alreadyGone);
   const failed = task.failed ? Math.max(1, scale(task.failed)) : 0;
   const uncertain = task.uncertain ? Math.max(1, scale(task.uncertain)) : 0;
-  return Array.from({ length: STRIP_CELLS }, (_, index) => {
+  return Array.from({ length }, (_, index) => {
     if (index < done) return 'done';
     if (index < done + failed) return 'failed';
     if (index < done + failed + uncertain) return 'uncertain';
@@ -4893,7 +4915,7 @@ function createDmCleanerView({ doc, app }) {
 
     const progressText = h(doc, 'span', { class: 'small muted' });
     const bar = h(doc, 'div', { class: 'bar', role: 'progressbar', 'aria-label': 'Counting your messages', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h(doc, 'span'));
-    const progress = h(doc, 'div', { class: 'progress' }, progressText, bar);
+    const progress = h(doc, 'div', { class: 'progress', hidden: true }, progressText, bar);
     const pickNote = h(doc, 'div', { class: 'notice', hidden: true });
     const interrupted = h(doc, 'div', { hidden: true });
 
@@ -4919,7 +4941,7 @@ function createDmCleanerView({ doc, app }) {
     next.addEventListener('click', () => app.setStep('scope'));
     const footer = h(doc, 'div', { class: 'footer-bar' }, footerText, next);
     replace(stage, top, toolbar, list, empty, footer);
-    parts = { progressText, bar, pickNote, interrupted, selectionCount, list, empty, footerText, next, toggles, rows: new Map(), order: [] };
+    parts = { progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, footerText, next, toggles, rows: new Map(), order: [] };
     updateChats(app.state);
   }
 
@@ -4987,6 +5009,7 @@ function createDmCleanerView({ doc, app }) {
     parts.bar.firstChild.style.width = `${working || counted ? Math.round(percent) : 0}%`;
     parts.bar.setAttribute('aria-valuenow', String(Math.round(percent)));
     parts.bar.dataset.indeterminate = String(working && percent === 0);
+    parts.progress.hidden = !working;
 
     if (state.pickNote) {
       parts.pickNote.hidden = false;
@@ -5020,6 +5043,9 @@ function createDmCleanerView({ doc, app }) {
       setText(badge, filterCount);
     }
 
+    if (state.activePick) {
+      visible.sort((a, b) => Number(state.selection.has(b.id)) - Number(state.selection.has(a.id)));
+    }
     const ids = visible.map((c) => c.id);
     for (const conversation of visible) {
       let row = parts.rows.get(conversation.id);
@@ -5037,7 +5063,7 @@ function createDmCleanerView({ doc, app }) {
     }
     const selected = app.selectedConversations();
     const mine = selected.reduce((sum, c) => sum + (c.counts.mine ?? 0), 0);
-    setText(parts.selectionCount, `${formatCount(selected.length)} selected`);
+    setText(parts.selectionCount, `${formatCount(selected.length)} of ${formatCount(total)} selected${working ? '' : ` · ${formatCount(counted)} counted`}`);
     setText(parts.footerText, selected.length ? `${formatCount(selected.length)} chats · about ${formatCount(mine)} of your messages` : 'Pick the chats to clean.');
     parts.next.disabled = selected.length === 0;
     parts.empty.hidden = visible.length > 0;
@@ -5239,7 +5265,7 @@ function createDmCleanerView({ doc, app }) {
       const facts = h(doc, 'dl', { class: 'facts' },
         fact('Chats', formatCount(totals.conversations)),
         fact('My messages to delete', `${anyEstimate ? 'about ' : ''}${formatCount(totals.messages)}`, totals.messages > 0),
-        fact('My reactions to remove', formatCount(totals.reactions)),
+        totals.reactions ? fact('My reactions to remove', formatCount(totals.reactions)) : null,
         fact('Time, at this speed', review.estimateMs ? `about ${formatDuration(review.estimateMs)}` : 'under a minute'),
         fact('After', afterBits.length ? afterBits.join(', ') : 'Nothing else'),
         fact('Account', review.accountName || 'This account'));
@@ -5253,7 +5279,7 @@ function createDmCleanerView({ doc, app }) {
           h(doc, 'span', { class: 'after', text: [after, ...extras].join(' · ') + (item.expected.reactions ? ` · ${item.expected.reactions} reactions` : '') }));
       }));
       const legend = h(doc, 'div', { class: 'legend', 'aria-hidden': 'true' },
-        h(doc, 'span', {}, h(doc, 'i'), 'goes'), h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'kept' } }), 'stays'));
+        h(doc, 'span', {}, h(doc, 'i'), 'one of my messages that goes'), h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'kept' } }), 'stays'));
       const confirm = review.confirmation.required ? (() => {
         const input = h(doc, 'input', { class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': `Type ${review.confirmation.phrase} to confirm`, 'aria-describedby': 'dt-confirm-help', value: state.typed });
         input.addEventListener('input', () => app.setTyped(input.value));
@@ -5261,51 +5287,63 @@ function createDmCleanerView({ doc, app }) {
           h(doc, 'p', { id: 'dt-confirm-help' }, 'This is a big run. Type ', h(doc, 'code', { text: review.confirmation.phrase }), ' to unlock it.'),
           input);
       })() : null;
-      const expires = h(doc, 'p', { class: 'small muted', text: `This review is frozen: this account, these ${review.items.length} chats, this scope and these after-actions. It expires at ${new Date(review.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` });
+      const expires = h(doc, 'p', { class: 'small muted', text: `Frozen for this account, these ${review.items.length} chats, this scope and these after-actions. It expires at ${new Date(review.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` });
       replace(parts.holder, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
-        h(doc, 'p', { class: 'lede', text: app.describeScope() }), facts, legend), items,
-      h(doc, 'div', { class: 'view' }, confirm, expires));
+        h(doc, 'p', { class: 'lede', text: app.describeScope() }), facts, confirm, expires, legend), items);
       const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'After');
       back.addEventListener('click', () => app.setStep('after'));
       const label = totals.messages > 0 ? `Delete ${formatCount(totals.messages)} messages` : 'Run';
       const start = h(doc, 'button', { class: `btn ${totals.messages > 0 || totals.blocks || totals.unfriends ? 'danger' : 'primary'}`, type: 'button', text: label });
       start.addEventListener('click', () => app.startRun());
-      replace(parts.footer, back, h(doc, 'span', { class: 'grow' }), start);
-      Object.assign(parts, { built: key, start });
+      const reason = h(doc, 'span', { class: 'reason', 'aria-live': 'polite' });
+      replace(parts.footer, reason, back, h(doc, 'span', { class: 'grow' }), start);
+      Object.assign(parts, { built: key, start, reason });
     }
-    parts.start.disabled = !app.canStart();
+    const ready = app.canStart();
+    parts.start.disabled = !ready;
+    let why = '';
+    if (!ready) {
+      if (Date.now() >= review.expiresAt) why = 'This review expired. Go back and run the dry run again.';
+      else if (review.confirmation.required) why = `Type ${review.confirmation.phrase} above to unlock.`;
+    }
+    setText(parts.reason, why);
+    parts.reason.hidden = !why;
   }
 
   // ---- run and summary -----------------------------------------------------------
+  function runRow(item) {
+    const result = h(doc, 'span', { class: 'result' });
+    const figure = h(doc, 'span', { class: 'figure num' });
+    const cells = strip(doc, runCells({ deleted: 0, alreadyGone: 0, failed: 0, uncertain: 0, status: 'pending' }, item.expected.messages));
+    const li = h(doc, 'li', { class: 'plan-item' },
+      h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: item.name }), figure), cells, result);
+    return { li, result, figure, cells, item };
+  }
+
   function buildRun(state) {
     const review = state.review;
-    const totals = h(doc, 'dl', { class: 'facts' });
-    const pace = h(doc, 'div', { class: 'kv' });
+    const title = h(doc, 'h2', { text: 'Running' });
+    const line = h(doc, 'p', { class: 'run-line num', 'aria-live': 'off' });
     const waiting = h(doc, 'div', { class: 'notice warning', hidden: true, role: 'status' });
+    const legend = h(doc, 'div', { class: 'legend', 'aria-hidden': 'true' },
+      h(doc, 'span', {}, h(doc, 'i'), 'to go'), h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'done' } }), 'deleted'),
+      h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'failed' } }), 'failed'), h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'uncertain' } }), 'uncertain'));
+    const rows = review.items.map(runRow);
+    const watch = h(doc, 'input', { type: 'checkbox', checked: state.settings.watch });
+    watch.addEventListener('change', () => app.setSetting('watch', watch.checked));
     const pause = h(doc, 'button', { class: 'btn', type: 'button' });
     pause.addEventListener('click', () => (app.state.run?.status === 'paused' ? app.resume() : app.pause()));
-    const skip = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'skip', { size: 18 }), 'Skip this chat');
+    const skip = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'skip', { size: 18 }), 'Skip chat');
     skip.addEventListener('click', () => app.skip());
     const stop = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'stop', { size: 18 }), 'Stop');
     stop.addEventListener('click', () => app.stop());
-    const watch = h(doc, 'input', { type: 'checkbox', checked: state.settings.watch });
-    watch.addEventListener('change', () => app.setSetting('watch', watch.checked));
-    const head = h(doc, 'div', { class: 'run-head' }, h(doc, 'h2', { text: 'Running' }), totals, pace, waiting,
-      h(doc, 'div', { class: 'run-controls' }, pause, skip, stop),
-      h(doc, 'label', { class: 'check' }, watch, h(doc, 'span', {}, 'Watch it', h(doc, 'span', { class: 'hint', text: 'Opens each chat in Discord while it is cleaned. Discord marks it read.' }))),
-      h(doc, 'div', { class: 'legend', 'aria-hidden': 'true' },
-        h(doc, 'span', {}, h(doc, 'i'), 'to go'), h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'done' } }), 'deleted'),
-        h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'failed' } }), 'failed'), h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'uncertain' } }), 'uncertain')));
-    const rows = review.items.map((item) => {
-      const result = h(doc, 'span', { class: 'result' });
-      const figure = h(doc, 'span', { class: 'figure num' });
-      const cells = strip(doc, runCells({ deleted: 0, alreadyGone: 0, failed: 0, uncertain: 0, status: 'pending' }, item.expected.messages));
-      const li = h(doc, 'li', { class: 'plan-item' },
-        h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: item.name }), figure), cells, result);
-      return { li, result, figure, cells, item };
-    });
-    replace(stage, head, h(doc, 'ul', { class: 'list', 'aria-label': 'Progress per chat' }, rows.map((row) => row.li)));
-    parts = { totals, pace, waiting, pause, skip, stop, rows, head };
+    replace(stage,
+      h(doc, 'div', { class: 'run-head' }, title, line, waiting, legend),
+      h(doc, 'ul', { class: 'list', 'aria-label': 'Progress per chat' }, rows.map((row) => row.li)),
+      h(doc, 'div', { class: 'after-list' }, h(doc, 'label', { class: 'check' }, watch,
+        h(doc, 'span', {}, 'Watch it', h(doc, 'span', { class: 'hint', text: 'Opens each chat in Discord while it is cleaned. Discord marks it read.' })))),
+      h(doc, 'div', { class: 'footer-bar' }, pause, skip, stop));
+    parts = { title, line, waiting, pause, skip, stop, rows };
     updateRun(state);
   }
 
@@ -5313,19 +5351,23 @@ function createDmCleanerView({ doc, app }) {
     const run = state.run;
     if (!run || !parts.rows) return;
     const t = run.totals ?? {};
-    const fact = (label, value, tone) => h(doc, 'div', {}, h(doc, 'dt', { text: label }), h(doc, 'dd', { class: tone ?? '', text: formatCount(value ?? 0) }));
-    replace(parts.totals, fact('Deleted', t.deleted), fact('Already gone', t.alreadyGone), fact('Skipped', (t.skipped ?? 0) + (t.kept ?? 0)),
-      fact('Failed or uncertain', (t.failed ?? 0) + (t.uncertain ?? 0), (t.failed || t.uncertain) ? 'danger' : ''));
+    const paused = run.status === 'paused';
+    setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Running');
     const expected = state.review.totals.messages;
     const done = (t.deleted ?? 0) + (t.alreadyGone ?? 0);
     const remaining = Math.max(0, expected - done);
-    const eta = run.pace > 0 ? formatDuration((remaining / run.pace) * 60_000) : '…';
-    replace(parts.pace, h(doc, 'span', {}, 'Pace ', h(doc, 'strong', { class: 'num', text: `${run.pace} a minute` })),
-      h(doc, 'span', {}, 'Left ', h(doc, 'strong', { class: 'num', text: remaining ? `about ${eta}` : 'nearly done' })));
-    const paused = run.status === 'paused';
+    const eta = run.pace > 0 ? `about ${formatDuration((remaining / run.pace) * 60_000)} left` : 'working out the time left';
+    const bad = (t.failed ?? 0) + (t.uncertain ?? 0);
+    replace(parts.line,
+      h(doc, 'span', {}, h(doc, 'strong', { text: formatCount(t.deleted ?? 0) }), ' deleted'),
+      t.alreadyGone ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount(t.alreadyGone) }), ' already gone') : null,
+      (t.skipped || t.kept) ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount((t.skipped ?? 0) + (t.kept ?? 0)) }), ' skipped or kept') : null,
+      bad ? h(doc, 'span', { class: 'bad' }, h(doc, 'strong', { text: formatCount(bad) }), ' failed or uncertain') : null,
+      h(doc, 'span', { text: paused ? 'paused' : `${run.pace} a minute, ${remaining ? eta : 'nearly done'}` }));
     replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
+    parts.pause.className = paused ? 'btn primary' : 'btn';
     let notice = null;
-    if (run.need === 'captcha' && paused) notice = 'Discord asked for a captcha. In Discord, delete one of your messages by hand and finish the captcha it shows, then press Resume.';
+    if (run.need === 'captcha' && paused) notice = 'In Discord, delete one of your messages by hand and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
     else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
     else if (run.waiting?.reason === 'indexing') notice = `Waiting for Discord’s search to index this chat (${formatDuration(run.waiting.ms)}).`;
     else if (run.waiting?.reason?.startsWith('rate-limited')) notice = `Discord asked to slow down. Waiting ${formatDuration(run.waiting.ms)}.`;
@@ -5344,31 +5386,49 @@ function createDmCleanerView({ doc, app }) {
     });
   }
 
+  function summarySentence(summary) {
+    const t = summary.totals;
+    const chats = summary.tasks.length;
+    const verified = summary.tasks.filter((task) => task.status === 'verified').length;
+    const plural = (count, word) => `${formatCount(count)} ${word}${count === 1 ? '' : 's'}`;
+    const afterRan = summary.tasks.filter((task) => task.afterDone.length).length;
+    const held = summary.tasks.filter((task) => task.afterStatus === 'held').length;
+    let text = `${plural(t.deleted, 'message')} deleted`;
+    if (verified === chats) text += ` and verified in ${plural(chats, 'chat')}.`;
+    else if (verified === 0) text += ` in ${plural(chats, 'chat')}, not verified.`;
+    else text += ` in ${plural(chats, 'chat')}; ${formatCount(verified)} verified.`;
+    if (afterRan) text += ` After-actions ran for ${plural(afterRan, 'chat')}.`;
+    if (held) text += ` ${plural(held, 'after-action')} held back because the wipe was not verified.`;
+    if (summary.status !== 'completed') text += ` ${REASON_TEXT[summary.reason] ?? ''}`;
+    return text.trim();
+  }
+
   function buildSummary(state) {
     const summary = state.summary;
     const t = summary.totals;
     const ok = summary.status === 'completed';
-    const reason = REASON_TEXT[summary.reason] ?? 'The run ended.';
-    const fact = (label, value, tone) => h(doc, 'div', {}, h(doc, 'dt', { text: label }), h(doc, 'dd', { class: tone ?? '', text: formatCount(value) }));
+    const fact = (label, value, tone) => (value ? h(doc, 'div', {}, h(doc, 'dt', { text: label }), h(doc, 'dd', { class: tone ?? '', text: formatCount(value) })) : null);
     const download = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'download', { size: 18 }), 'Download report');
     download.addEventListener('click', () => app.exportHistory('csv'));
     const done = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Back to chats' });
     done.addEventListener('click', () => app.backToChats());
-    const items = h(doc, 'ul', { class: 'list', 'aria-label': 'Results per chat' }, summary.tasks.map((task) => {
+    const items = h(doc, 'ul', { class: 'list', 'aria-label': 'Results per chat' }, summary.tasks.map((task, index) => {
       const result = taskResult(task);
+      const expected = state.review?.items[index]?.expected.messages ?? task.deleted;
       const afterText = task.afterDone.length ? `After: ${task.afterDone.join(', ')}` : task.afterStatus === 'held' ? 'After-action held: the wipe was not verified' : '';
       return h(doc, 'li', { class: 'plan-item' },
         h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: task.name }),
           h(doc, 'span', { class: 'figure num', text: `${formatCount(task.deleted)} deleted${task.failed ? ` · ${task.failed} failed` : ''}${task.uncertain ? ` · ${task.uncertain} uncertain` : ''}` })),
+        strip(doc, runCells(task, expected)),
         h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }),
         afterText ? h(doc, 'span', { class: 'after', text: afterText }) : null);
     }));
+    const facts = [fact('Already gone', t.alreadyGone), fact('Skipped or kept', t.skipped + t.kept), fact('Failed or uncertain', t.failed + t.uncertain, 'danger'),
+      fact('Reactions removed', t.reactions), fact('Unpinned', t.unpinned)].filter(Boolean);
     replace(stage,
       h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: ok ? 'Done' : 'Run ended' }),
-        h(doc, 'div', { class: `notice ${ok ? 'ok' : 'warning'}` }, icon(doc, ok ? 'check' : 'alert'), h(doc, 'p', { text: reason })),
-        h(doc, 'dl', { class: 'facts' }, fact('Deleted', t.deleted), fact('Already gone', t.alreadyGone),
-          fact('Skipped or kept', t.skipped + t.kept), fact('Failed or uncertain', t.failed + t.uncertain, t.failed + t.uncertain ? 'danger' : ''),
-          fact('Reactions removed', t.reactions), fact('Unpinned', t.unpinned))),
+        h(doc, 'div', { class: `notice ${ok ? 'ok' : 'warning'}` }, icon(doc, ok ? 'check' : 'alert'), h(doc, 'p', { text: summarySentence(summary) })),
+        facts.length ? h(doc, 'dl', { class: 'facts' }, facts) : null),
       items,
       h(doc, 'div', { class: 'footer-bar' }, download, h(doc, 'span', { class: 'grow' }), done));
     parts = {};
@@ -5410,15 +5470,15 @@ function createFirstRunView({ doc, app }) {
   const accept = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'I understand' });
   accept.addEventListener('click', () => app.acknowledgeFirstRun());
   const point = (name, text, risk = false) => h(doc, 'li', { class: risk ? 'risk' : '' }, icon(doc, name), h(doc, 'span', { text }));
-  const element = h(doc, 'div', { class: 'first-run' },
+  const element = h(doc, 'div', {}, h(doc, 'div', { class: 'first-run' },
     h(doc, 'h2', { text: 'Before you start' }),
     h(doc, 'ul', {},
       point('check', 'Discord Toolbox deletes your own messages in the DMs you pick, then can close, unfriend, block, ignore or leave. Every run starts as a dry run you review.'),
       point('alert', 'Deleted messages can’t be recovered, by you or by Discord.', true),
       point('alert', 'Discord’s terms don’t allow automating user accounts. Using this tool puts your account at risk.', true),
       point('info', 'It keeps to Discord’s rate limits and stops for captchas, but it can’t remove that risk.'),
-      point('check', 'Nothing leaves your browser. Your sign-in stays in memory and is only ever sent to Discord.')),
-    h(doc, 'div', { class: 'row-flex' }, accept));
+      point('check', 'Nothing leaves your browser. Your sign-in stays in memory and is only ever sent to Discord.'))),
+    h(doc, 'div', { class: 'footer-bar' }, accept));
   return { element, update() {} };
 }
 

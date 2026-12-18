@@ -49,21 +49,21 @@ export function markCells() {
   return cells;
 }
 
-export function logoMark(doc, { size = 28 } = {}) {
+// cell: CSS pixels per block (whole numbers keep the blocks crisp).
+export function logoMark(doc, { cell = 2 } = {}) {
   const element = svg(doc, {
-    viewBox: '-1 -3 14 13', width: size, height: size, 'aria-hidden': 'true', focusable: 'false', class: 'mark',
+    viewBox: '0 0 12 7', width: 12 * cell, height: 7 * cell, 'aria-hidden': 'true', focusable: 'false',
+    class: 'mark', 'shape-rendering': 'crispEdges',
   });
-  for (const cell of markCells()) {
-    element.append(svgNode(doc, 'rect', {
-      x: cell.x + 0.08, y: cell.y + 0.08, width: 0.84, height: 0.84, rx: 0.12, class: `mark-${cell.part}`,
-    }));
+  for (const block of markCells()) {
+    element.append(svgNode(doc, 'rect', { x: block.x, y: block.y, width: 1, height: 1, class: `mark-${block.part}` }));
   }
   return element;
 }
 
 // The same mark as a data URI for the userscript @icon.
 export function markDataUri(background = '#17191c', d = '#4fc1c9', t = '#eceef0') {
-  const rects = markCells().map((cell) => `<rect x="${cell.x + 1.08}" y="${cell.y + 3.58}" width=".84" height=".84" rx=".12" fill="${cell.part === 'd' ? d : t}"/>`).join('');
-  const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15"><rect width="15" height="15" rx="3" fill="${background}"/>${rects}</svg>`;
+  const rects = markCells().map((cell) => `<rect x="${cell.x + 2}" y="${cell.y + 5}" width="1" height="1" fill="${cell.part === 'd' ? d : t}"/>`).join('');
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" rx="3" fill="${background}"/>${rects}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(body)}`;
 }

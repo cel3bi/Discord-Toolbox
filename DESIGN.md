@@ -302,7 +302,7 @@ Density is a working tool's density. Text is 14px, every control is 44px tall, a
 The identity is drawn in pixels. The DT mark is built from square blocks on a 12 × 7 grid. The same square block becomes the wipe strip, where each chat's own messages are a row of blocks that clear to outlines as deletes verify. Two looks are rejected. One is the category default: a dark "nuke" console with one red Delete All button and a scrolling log. The other is imitating Discord's own UI.
 
 **Key Characteristics:**
-- A docked 420px panel that can be resized from 340 to 640px and becomes a bottom sheet below 600px.
+- A docked 420px panel that can be moved, resized from 340 to 680px and customized, and becomes a bottom sheet below 600px.
 - Graphite neutrals, one teal accent and four state colours that each mean one thing, all with a light and a dark twin.
 - System UI type at weights 400 and 600 only. Nothing is larger than 18px, and every figure uses tabular numerals.
 - Every target is at least 44px, including "small" buttons.
@@ -382,13 +382,23 @@ The panel is one column with a fixed frame and a scrolling stage. From top to bo
 - **Stage:** the scrolling area for the current tool.
 - **Credit bar:** a 44px "created by @cel3bi" link on a sunken bar.
 
-A 44 × 44px resize grip sits in the bottom-left corner, because the panel docks right and grows to the left and down.
+Two 44 × 44px resize grips sit in the bottom corners. The left one grows the panel to the left and down, the right one to the right and down. Both also resize with the arrow keys.
 
 **Placement and size.** The panel docks 48px from the top and 16px from the right.
-- **Width:** 420px, never wider than the viewport minus 24px. The user can resize it from 340 to 640px.
-- **Height:** the viewport minus 64px, resizable from 360 to 1100px.
-- **Moving:** dragging the header floats the panel, and its position is remembered.
-- **Launcher:** a 48px button 16px from the right and 96px from the bottom. It can be dragged, or moved with the arrow keys: 12px per press, or 40px with Shift.
+- **Width:** 420px, never wider than the viewport minus 16px. The user can resize it from 340 to 680px.
+- **Height:** docked, it fills the viewport under Discord's title bar (the viewport minus 64px). Once the user resizes, their height from 360 to 1200px is kept. Floating, it never runs past the bottom edge.
+- **Moving:** dragging the header, or the move handle at its left, floats the panel. It stays 8px inside the window, snaps to an edge or the dock line within 18px, and its position is remembered. The move handle also moves it with the arrow keys: 12px per press, or 40px with Shift. Double-clicking the header docks it again.
+- **Launcher:** a 48px button 16px from the right and 96px from the bottom, or 56px when the large launcher is chosen. It can be dragged, or moved with the arrow keys: 12px per press, or 40px with Shift.
+
+**Customize.** The sliders button in the header opens a non-modal popover over the stage. It holds:
+- theme;
+- accent: Teal, Ocean, Rose and Slate, each checked to 4.5:1 or better in both themes;
+- density: Comfortable or Compact. Compact tightens padding and type but keeps every target at 44px;
+- panel opacity from 70 to 100%, plus a background blur that applies only below 100%;
+- size presets (Compact 360 × 560, Standard 420, Wide 540) and "Dock to the right";
+- launcher size, and "Reset look".
+
+Escape or the close button closes it. All of it is saved with the layout.
 
 **Inside a tool.** Views are padded 16px with 16px gaps, tightened to 12px in list headers. Lists run full bleed with 1px dividers. A list carries a sticky toolbar at its top: quiet selection tools on the left and a count on the right.
 
@@ -476,7 +486,7 @@ Plain, bordered, 44px and quick to read.
 - **Segmented control:** a radio group inside a 1px Control Edge frame with an 8px corner. Options are 44px tall, in 600 13px muted type on a raised fill. The selected option fills teal with On Teal text, and the arrow keys move the selection. A full-width variant splits into equal columns with counts that hide below 400px.
 
 ### Navigation
-- **Header:** a 56px row with the mark at 2px cells, then the 15px title over a muted 12px account line that truncates, then a chevron-down collapse button. The header is the drag handle (grab cursor) except on a bottom sheet.
+- **Header:** a 56px row: a 44px move handle, the mark at 2px cells, the 15px title over a muted 12px account line that truncates, a sliders button for Customize, then a chevron-down collapse button. The whole header drags (grab cursor) except on a bottom sheet, where the move handle hides.
 - **Tabs:** a sunken strip of five equal 46px tabs in 600 13px muted type, turning ink on hover. The selected tab gets the ground fill, ink text and a 2px teal underline. Focus moves with the arrow keys and Home/End, and the focus ring sits 3px inside the tab.
 - **Step bar:** four segments, each a 3px bar over a 12px label. Done and current segments are teal, and upcoming ones are hairline. The current label is ink at 600. The bar hides during a run and its summary.
 - **Launcher:** 48px, ground fill, a 1px hairline border and a 12px corner, with the Float shadow and the mark at 3px cells. On hover the border strengthens, and on press it scales to .96. During a run, its teal badge shows the percentage done (up to 99%), or a pause icon when the run is paused.

@@ -70,7 +70,7 @@ export function createPeopleView({ doc, app }) {
     render(app.state);
   });
   const cleanSlate = h(doc, 'button', { class: 'pick-option', type: 'button' }, icon(doc, 'chevronRight', { size: 18 }),
-    h(doc, 'span', {}, h(doc, 'strong', { text: 'Clean slate' }), h(doc, 'span', { class: 'hint', text: 'Opens DM Cleaner with every chat except your whitelist: wipe and close, friends kept.' })));
+    h(doc, 'span', {}, h(doc, 'strong', { text: 'Clean slate' }), h(doc, 'span', { class: 'hint', text: 'Opens DM Cleaner with every chat except starred ones: wipe and close, friends kept.' })));
   cleanSlate.addEventListener('click', () => { app.applyPick('clean-slate'); app.openTab?.('cleaner'); });
   const exitPlan = h(doc, 'button', { class: 'pick-option', type: 'button' }, icon(doc, 'chevronRight', { size: 18 }),
     h(doc, 'span', {}, h(doc, 'strong', { text: 'Exit plan for one person' }), h(doc, 'span', { class: 'hint', text: 'Select one person first. Wipes your side of your DM, clears your note and nickname, blocks them and closes the DM.' })));

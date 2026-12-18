@@ -41,7 +41,7 @@ export async function main(global = globalThis) {
     doc, app, platform, views, layout,
     saveLayout: (value) => { platform.set(STORAGE_KEYS.layout, value); },
   });
-  app.openTab = (id) => shell.selectTab(id);
+  app.openTab = (id, options) => shell.selectTab(id, options);
   doc.documentElement.append(shell.host);
   shell.render();
   app.start().catch((error) => {

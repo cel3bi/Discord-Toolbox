@@ -231,7 +231,7 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     else if (!open && focus) customizeButton.focus();
   }
 
-  function selectTab(id, { focus = false } = {}) {
+  function selectTab(id, { focus = false, ...open } = {}) {
     app.setView(id);
     tabButtons.forEach((button) => {
       const selected = button.dataset.view === id;
@@ -240,7 +240,7 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
       if (selected && focus) button.focus();
     });
     sections.forEach((section) => { section.hidden = section.dataset.panel !== id; });
-    views[id].shown?.();
+    views[id].shown?.(open);
   }
 
   // ---- events: tabs, buttons, keys ----------------------------------------------

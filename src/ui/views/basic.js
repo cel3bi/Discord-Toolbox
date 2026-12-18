@@ -2,8 +2,9 @@
 
 import { h, replace } from '../dom.js';
 import { icon } from '../icons.js';
-import { formatCount, AFTER_ACTIONS } from '../../engine/review.js';
+import { formatCount } from '../../engine/review.js';
 import { REASON_TEXT } from '../app.js';
+import { THEN_CHOICES } from '../cleaner-choices.js';
 import { createActionFlow } from './action-flow.js';
 
 export function createFirstRunView({ doc, app }) {
@@ -76,9 +77,11 @@ export function createSettingsView({ doc, app }) {
     input.addEventListener('change', () => app.setSetting(key, input.checked));
     return { input, node: h(doc, 'label', { class: 'check' }, input, h(doc, 'span', {}, label, hint ? h(doc, 'span', { class: 'hint', text: hint }) : null)) };
   };
-  const after = h(doc, 'select', { class: 'input', 'aria-label': 'Default after-action' },
-    Object.entries(AFTER_ACTIONS).map(([value, spec]) => h(doc, 'option', { value, text: spec.label })));
-  after.value = s.defaultAfter;
+  // Same choices and words as DM Cleaner's "Then".
+  const thenValue = (value) => (THEN_CHOICES.some((choice) => choice.id === value) ? value : 'keep');
+  const after = h(doc, 'select', { class: 'input', id: 'dt-default-then' },
+    THEN_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })));
+  after.value = thenValue(s.defaultAfter);
   after.addEventListener('change', () => app.setSetting('defaultAfter', after.value));
   const skip = check('skipPinned', 'Skip pinned messages by default');
   const notes = check('notifications', 'Notify me when a run ends', 'A Tampermonkey notification.');
@@ -113,11 +116,11 @@ export function createSettingsView({ doc, app }) {
   const element = h(doc, 'div', { class: 'view' },
     h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Speed' }), speed.group,
       h(doc, 'p', { class: 'lede', text: 'Careful is the default. There is no faster setting: Discord limits deletes per chat, and going faster only earns waits.' })),
-    h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Whitelist' }),
-      h(doc, 'p', { class: 'lede', text: 'Starred people and groups are never touched by any tool. The list is kept for this Discord account.' }),
+    h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Starred' }),
+      h(doc, 'p', { class: 'lede', text: 'Starred people and chats are never touched by any tool. Stars are kept for this Discord account only.' }),
       pasted, h(doc, 'div', { class: 'row-flex' }, starPasted, starFriends), starResult, starredList),
     h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Defaults' }),
-      h(doc, 'div', { class: 'field' }, h(doc, 'label', { text: 'After a wipe' }), after), skip.node),
+      h(doc, 'div', { class: 'field' }, h(doc, 'label', { for: 'dt-default-then', text: 'Then, in DM Cleaner' }), after), skip.node),
     h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Rolling auto-clean' }),
       h(doc, 'p', { class: 'lede', text: 'Keeps only your last days of messages in the chats you choose. It checks at most once a day while Discord is open, deletes at most 500 messages a day, logs to History and shows a summary. It never closes, blocks or unfriends, and starred chats are skipped.' }),
       autoList, h(doc, 'div', { class: 'row-flex' }, h(doc, 'label', { class: 'row-flex' }, autoDays, h(doc, 'span', { class: 'small muted', text: 'days kept' })), autoAdd, autoNow)),
@@ -143,7 +146,7 @@ export function createSettingsView({ doc, app }) {
       }
       speed.set(state.settings.speed);
       theme.set(state.settings.theme);
-      after.value = state.settings.defaultAfter;
+      after.value = thenValue(state.settings.defaultAfter);
       skip.input.checked = state.settings.skipPinned;
       notes.input.checked = state.settings.notifications;
       keys.input.checked = state.settings.shortcut;

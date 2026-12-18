@@ -52,23 +52,29 @@ export function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWa
     return list();
   }
 
-  // Friends, blocked people and requests whose DM is closed.
+  // Friends, blocked people and requests whose DM is closed. People already
+  // checked are skipped, so a search cut short by a dry run or a run picks up
+  // where it stopped instead of starting over.
+  const checkedPeople = new Set();
   async function findClosedWithPeople({ signal } = {}) {
-    const openWith = new Set([...conversations.values()].filter((c) => c.kind === 'dm').map((c) => c.userId));
+    const openWith = new Set([...conversations.values()].filter((c) => c.kind === 'dm' && !checkedPeople.has(c.userId)).map((c) => c.userId));
     const people = [...relationships.values()].filter((r) => PEOPLE_TYPES.has(r.type) && !openWith.has(r.id));
     progress.friends = 'running';
     progress.friendsTotal = people.length;
-    progress.friendsDone = 0;
+    progress.friendsDone = people.filter((person) => checkedPeople.has(person.id)).length;
     emit('friends');
     for (const person of people) {
+      if (checkedPeople.has(person.id)) continue;
       const result = await call('read', () => client.dmChannelFor(person.id), signal);
-      progress.friendsDone += 1;
-      if (result.kind === 'ok' && result.data?.last_message_id) {
-        add(normalizeChannel(result.data, { relationships, open: false, source: 'friends', meId }));
-      } else if (result.kind === 'signed-out' || result.kind === 'captcha' || result.kind === 'verification') {
+      if (result.kind === 'signed-out' || result.kind === 'captcha' || result.kind === 'verification') {
         progress.friends = 'stopped';
         emit('friends');
         throw failure('friends', result);
+      }
+      checkedPeople.add(person.id);
+      progress.friendsDone += 1;
+      if (result.kind === 'ok' && result.data?.last_message_id) {
+        add(normalizeChannel(result.data, { relationships, open: false, source: 'friends', meId }));
       }
       emit('friends');
     }

@@ -53,7 +53,7 @@ export const THEN_CHOICES = Object.freeze([
 ]);
 
 const DONE = Object.freeze({
-  keep: 'stay as they are',
+  keep: 'stay open',
   close: 'closed',
   'unfriend-close': 'unfriended and closed',
   'block-close': 'blocked and closed',
@@ -77,7 +77,7 @@ export function afterSummary(conversations, after) {
   for (const [key, count] of groups) {
     const [kind, action] = key.split('|');
     const noun = kind === 'group' ? (count === 1 ? 'group' : 'groups') : (count === 1 ? 'chat' : 'chats');
-    const verb = action === 'keep' ? (count === 1 ? 'stays as it is' : DONE.keep) : DONE[action] ?? action;
+    const verb = action === 'keep' ? (count === 1 ? 'stays open' : DONE.keep) : DONE[action] ?? action;
     parts.push(`${count} ${noun} ${verb}`);
   }
   return parts.join(', ');

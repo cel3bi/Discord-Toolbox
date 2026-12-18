@@ -85,17 +85,24 @@ const SCENARIOS = [
       await ready(page);
       await app(page, "app.applyPick('not-friends-block'); app.setStep('review');");
       await waitFor(page, 'Boolean(app.state.review)');
-      await app(page, "qa.fake.knobs.captchaEveryWrites = 8; app.setTyped(app.state.review.confirmation.phrase); app.startRun();");
+      await app(page, "qa.fake.knobs.captchaEveryWrites = 8; app.startRun();");
       await waitFor(page, "app.state.run?.need === 'captcha' && app.state.run?.status === 'paused'");
+    },
+  },
+  {
+    name: 'confirm',
+    async run(page) {
+      await ready(page);
+      await app(page, "app.applyPick('not-friends-block'); app.askToDelete();");
+      await waitFor(page, "app.state.confirm?.tool === 'dm-cleaner'");
+      await page.waitForTimeout(900);
     },
   },
   {
     name: 'summary',
     async run(page) {
       await ready(page);
-      await app(page, "app.applyPick('not-friends-block'); app.setStep('review');");
-      await waitFor(page, 'Boolean(app.state.review)');
-      await app(page, 'app.setTyped(app.state.review.confirmation.phrase); app.startRun();');
+      await app(page, "app.applyPick('not-friends-block'); app.askToDelete(); app.confirmRun();");
       await waitFor(page, "app.state.step === 'summary'", 60_000);
     },
   },
@@ -120,7 +127,7 @@ const SCENARIOS = [
       await ready(page);
       await app(page, "app.applyPick('not-friends-block'); app.setStep('review');");
       await waitFor(page, 'Boolean(app.state.review)');
-      await app(page, "qa.fake.knobs.captchaEveryWrites = 8; app.setTyped(app.state.review.confirmation.phrase); app.startRun();");
+      await app(page, "qa.fake.knobs.captchaEveryWrites = 8; app.startRun();");
       await waitFor(page, "app.state.run?.status === 'paused'");
       await app(page, 'qa.handle.shell.close();');
     },
@@ -159,15 +166,16 @@ const SCENARIOS = [
     },
   },
   {
-    name: 'people-review',
+    name: 'people-confirm',
     async run(page) {
       await ready(page);
       await app(page, "qa.handle.shell.selectTab('people');");
       const host = page.locator('#discord-toolbox-root');
       await host.locator('#dt-panel-people button.toggle', { hasText: 'Presets' }).click();
       await host.locator('button.pick-option', { hasText: 'Unfriend people I’ve never messaged' }).click();
-      await host.locator('#dt-panel-people .footer-bar button', { hasText: 'Review' }).click();
-      await waitFor(page, "app.state.actions.people.step === 'review'");
+      await host.locator('#dt-panel-people .footer-bar button.go').click();
+      await waitFor(page, "app.state.confirm?.tool === 'people'");
+      await page.waitForTimeout(900);
     },
   },
   {
@@ -184,9 +192,10 @@ const SCENARIOS = [
       await app(page, "qa.handle.shell.selectTab('tidy');");
       const host = page.locator('#discord-toolbox-root');
       await host.locator('#dt-panel-tidy select').selectOption('read');
-      await host.locator('#dt-panel-tidy .footer-bar button', { hasText: 'Review' }).click();
-      await waitFor(page, "app.state.actions.tidy.step === 'review'");
-      await host.locator('#dt-panel-tidy .footer-bar button', { hasText: 'Apply' }).click();
+      await host.locator('#dt-panel-tidy .footer-bar button.go').click();
+      await waitFor(page, "app.state.confirm?.tool === 'tidy'");
+      // The confirm button waits a moment before it takes a click.
+      await host.locator('.sheet-actions button:not([disabled])', { hasText: 'Mark' }).click();
       await waitFor(page, "app.state.actions.tidy.step === 'summary'", 60_000);
     },
   },
@@ -194,14 +203,13 @@ const SCENARIOS = [
     name: 'history-undo',
     async run(page) {
       await ready(page);
-      await app(page, "app.applyPick('not-friends-block'); app.setStep('review');");
-      await waitFor(page, 'Boolean(app.state.review)');
-      await app(page, 'app.setTyped(app.state.review.confirmation.phrase); app.startRun();');
+      await app(page, "app.applyPick('not-friends-block'); app.askToDelete(); app.confirmRun();");
       await waitFor(page, "app.state.step === 'summary'", 60_000);
       await app(page, "qa.handle.shell.selectTab('history');");
       const host = page.locator('#discord-toolbox-root');
       await host.locator('#dt-panel-history button', { hasText: 'Undo' }).first().click();
-      await waitFor(page, "app.state.actions.undo.step === 'review'");
+      await waitFor(page, "app.state.confirm?.tool === 'undo'");
+      await page.waitForTimeout(900);
     },
   },
   {
@@ -240,7 +248,7 @@ async function assertPanel(page, label) {
     };
     const small = [];
     const unnamed = [];
-    for (const el of shadow.querySelectorAll('button, a, select, input:not([type=checkbox]):not([type=radio]):not([type=file]), summary, label.check, label.radio, label.pick')) {
+    for (const el of shadow.querySelectorAll('button, a, select, input:not([type=checkbox]):not([type=radio]):not([type=file]), summary, label.check, label.radio, label.pick, label.select-all')) {
       if (!visible(el)) continue;
       const rect = el.getBoundingClientRect();
       if (rect.height < 43.5) small.push(`${el.tagName.toLowerCase()}.${el.className}: ${Math.round(rect.height)}px "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}"`);
@@ -374,13 +382,15 @@ async function checkInteractions(browser, port) {
       return { statuses: app.state.filter.statuses, kinds: app.visibleConversations().map((c) => c.status) };
     });
     if (!shown.kinds.length || shown.kinds.some((status) => status === 'friend' || status === 'group')) problems.push(`the Not friends chip showed ${JSON.stringify(shown.kinds)}`);
-    await host.locator('.toolbar button', { hasText: /^Select / }).click();
+    await host.locator('#dt-panel-cleaner .select-all').click();
     const all = await page.evaluate(() => {
       const app = window.__DT_QA__.handle.app;
       return { selected: app.selectedConversations().length, visible: app.visibleConversations().filter((c) => !app.isProtected(c)).length };
     });
     if (all.selected < all.visible || all.visible === 0) problems.push(`Select all picked ${all.selected} of ${all.visible}`);
-    await host.locator('.toolbar button', { hasText: 'Clear' }).click();
+    await host.locator('#dt-panel-cleaner .select-all').click();
+    const cleared = await page.evaluate(() => window.__DT_QA__.handle.app.state.selection.size);
+    if (cleared !== 0) problems.push(`the select-all box did not clear (${cleared} left)`);
     await host.locator('li.chat .name').first().click();
     const rowPick = await page.evaluate(() => window.__DT_QA__.handle.app.state.selection.size);
     if (rowPick !== 1) problems.push(`clicking a row's name selected ${rowPick}`);
@@ -400,10 +410,23 @@ async function checkInteractions(browser, port) {
     if (tidy.task !== 'groups' || tidy.ticked !== 0) problems.push(`Open Tidy up showed ${JSON.stringify(tidy)}`);
     await host.locator('[role=tab]', { hasText: 'DM Cleaner' }).click();
     await host.locator('.show-seg button', { hasText: 'All' }).first().click();
-    await host.locator('.action-bar button.primary').click();
+    // Delete asks once: the sheet opens with its button off for a moment,
+    // Escape closes it, and nothing ran.
+    await host.locator('.action-bar button.go').click();
+    const sheet = await host.evaluate((el) => {
+      const scrim = el.shadowRoot.querySelector('.scrim');
+      const go = scrim?.querySelector('.sheet-actions .btn:last-child');
+      return { open: Boolean(scrim && !scrim.hidden), armed: go ? !go.disabled : null, title: scrim?.querySelector('h2')?.textContent };
+    });
+    if (!sheet.open || sheet.title !== 'Delete your messages?') problems.push(`Delete did not open the confirm (${JSON.stringify(sheet)})`);
+    if (sheet.armed !== false) problems.push('the confirm button was live the moment the sheet opened');
+    await page.keyboard.press('Escape');
+    const afterEscape = await page.evaluate(() => { const app = window.__DT_QA__.handle.app; return { confirm: app.state.confirm, run: app.state.run }; });
+    if (afterEscape.confirm || afterEscape.run) problems.push('Escape did not cancel the confirm');
+    await host.locator('.action-bar button', { hasText: 'Dry run' }).click();
     const step = await page.evaluate(() => window.__DT_QA__.handle.app.state.step);
     if (step !== 'review') problems.push(`the dry run button went to ${step}`);
-    // The start button sits where "Dry run" was: it stays off for a moment.
+    // The start button sits near where "Dry run" was: it stays off for a moment.
     await page.waitForFunction(() => window.__DT_QA__.handle.app.state.review !== null, null, { timeout: 15_000 });
     const armed = await host.evaluate((el) => el.shadowRoot.querySelector('#dt-panel-cleaner .footer-bar .btn.danger, #dt-panel-cleaner .footer-bar .btn.primary')?.disabled);
     if (armed !== true) problems.push('the start button was live the moment the review appeared');

@@ -17,7 +17,7 @@ Discord Toolbox needs the signed-in session's authorization to send Discord's ow
 ## What it can and can't do
 
 - It only deletes messages whose author is the signed-in account, and checks that before every delete.
-- Every change needs a frozen review in the panel; big runs also need a typed confirmation. Stored state never restores permission: a run interrupted by a reload comes back paused and must be reviewed again.
+- Every change needs one confirm in the panel, which freezes the account, the chats, the scope and the after-actions. Stored state never restores permission: a run interrupted by a reload comes back paused and asks again before it continues.
 - It reads the account ID before the review, before each chat, every 50 writes and before after-actions. If the account changes or signs out, the run stops.
 - It never solves or skips captchas and never tries to hide what it is.
 - It has no server and sends no data anywhere except Discord. The optional data package import is read on your computer; only its chat list is read.

@@ -39,7 +39,7 @@ STORY:
 1. The user finds their chats and sees how many of their own messages each one holds.
 2. They pick, star and filter.
 3. They choose what goes and what happens after.
-4. They read a frozen review and type the confirmation when the run is big.
+4. They press Delete and confirm once in a sheet that lists the chats, what goes, what happens after and the account. A dry run is there for an exact count first.
 5. They follow progress per chat, with pause, skip and stop to hand, and get a verified summary.
 
 FIRST VIEWPORT:
@@ -48,11 +48,11 @@ FIRST VIEWPORT:
 - **Tabs:** DM Cleaner, People, Tidy up, History, Settings.
 - **DM Cleaner opens on its chat list:**
   - a search field, then a Show row: All, Friends, Not friends, Groups, with counts;
-  - one row of toggles (Filters, Presets, Find older), each opening one panel at a time. Presets are one-click combos such as "Not my friends: wipe, then block" and its opposite;
+  - one quiet row of text toggles (Filters, Presets, Find older), each opening one panel at a time. Presets are one-click combos such as "Not my friends: wipe, then block" and its opposite;
   - a counting progress bar, shown only while counting;
-  - the selection toolbar (Select all N, Clear, "N selected · M not shown");
+  - the select bar: one box lined up with the rows' boxes that ticks or clears every chat shown, and "N ticked · M not shown";
   - rows with an avatar, name, status, my message count, first to last date and a star. A click anywhere on a row ticks it, and rows never move while counting runs.
-- **Sticky action bar:** Delete and Then selects, one line on what happens to each kind, More options, and "Dry run: N chats" as the primary action. (Owner feedback 2026-12-18: the four-step wizard was hard to navigate and read as generated; the everyday path is now one screen.)
+- **Sticky action bar:** Delete and Then selects, one line on what happens to each kind, Options and Dry run as quiet buttons, and "Delete in N chats" as the danger action. (Owner feedback 2026-12-18: the four-step wizard was hard to navigate and read as generated, so the everyday path is one screen; later the same day: "why is it dry running and not actually deleting", so Delete asks once and runs, like Insta Toolbox, and spacing was tightened.)
 
 FORM:
 - An Operate shell pinned by the brief: the Insta Toolbox family shell with top tabs.

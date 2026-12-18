@@ -163,7 +163,7 @@ export function createDmCleanerView({ doc, app }) {
         h(doc, 'h3', { class: 'pick-group', text: group }),
         QUICK_PICKS.filter((pick) => pick.group === group).map((pick) => {
           const active = state.activePick === pick.id;
-          const button = h(doc, 'button', { class: 'pick-option', type: 'button', 'aria-pressed': String(active) },
+          const button = h(doc, 'button', { class: 'pick-option', type: 'button', 'aria-pressed': String(active), dataset: { pick: pick.id } },
             icon(doc, active ? 'check' : 'chevronRight', { size: 18 }),
             h(doc, 'span', {}, h(doc, 'strong', { text: pick.label }), h(doc, 'span', { class: 'hint', text: pick.summary })));
           button.addEventListener('click', () => app.applyPick(pick.id));
@@ -233,7 +233,10 @@ export function createDmCleanerView({ doc, app }) {
     next.addEventListener('click', () => app.setStep('scope'));
     const footer = h(doc, 'div', { class: 'footer-bar' }, footerText, next);
     replace(stage, top, toolbar, list, empty, footer);
-    parts = { progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, footerText, next, toggles, rows: new Map(), order: [] };
+    parts = {
+      progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, footerText, next, toggles,
+      pickButtons: [...picksBody.querySelectorAll('.pick-option')], rows: new Map(), order: [],
+    };
     updateChats(app.state);
   }
 
@@ -327,6 +330,12 @@ export function createDmCleanerView({ doc, app }) {
           h(doc, 'div', { class: 'row-flex' }, review, discard))));
     } else parts.interrupted.hidden = true;
 
+    for (const button of parts.pickButtons ?? []) {
+      const active = button.dataset.pick === state.activePick;
+      if (button.getAttribute('aria-pressed') === String(active)) continue;
+      button.setAttribute('aria-pressed', String(active));
+      button.firstChild.replaceWith(icon(doc, active ? 'check' : 'chevronRight', { size: 18 }));
+    }
     const filterCount = state.filter.statuses.length + (state.filter.quietMonths ? 1 : 0)
       + (state.filter.minMine ? 1 : 0) + (state.filter.maxMine !== null && state.filter.maxMine !== undefined ? 1 : 0) + (state.filter.onlyITalked ? 1 : 0);
     const badge = parts.toggles?.[0]?.querySelector('.toggle-count');

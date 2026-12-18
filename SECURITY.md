@@ -5,7 +5,8 @@
 Discord Toolbox needs the signed-in session's authorization to send Discord's own requests.
 
 - **Where it comes from.**
-  - It is read from Discord's storage in the page, through a hidden same-origin frame, at the moment a request needs it.
+  - It is read from Discord's own token module in the page (its `getToken()`), at the moment a request needs it.
+  - Discord's stored copy is the fallback. It is read through a hidden same-origin frame, because Discord hides it from storage while it detects devtools.
   - The toolbox never asks you to paste a token. If anything ever asks you to paste your Discord token, it is a scam.
 - **Where it lives.** In memory only, inside the script. It is never written to Tampermonkey storage, the History log, checkpoints, exports, backups or reports.
 - **Where it goes.** Only to Discord's own API on the same origin (`/api/v9/...`), in the `Authorization` header.

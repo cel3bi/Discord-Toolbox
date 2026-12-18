@@ -18,6 +18,7 @@
 // @grant        GM.deleteValue
 // @grant        GM.notification
 // @grant        unsafeWindow
+// @sandbox      JavaScript
 // @run-at       document-idle
 // @noframes
 // ==/UserScript==
@@ -84,12 +85,57 @@ function gm(global) {
   };
 }
 
-// The signed-in session's authorization, read from Discord's own storage
-// through a hidden same-origin frame (Discord removes window.localStorage).
-// It stays in this closure: never stored, logged or sent anywhere but Discord.
-function createTokenReader(doc) {
+// The signed-in session's authorization. Discord keeps it in its token
+// module and deliberately removes it from localStorage while the tab is
+// visible (hideToken/showToken), so the module is the primary source:
+// every webpack runtime sharing Discord's chunk array is asked once, and the
+// already-loaded module whose exports have getToken, hideToken and showToken
+// is read from the cache (nothing is re-instantiated). localStorage, read
+// through a hidden same-origin frame, is the fallback. The value stays in
+// this closure: never stored, logged or sent anywhere but Discord.
+function findTokenModule(page) {
+  const chunks = page?.webpackChunkdiscord_app;
+  if (!chunks || typeof chunks.push !== 'function') return null;
+  const requires = [];
+  try {
+    chunks.push([[Symbol('discord-toolbox')], {}, (require) => { requires.push(require); }]);
+    chunks.pop();
+  } catch {
+    return null;
+  }
+  const isTokenModule = (value) => value && typeof value.getToken === 'function'
+    && typeof value.hideToken === 'function' && typeof value.showToken === 'function';
+  for (const require of requires) {
+    const cache = require?.c;
+    if (!cache || typeof cache !== 'object') continue;
+    for (const entry of Object.values(cache)) {
+      const exports = entry?.exports;
+      if (!exports || typeof exports !== 'object') continue;
+      try {
+        if (isTokenModule(exports)) return exports;
+        if (isTokenModule(exports.default)) return exports.default;
+      } catch {
+        // A getter that throws is not the token module.
+      }
+    }
+  }
+  return null;
+}
+
+function createTokenReader(doc, page = doc?.defaultView) {
   let cached = null;
-  function read() {
+  let tokenModule = null;
+  const valid = (value) => (typeof value === 'string' && value.length > 20 ? value : null);
+  function fromModule() {
+    try {
+      tokenModule ??= findTokenModule(page);
+      return tokenModule ? valid(tokenModule.getToken()) : null;
+    } catch {
+      tokenModule = null;
+      return null;
+    }
+  }
+  function fromStorage() {
     const frame = doc.createElement('iframe');
     frame.setAttribute('aria-hidden', 'true');
     frame.tabIndex = -1;
@@ -97,9 +143,7 @@ function createTokenReader(doc) {
     (doc.body ?? doc.documentElement).append(frame);
     try {
       const raw = frame.contentWindow?.localStorage?.getItem('token');
-      if (!raw) return null;
-      const value = JSON.parse(raw);
-      return typeof value === 'string' && value.length > 20 ? value : null;
+      return raw ? valid(JSON.parse(raw)) : null;
     } catch {
       return null;
     } finally {
@@ -108,11 +152,14 @@ function createTokenReader(doc) {
   }
   return {
     async get() {
-      const fresh = read();
+      const fresh = fromModule() ?? fromStorage();
       if (fresh) cached = fresh;
       return fresh ?? cached;
     },
-    forget() { cached = null; },
+    forget() {
+      cached = null;
+      tokenModule = null;
+    },
   };
 }
 
@@ -129,7 +176,7 @@ function createPlatform({ global = globalThis, doc = global.document } = {}) {
     read: () => store.get(key, null),
     write: (value) => store.set(key, value),
   });
-  const token = createTokenReader(doc);
+  const token = createTokenReader(doc, global.unsafeWindow ?? global);
   return {
     doc,
     fetch: (...args) => global.fetch(...args),
@@ -193,7 +240,7 @@ function createPlatform({ global = globalThis, doc = global.document } = {}) {
   };
 }
 
-return Object.freeze({ STORAGE_KEYS, createTokenReader, discordTheme, createPlatform });
+return Object.freeze({ STORAGE_KEYS, findTokenModule, createTokenReader, discordTheme, createPlatform });
 })();
 localModules["src/engine/snowflake.js"] = (() => {
 
@@ -1254,7 +1301,8 @@ function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWait } = 
   }
 
   async function countAll(ids, { signal, theirs = false } = {}) {
-    const queue = ids ?? list().filter((c) => c.counts.state === 'pending' || c.counts.state === 'indexing').map((c) => c.id);
+    // A count cut short (state 'counting') is picked up again too.
+    const queue = ids ?? list().filter((c) => ['pending', 'indexing', 'counting'].includes(c.counts.state)).map((c) => c.id);
     progress.counting = 'running';
     progress.countTotal = queue.length;
     progress.counted = 0;
@@ -3659,8 +3707,20 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
   }
 
   // ---- dry run and review ---------------------------------------------------
+  // Background counting continues after a dry run or a run, never alongside it.
+  function resumeCounting() {
+    if (!discovery || controller) return;
+    background?.abort();
+    background = new AbortController();
+    const { signal } = background;
+    discovery.countAll(undefined, { signal }).catch((error) => {
+      if (error?.name !== 'AbortedError') setStatus(`Counting stopped: ${safeErrorText(error)}`, 'error');
+    });
+  }
+
   async function startDryRun() {
     dryAbort?.abort();
+    background?.abort();
     dryAbort = new AbortController();
     const { signal } = dryAbort;
     let scope;
@@ -3720,6 +3780,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
         : error.outcome === 'signed-out' ? 'Discord signed you out. Sign in again and reload.' : safeErrorText(error);
     }
     emit('dry-run');
+    resumeCounting();
   }
 
   function setTyped(text) {
@@ -3888,8 +3949,8 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     if (discovery) {
       const refresh = tool === 'dm-cleaner' || auto
         ? discovery.countAll(review.items.map((item) => item.channelId).filter(Boolean))
-        : discovery.loadOpen().then(() => discovery.countAll());
-      refresh.then(() => { syncConversations(); emit('discovery'); }).catch(() => {});
+        : discovery.loadOpen();
+      refresh.then(() => { syncConversations(); emit('discovery'); resumeCounting(); }).catch(() => {});
     }
   }
 
@@ -5216,7 +5277,7 @@ function createDmCleanerView({ doc, app }) {
         h(doc, 'h3', { class: 'pick-group', text: group }),
         QUICK_PICKS.filter((pick) => pick.group === group).map((pick) => {
           const active = state.activePick === pick.id;
-          const button = h(doc, 'button', { class: 'pick-option', type: 'button', 'aria-pressed': String(active) },
+          const button = h(doc, 'button', { class: 'pick-option', type: 'button', 'aria-pressed': String(active), dataset: { pick: pick.id } },
             icon(doc, active ? 'check' : 'chevronRight', { size: 18 }),
             h(doc, 'span', {}, h(doc, 'strong', { text: pick.label }), h(doc, 'span', { class: 'hint', text: pick.summary })));
           button.addEventListener('click', () => app.applyPick(pick.id));
@@ -5286,7 +5347,10 @@ function createDmCleanerView({ doc, app }) {
     next.addEventListener('click', () => app.setStep('scope'));
     const footer = h(doc, 'div', { class: 'footer-bar' }, footerText, next);
     replace(stage, top, toolbar, list, empty, footer);
-    parts = { progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, footerText, next, toggles, rows: new Map(), order: [] };
+    parts = {
+      progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, footerText, next, toggles,
+      pickButtons: [...picksBody.querySelectorAll('.pick-option')], rows: new Map(), order: [],
+    };
     updateChats(app.state);
   }
 
@@ -5380,6 +5444,12 @@ function createDmCleanerView({ doc, app }) {
           h(doc, 'div', { class: 'row-flex' }, review, discard))));
     } else parts.interrupted.hidden = true;
 
+    for (const button of parts.pickButtons ?? []) {
+      const active = button.dataset.pick === state.activePick;
+      if (button.getAttribute('aria-pressed') === String(active)) continue;
+      button.setAttribute('aria-pressed', String(active));
+      button.firstChild.replaceWith(icon(doc, active ? 'check' : 'chevronRight', { size: 18 }));
+    }
     const filterCount = state.filter.statuses.length + (state.filter.quietMonths ? 1 : 0)
       + (state.filter.minMine ? 1 : 0) + (state.filter.maxMine !== null && state.filter.maxMine !== undefined ? 1 : 0) + (state.filter.onlyITalked ? 1 : 0);
     const badge = parts.toggles?.[0]?.querySelector('.toggle-count');

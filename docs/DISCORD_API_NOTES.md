@@ -27,26 +27,36 @@ Each fact carries one label:
 3. **Search pages at most 25 messages, and the offset stops at 9,975.** Page by `max_id` instead of offset. A DM-wide search pages with a cursor and has no offset cap.
 4. **Search hits don't include reactions.** Removing your reactions needs a walk through the chat's history.
 5. **Viewing a chat in Discord marks it read.** The "Watch it" view will do that. The tool's own reads never do.
-6. **The sign-in:** read it from `localStorage` through a hidden same-origin frame. Discord deletes `window.localStorage` on load, but the value is still stored.
+6. **The sign-in** comes from Discord's own token module, found by shape across its chained webpack runtimes, with `localStorage` as a fallback. Discord hides the stored copy while it detects devtools (see Sign-in).
 
 ## Sign-in
 
+**Correction from the live install (2026-12-17):** reading `localStorage.token` is not reliable. M0 found the token there by timing luck.
+
+- **Discord hides it.** Discord's token module (`getToken`, `hideToken`, `showToken`) removes `token` from localStorage whenever its devtools detector thinks devtools are open. Browser automation with a debugger attached counts. It writes the token back only on a trusted `beforeunload` (`e.isTrusted && showToken()`).
+- **What that did during testing.**
+  - An automated tab that reloaded while the token was hidden landed on Discord's login page.
+  - The account and other tabs were fine. The token stays in each tab's memory and returns to storage on that tab's next real unload.
+- **What the tool does now.**
+  1. **Primary: Discord's token module.**
+     - Four webpack runtimes chain on `webpackChunkdiscord_app`. The first one holds the full module cache (about 14,000 modules).
+     - The tool pushes one probe chunk, which every runtime runs, and removes it again.
+     - In the caches, it finds the already-loaded exports object that has `getToken`, `hideToken` and `showToken`, and calls `getToken()`. It never re-instantiates a module and never matches on build-specific IDs. **Live**: it works under Tampermonkey with `@sandbox JavaScript` and `unsafeWindow`.
+  2. **Fallback: `localStorage.token`** through a hidden same-origin `iframe`, which works when the token isn't hidden. **Live** in M0.
+  3. **Neither works:** the panel says the user isn't signed in.
+- **Never:** asking the user to paste a token, or calling `showToken`/`hideToken`.
+
 | Way | Result |
 | --- | --- |
-| `localStorage.token` read through a hidden same-origin `iframe` | Works. Discord deletes `window.localStorage` on load, but the frame's `localStorage` still has `token` (a JSON string) while the app runs. **Live** |
-| The client's token store (`getToken()`) through webpack | Not reachable in this build. Pushing a fake chunk gives the loader, but its module cache exposes about 100 of the roughly 7,000 modules, and the token store isn't one of them. Too fragile. |
-| Wrapping `fetch` or `XMLHttpRequest` after load | Saw nothing. The client keeps its own references. |
-
-**Decision:**
-- Read the token from the frame when a run step needs it, and keep it in memory only.
-- If the token is missing, or the API answers 401, stop and say "Discord signed you out. Sign in again and reload."
-- Never ask the user to paste a token.
+| Token module through the chained webpack runtimes | Works. It returned a 70-character token on the live client; only the length was checked. **Live** |
+| `localStorage.token` through a hidden `iframe` | Works only while Discord isn't hiding it. **Live** |
+| A synthetic `beforeunload` to make Discord write it back | No effect: Discord checks `isTrusted`. **Live** |
+| Wrapping `fetch` or `XMLHttpRequest` after load | Saw nothing; the client keeps its own references. |
 
 **Headers:**
 - The client adds these to its own requests: `Authorization`, `X-Super-Properties`, `X-Fingerprint`, `X-Installation-ID`, `X-Discord-Locale`, `X-Discord-Timezone`, `X-Debug-Options`, `X-Context-Properties` (when the call passes a context), and `X-Captcha-*` on a captcha retry. **Code**
 - The tool sends `Authorization` and, for bodies, `Content-Type: application/json`, and nothing else.
 - Copying the client's identity headers would be imitating the client to hide the tool, which the brief rules out.
-- Every read in this spike went out with `Authorization` only and got normal replies. **Live**
 
 ## Identity
 
@@ -254,6 +264,8 @@ The code numbers and names come from the client's error table. The HTTP status b
 - The tool's reads never ack. Only Tidy up's "Mark all DMs read" does, and the "Watch it" view acks because it opens the chat in Discord.
 
 ## Rate limits, captchas and sign-out
+
+- **Live (installed userscript):** `GET /users/@me/dms/{userId}` answered 429 after a short burst at 800 ms spacing. The pacer backed off to about 2 s per lookup and finished without errors.
 
 - **No budget headers:** history and search replies carry no `X-RateLimit-*` headers. Their headers are Cloudflare's, plus `x-discord-features`. **Live**
 - **What a 429 holds:**

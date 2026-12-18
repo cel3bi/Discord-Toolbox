@@ -64,7 +64,7 @@ export function logoMark(doc, { cell = 2 } = {}) {
 }
 
 // The same mark as a data URI for the userscript @icon.
-export function markDataUri(background = '#17191c', d = '#4fc1c9', t = '#eceef0') {
+export function markDataUri(background = '#17191c', d = '#52c2cb', t = '#eceef0') {
   const rects = markCells().map((cell) => `<rect x="${cell.x + 2}" y="${cell.y + 5}" width="1" height="1" fill="${cell.part === 'd' ? d : t}"/>`).join('');
   const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" rx="3" fill="${background}"/>${rects}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(body)}`;

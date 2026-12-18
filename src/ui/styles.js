@@ -8,7 +8,7 @@ export const PANEL_CSS = `
   --dt-raised: #ffffff;
   --dt-sunken: #f1f2f1;
   --dt-line: #dcdfe2;
-  --dt-line-strong: #b4bac1;
+  --dt-line-strong: #8a9199;
   --dt-text: #16181b;
   --dt-muted: #59606a;
   --dt-accent: #0d7480;
@@ -40,7 +40,7 @@ export const PANEL_CSS = `
   --dt-raised: #1f2226;
   --dt-sunken: #121416;
   --dt-line: #30343a;
-  --dt-line-strong: #4b5159;
+  --dt-line-strong: #6f767f;
   --dt-text: #eceef0;
   --dt-muted: #a6adb5;
   --dt-accent: #52c2cb;

@@ -54,6 +54,7 @@ const metadata = [
   '// @grant        GM.deleteValue',
   '// @grant        GM.notification',
   '// @grant        unsafeWindow',
+  '// @sandbox      JavaScript',
   '// @run-at       document-idle',
   '// @noframes',
   '// ==/UserScript==',

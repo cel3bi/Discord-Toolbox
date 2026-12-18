@@ -430,8 +430,20 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
   }
 
   // ---- dry run and review ---------------------------------------------------
+  // Background counting continues after a dry run or a run, never alongside it.
+  function resumeCounting() {
+    if (!discovery || controller) return;
+    background?.abort();
+    background = new AbortController();
+    const { signal } = background;
+    discovery.countAll(undefined, { signal }).catch((error) => {
+      if (error?.name !== 'AbortedError') setStatus(`Counting stopped: ${safeErrorText(error)}`, 'error');
+    });
+  }
+
   async function startDryRun() {
     dryAbort?.abort();
+    background?.abort();
     dryAbort = new AbortController();
     const { signal } = dryAbort;
     let scope;
@@ -491,6 +503,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
         : error.outcome === 'signed-out' ? 'Discord signed you out. Sign in again and reload.' : safeErrorText(error);
     }
     emit('dry-run');
+    resumeCounting();
   }
 
   function setTyped(text) {
@@ -659,8 +672,8 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     if (discovery) {
       const refresh = tool === 'dm-cleaner' || auto
         ? discovery.countAll(review.items.map((item) => item.channelId).filter(Boolean))
-        : discovery.loadOpen().then(() => discovery.countAll());
-      refresh.then(() => { syncConversations(); emit('discovery'); }).catch(() => {});
+        : discovery.loadOpen();
+      refresh.then(() => { syncConversations(); emit('discovery'); resumeCounting(); }).catch(() => {});
     }
   }
 

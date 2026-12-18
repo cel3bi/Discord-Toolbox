@@ -205,7 +205,8 @@ export function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWa
   }
 
   async function countAll(ids, { signal, theirs = false } = {}) {
-    const queue = ids ?? list().filter((c) => c.counts.state === 'pending' || c.counts.state === 'indexing').map((c) => c.id);
+    // A count cut short (state 'counting') is picked up again too.
+    const queue = ids ?? list().filter((c) => ['pending', 'indexing', 'counting'].includes(c.counts.state)).map((c) => c.id);
     progress.counting = 'running';
     progress.countTotal = queue.length;
     progress.counted = 0;

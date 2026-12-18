@@ -1,0 +1,135 @@
+// Tidy up: close, leave, clear requests and mark read. Nothing is deleted.
+
+import { h, replace, setText } from '../dom.js';
+import { icon } from '../icons.js';
+import { formatCount } from '../../engine/review.js';
+import { createActionFlow, ACTION_LABELS } from './action-flow.js';
+import { monthYear } from './dm-cleaner.js';
+
+const DAY = 86_400_000;
+
+function tasks(app, settings) {
+  const conversations = app.state.conversations.filter((c) => !app.isProtected(c));
+  const openDms = conversations.filter((c) => c.open && c.kind === 'dm');
+  const groups = conversations.filter((c) => c.open && c.kind === 'group');
+  const people = app.peopleRows().filter((row) => !row.protected);
+  const now = Date.now();
+  const toRow = (c, action) => ({
+    key: c.id, channelId: c.id, userId: c.userId, kind: c.kind, name: c.name, action, lastMessageId: c.lastMessageId,
+    meta: c.lastActivityAt ? `last message ${monthYear(c.lastActivityAt)}` : 'no messages',
+  });
+  return [
+    { id: 'empty', label: 'Close empty DMs', hint: 'Open DMs with no messages at all.', rows: openDms.filter((c) => !c.lastMessageId).map((c) => toRow(c, 'close')) },
+    {
+      id: 'quiet', label: `Close DMs quiet for ${settings.quietMonths} months`, hint: 'Open DMs with no messages since then.', setting: 'quietMonths',
+      rows: openDms.filter((c) => c.lastActivityAt && now - c.lastActivityAt > settings.quietMonths * 30 * DAY).map((c) => toRow(c, 'close')),
+    },
+    { id: 'deleted', label: 'Close DMs with deleted accounts', hint: 'The account no longer exists.', rows: openDms.filter((c) => c.status === 'deleted').map((c) => toRow(c, 'close')) },
+    { id: 'groups', label: 'Leave group DMs', hint: 'Pick the groups to leave. Leaving silently skips the “left the group” notice.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
+    { id: 'empty-groups', label: 'Leave empty groups', hint: 'Groups with no messages.', rows: groups.filter((c) => !c.lastMessageId).map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
+    {
+      id: 'outgoing', label: `Cancel requests older than ${settings.requestDays} days`, hint: 'Friend requests you sent that were never answered.', setting: 'requestDays',
+      rows: people.filter((row) => row.type === 4 && (!row.since || now - row.since > settings.requestDays * DAY))
+        .map((row) => ({ key: row.userId, userId: row.userId, kind: 'dm', name: row.name, action: 'cancel-request', meta: row.since ? `sent ${monthYear(row.since)}` : 'sent' })),
+    },
+    {
+      id: 'incoming', label: 'Decline incoming requests', hint: 'Friend requests people sent you.',
+      rows: people.filter((row) => row.type === 3).map((row) => ({ key: row.userId, userId: row.userId, kind: 'dm', name: row.name, action: 'decline-request', meta: row.username ? `@${row.username}` : '' })),
+    },
+    { id: 'message-requests', label: 'Clear message requests', hint: 'DMs from people you never accepted.', rows: conversations.filter((c) => c.messageRequest).map((c) => toRow(c, 'reject-request')) },
+    { id: 'read', label: 'Mark all DMs read', hint: 'Clears the unread dot on every open DM and group.', rows: conversations.filter((c) => c.open && c.lastMessageId).map((c) => toRow(c, 'mark-read')) },
+  ];
+}
+
+export function createTidyView({ doc, app }) {
+  const flow = createActionFlow({ doc, app, tool: 'tidy', backLabel: 'Tidy up' });
+  const picker = h(doc, 'div', { class: 'view flush' });
+  const element = h(doc, 'div', { class: 'stage' }, picker, flow.element);
+  const local = { task: 'empty', selection: new Set(), settings: { quietMonths: 12, requestDays: 30, leaveSilently: true }, lastTask: null };
+
+  const taskList = h(doc, 'select', { class: 'input', 'aria-label': 'What to tidy' });
+  taskList.addEventListener('change', () => { chosen = true; local.task = taskList.value; render(); });
+  const taskHint = h(doc, 'p', { class: 'hint task-hint' });
+  const options = h(doc, 'div', { class: 'stack' });
+  const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Items' });
+  const count = h(doc, 'span', { class: 'count num' });
+  const all = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'All' });
+  all.addEventListener('click', () => { current().rows.forEach((row) => local.selection.add(row.key)); render(); });
+  const none = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'None' });
+  none.addEventListener('click', () => { local.selection.clear(); render(); });
+  const review = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Review' });
+  review.addEventListener('click', () => {
+    const rows = current().rows.filter((row) => local.selection.has(row.key));
+    if (rows.length) app.prepareActionReview('tidy', rows);
+  });
+  const empty = h(doc, 'p', { class: 'empty', hidden: true });
+  replace(picker,
+    h(doc, 'div', { class: 'view tight' }, h(doc, 'h2', { text: 'Tidy up' }),
+      h(doc, 'p', { class: 'lede', text: 'Nothing here deletes messages. Starred people and groups are left out.' }), taskList, taskHint, options),
+    h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, all, none, count), list, empty,
+    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'span', { class: 'grow' }), review));
+
+  const current = () => tasks(app, local.settings).find((task) => task.id === local.task);
+
+  function renderOptions(task) {
+    const nodes = [];
+    if (task.setting) {
+      const input = h(doc, 'input', { class: 'input num-input num', type: 'number', min: '1', value: local.settings[task.setting], 'aria-label': task.setting === 'quietMonths' ? 'Months' : 'Days' });
+      input.addEventListener('change', () => {
+        local.settings[task.setting] = Math.max(1, Number(input.value) || 1);
+        local.lastTask = null;
+        render();
+      });
+      nodes.push(h(doc, 'label', { class: 'row-flex', style: { minHeight: '44px' } }, input, h(doc, 'span', { text: task.setting === 'quietMonths' ? 'months without messages' : 'days since the request' })));
+    }
+    if (task.leave) {
+      const silent = h(doc, 'input', { type: 'checkbox', checked: local.settings.leaveSilently });
+      silent.addEventListener('change', () => { local.settings.leaveSilently = silent.checked; local.lastTask = null; render(); });
+      nodes.push(h(doc, 'label', { class: 'check' }, silent, h(doc, 'span', {}, 'Leave silently', h(doc, 'span', { class: 'hint', text: 'Others don’t see a “left the group” notice.' }))));
+    }
+    replace(options, nodes);
+  }
+
+  let chosen = false;
+  function render() {
+    const all = tasks(app, local.settings);
+    if (!chosen && app.state.progress.counting === 'done') {
+      chosen = true;
+      local.task = (all.find((task) => task.rows.length > 0) ?? all[0]).id;
+    }
+    replace(taskList, all.map((task) => h(doc, 'option', { value: task.id, text: `${task.label} (${formatCount(task.rows.length)})` })));
+    taskList.value = local.task;
+    const task = all.find((entry) => entry.id === local.task);
+    setText(taskHint, task.hint);
+    if (local.lastTask !== task.id) {
+      local.lastTask = task.id;
+      local.selection = new Set(task.rows.map((row) => row.key));
+      renderOptions(task);
+    }
+    for (const key of [...local.selection]) if (!task.rows.some((row) => row.key === key)) local.selection.delete(key);
+    replace(list, task.rows.map((row) => {
+      const box = h(doc, 'input', { type: 'checkbox', checked: local.selection.has(row.key), 'aria-label': `Include ${row.name}` });
+      box.addEventListener('change', () => { if (box.checked) local.selection.add(row.key); else local.selection.delete(row.key); render(); });
+      return h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: '44px minmax(0, 1fr) auto' }, dataset: { selected: String(local.selection.has(row.key)) } },
+        h(doc, 'label', { class: 'pick' }, box),
+        h(doc, 'div', { class: 'main' }, h(doc, 'span', { class: 'name', text: row.name }), h(doc, 'span', { class: 'meta', text: row.meta })),
+        h(doc, 'span', { class: 'small muted', style: { paddingRight: '12px' }, text: ACTION_LABELS[row.action] }));
+    }));
+    setText(count, `${formatCount(local.selection.size)} of ${formatCount(task.rows.length)} selected`);
+    review.disabled = local.selection.size === 0;
+    empty.hidden = task.rows.length > 0;
+    setText(empty, 'Nothing to tidy here.');
+  }
+
+  return {
+    element,
+    update(state) {
+      flow.update(state);
+      const active = flow.active(state);
+      picker.hidden = active;
+      flow.element.hidden = !active;
+      if (!active && state.phase === 'ready' && state.view === 'tidy') render();
+    },
+    shown: () => render(),
+  };
+}

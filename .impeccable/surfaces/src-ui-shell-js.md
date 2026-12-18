@@ -30,8 +30,8 @@ THESIS: A careful instrument docked beside Discord. What will go is shown before
 OWN-WORLD:
 - Graphite neutrals tuned away from Discord's blue greys:
   - dark: ground #17191c, raised #1f2226, lines #30343a;
-  - light: ground #fbfbfa, raised #ffffff, lines #d9dcdf.
-- One teal accent (#0e7c86 light, #4fc1c9 dark) for selection, primary actions and focus.
+  - light: ground #fbfbfa, raised #ffffff, lines #dcdfe2.
+- One teal accent (#0d7480 light, #52c2cb dark) for selection, primary actions and focus.
 - State colours only where they mean something: red to delete, amber for waiting, green for verified, violet for uncertain.
 - System UI type with tabular numerals, 8 px controls, 1 px lines, and the pixel-block DT mark.
 
@@ -44,7 +44,7 @@ STORY:
 
 FIRST VIEWPORT:
 - **Placement:** docked top right below Discord's title bar, 420 px wide.
-- **Header:** the DT mark and "Discord Toolbox", with collapse and settings.
+- **Header:** the DT mark, "Discord Toolbox" and the signed-in account, with collapse. Settings is its own tab.
 - **Tabs:** DM Cleaner, People, Tidy up, History, Settings.
 - **DM Cleaner opens on its chat list:**
   - a step bar (Chats, What goes, After, Review);

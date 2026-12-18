@@ -101,6 +101,70 @@ const SCENARIOS = [
   },
   { name: 'launcher', query: 'open=no', async run(page) { await ready(page); } },
   {
+    name: 'launcher-paused',
+    async run(page) {
+      await ready(page);
+      await app(page, "app.applyPick('not-friends-block'); app.setStep('review');");
+      await waitFor(page, 'Boolean(app.state.review)');
+      await app(page, "qa.fake.knobs.captchaEveryWrites = 8; app.setTyped(app.state.review.confirmation.phrase); app.startRun();");
+      await waitFor(page, "app.state.run?.status === 'paused'");
+      await app(page, 'qa.handle.shell.close();');
+    },
+  },
+  {
+    name: 'people',
+    async run(page) {
+      await ready(page);
+      await app(page, "qa.handle.shell.selectTab('people');");
+    },
+  },
+  {
+    name: 'people-review',
+    async run(page) {
+      await ready(page);
+      await app(page, "qa.handle.shell.selectTab('people');");
+      const host = page.locator('#discord-toolbox-root');
+      await host.locator('#dt-panel-people button.toggle', { hasText: 'Presets' }).click();
+      await host.locator('button.pick-option', { hasText: 'Unfriend people I’ve never messaged' }).click();
+      await host.locator('#dt-panel-people .footer-bar button', { hasText: 'Review' }).click();
+      await waitFor(page, "app.state.actions.people.step === 'review'");
+    },
+  },
+  {
+    name: 'tidy',
+    async run(page) {
+      await ready(page);
+      await app(page, "qa.handle.shell.selectTab('tidy');");
+    },
+  },
+  {
+    name: 'tidy-done',
+    async run(page) {
+      await ready(page);
+      await app(page, "qa.handle.shell.selectTab('tidy');");
+      const host = page.locator('#discord-toolbox-root');
+      await host.locator('#dt-panel-tidy select').selectOption('read');
+      await host.locator('#dt-panel-tidy .footer-bar button', { hasText: 'Review' }).click();
+      await waitFor(page, "app.state.actions.tidy.step === 'review'");
+      await host.locator('#dt-panel-tidy .footer-bar button', { hasText: 'Apply' }).click();
+      await waitFor(page, "app.state.actions.tidy.step === 'summary'", 60_000);
+    },
+  },
+  {
+    name: 'history-undo',
+    async run(page) {
+      await ready(page);
+      await app(page, "app.applyPick('not-friends-block'); app.setStep('review');");
+      await waitFor(page, 'Boolean(app.state.review)');
+      await app(page, 'app.setTyped(app.state.review.confirmation.phrase); app.startRun();');
+      await waitFor(page, "app.state.step === 'summary'", 60_000);
+      await app(page, "qa.handle.shell.selectTab('history');");
+      const host = page.locator('#discord-toolbox-root');
+      await host.locator('#dt-panel-history button', { hasText: 'Undo' }).first().click();
+      await waitFor(page, "app.state.actions.undo.step === 'review'");
+    },
+  },
+  {
     name: 'settings',
     async run(page) {
       await ready(page);

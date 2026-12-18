@@ -10,6 +10,7 @@ import { describeScope, matchesConversationFilter, normalizeScope } from '../eng
 import { createHistoryLog, friendsToCsv, runsToCsv } from '../engine/history-log.js';
 import { createPacer, formatDuration } from '../engine/pacer.js';
 import { estimateRunMs, planConversation } from '../engine/planner.js';
+import { paced } from '../engine/requests.js';
 import { applyQuickPick, quickPick } from '../engine/presets.js';
 import { authorizeRun, createReview, resolveAfterAction } from '../engine/review.js';
 import { createRunController } from '../engine/run-controller.js';
@@ -78,6 +79,11 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     friendBackups: [],
     status: { text: '', tone: 'info' },
     view: 'cleaner',
+    runTool: null,
+    actions: { people: { step: 'pick', review: null, typed: '', summary: null }, tidy: { step: 'pick', review: null, typed: '', summary: null }, undo: { step: 'pick', review: null, typed: '', summary: null } },
+    notes: new Set(),
+    mutuals: {},
+    autoClean: {},
   };
 
   const pacerFor = (profile) => createPacer({ profile, now, ...(sleep ? { sleep } : {}) });
@@ -92,6 +98,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
   let dryAbort = null;
   let controller = null;
   let statusTimer = null;
+  let autoTimer = null;
 
   function emit(reason) {
     for (const listener of listeners) {
@@ -169,9 +176,14 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
       return;
     }
     syncConversations();
+    await loadAutoClean().catch(() => {});
     state.phase = 'ready';
     emit('phase');
     findInBackground();
+    loadNotes().catch(() => {});
+    clearInterval(autoTimer);
+    setTimeout(() => runAutoCleanIfDue().catch(() => {}), 45_000);
+    autoTimer = setInterval(() => runAutoCleanIfDue().catch(() => {}), 3_600_000);
   }
 
   function findInBackground() {
@@ -293,6 +305,38 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     if (starred) state.selection.delete(id);
     state.whitelist = whitelist.snapshot();
     emit('whitelist');
+  }
+
+  async function toggleStarUser(userId, label) {
+    if (!whitelist) return;
+    if (whitelist.isUserStarred(userId)) await whitelist.unstarUser(userId);
+    else await whitelist.starUsers([{ id: userId, label }]);
+    state.whitelist = whitelist.snapshot();
+    for (const c of state.conversations) if (isProtected(c)) state.selection.delete(c.id);
+    emit('whitelist');
+  }
+
+  // Exit plan for one person: wipe your side of the DM, clear the note and
+  // nickname, block and close. Without a DM, it is a reviewed block.
+  function exitPlan(userId) {
+    const conversation = state.conversations.find((c) => c.kind === 'dm' && c.userId === userId);
+    const row = peopleRows().find((entry) => entry.userId === userId);
+    if (row?.protected) {
+      setStatus('That person is starred, so the toolbox will not touch them.', 'error');
+      return;
+    }
+    if (!conversation) {
+      prepareActionReview('people', [{ userId, name: row?.name ?? 'This person', action: 'block' }]);
+      return;
+    }
+    state.selection = new Set([conversation.id]);
+    state.activePick = null;
+    state.pickNote = { text: `Exit plan for ${conversation.name}: wipe your side, clear your note and nickname, block, close.`, needsTheirs: false };
+    state.scope = { ...structuredClone(DEFAULT_SCOPE), skipPinned: false };
+    state.after = { ...state.after, default: 'block-close', overrides: {}, clearNote: true, clearNickname: true };
+    state.step = 'scope';
+    api.openTab?.('cleaner');
+    emit('step');
   }
 
   async function starPasted(text) {
@@ -465,31 +509,51 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     return true;
   }
 
-  // ---- run ------------------------------------------------------------------
-  async function startRun() {
-    const review = state.review;
-    if (!canStart()) return;
+  // ---- runs: DM Cleaner, People, Tidy up, undo and auto-clean --------------------
+  const RUN_ERRORS = {
+    'review-expired': 'This review expired. Review it again. Nothing was changed.',
+    'account-changed': 'The Discord account changed. Nothing was changed.',
+    'phrase-mismatch': 'The confirmation does not match. Nothing was changed.',
+  };
+  const ACTION_WORDS = {
+    unfriend: 'unfriend', block: 'block', unblock: 'unblock', ignore: 'ignore', unignore: 'unignore',
+    'cancel-request': 'cancel request', 'decline-request': 'decline request', 'clear-note': 'clear note',
+    'clear-nickname': 'remove nickname', close: 'close', leave: 'leave', 'leave-silent': 'leave silently',
+    mute: 'mute', reopen: 'reopen', refriend: 'send friend request', 'reject-request': 'clear message request', 'mark-read': 'mark read',
+  };
+  let lastWatched = null;
+  let activeReview = null;
+
+  function describeActions(review) {
+    const counts = {};
+    for (const item of review.items) if (item.action) counts[item.action] = (counts[item.action] ?? 0) + 1;
+    const parts = Object.entries(counts).map(([action, count]) => `${ACTION_WORDS[action] ?? action} ${count}`);
+    return parts.length ? `${parts.join(', ')}.` : 'No changes.';
+  }
+
+  async function runReview(review, typed, tool, { auto = false, maxDeletes = Infinity } = {}) {
+    if (controller) {
+      setStatus('Another run is going. Let it finish or stop it first.', 'error');
+      return null;
+    }
     let grant;
     try {
       const me = await readClient.me();
-      grant = authorizeRun(review, { typed: state.typed, accountId: me.user?.id ?? null, now: now() });
+      grant = authorizeRun(review, { typed, accountId: me.user?.id ?? null, now: now() });
     } catch (error) {
-      const text = { 'review-expired': 'This review expired. Run the dry run again. Nothing was changed.',
-        'account-changed': 'The Discord account changed. Nothing was changed.',
-        'phrase-mismatch': 'The confirmation does not match. Nothing was changed.' }[error.message] ?? 'The run could not start. Nothing was changed.';
-      setStatus(text, 'error');
-      return;
+      setStatus(RUN_ERRORS[error.message] ?? 'The run could not start. Nothing was changed.', 'error');
+      return null;
     }
     background?.abort();
     if (review.totals.unfriends > 0 && discovery) {
       const friends = [...discovery.relationships().values()].filter((r) => r.type === 1 && r.user)
         .map((r) => ({ id: r.id, username: r.user.username, globalName: r.user.globalName }));
       try {
-        const backup = await history.saveFriendBackup(review.accountId, friends);
-        platform.download(`discord-toolbox-friends-${new Date(now()).toISOString().slice(0, 10)}.csv`, friendsToCsv(backup), 'text/csv');
+        const saved = await history.saveFriendBackup(review.accountId, friends);
+        platform.download(`discord-toolbox-friends-${new Date(now()).toISOString().slice(0, 10)}.csv`, friendsToCsv(saved), 'text/csv');
       } catch {
         setStatus('The friend list backup could not be saved. Nothing was changed.', 'error');
-        return;
+        return null;
       }
     }
     const writeClient = createDiscordClient({ fetch: platform.fetch, getToken: platform.getToken });
@@ -500,43 +564,52 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
       platform.download(backupFileName(meta, 'html', now()), toBackupHtml(meta, messages, now()), 'text/html');
       return true;
     } : null;
+    activeReview = review;
+    state.runTool = tool;
     state.summary = null;
-    state.run = { status: 'running', reason: null, currentIndex: 0, tasks: [], totals: {}, pace: 0, waiting: null, need: null, startedAt: now() };
-    state.step = 'run';
+    state.run = { tool, auto, status: 'running', reason: null, currentIndex: 0, tasks: [], totals: {}, pace: 0, waiting: null, need: null, startedAt: now() };
+    if (tool === 'dm-cleaner') state.step = 'run';
+    else if (state.actions[tool]) state.actions[tool] = { ...state.actions[tool], step: 'run' };
     emit('step');
     controller = createRunController({
       client: writeClient,
       pacer: pacerFor(state.settings.speed),
       review,
       grant,
-      checkpoints,
+      checkpoints: auto ? null : checkpoints,
       backup,
       now,
+      maxDeletes,
       verifyAccount: async () => (await readClient.me()).user?.id ?? null,
       onEvent: (event) => onRunEvent(event),
     });
     const summary = await controller.start();
-    await finishRun(summary);
+    await finishRun(summary, review, tool, { auto });
+    return summary;
   }
 
-  let lastWatched = null;
+  function startRun() {
+    if (!canStart()) return null;
+    return runReview(state.review, state.typed, 'dm-cleaner');
+  }
+
   function onRunEvent(event) {
     const run = state.run;
-    if (!run) return;
-    run.status = event.status;
-    run.reason = event.reason;
-    run.currentIndex = event.currentIndex;
-    run.tasks = event.tasks;
-    run.totals = event.totals;
-    run.pace = event.pace;
-    run.waiting = event.waiting;
+    if (!run || !activeReview) return;
+    Object.assign(run, {
+      status: event.status, reason: event.reason, currentIndex: event.currentIndex, tasks: event.tasks,
+      totals: event.totals, pace: event.pace, waiting: event.waiting,
+    });
     if (event.type === 'needs-user') run.need = event.need;
     if (event.type === 'resumed') run.need = null;
-    const expected = state.review.totals.messages || 1;
-    const done = (event.totals.deleted ?? 0) + (event.totals.alreadyGone ?? 0);
-    title.set(event.status === 'paused' ? 'paused' : `${Math.min(100, Math.floor((done / expected) * 100))}%`);
-    if (state.settings.watch && event.type === 'task-start') {
-      const id = state.review.items[event.currentIndex]?.channelId;
+    const messages = activeReview.totals.messages;
+    const done = messages
+      ? ((event.totals.deleted ?? 0) + (event.totals.alreadyGone ?? 0)) / messages
+      : event.tasks.filter((task) => ['verified', 'partial', 'skipped', 'failed'].includes(task.status)).length / Math.max(1, event.tasks.length);
+    title.set(event.status === 'paused' ? 'paused' : `${Math.min(100, Math.floor(done * 100))}%`);
+    if (run.auto) setStatus(`Auto-clean: ${formatCountText(event.totals.deleted ?? 0)} deleted so far.`);
+    if (state.settings.watch && event.type === 'task-start' && run.tool === 'dm-cleaner') {
+      const id = activeReview.items[event.currentIndex]?.channelId;
       if (id && id !== lastWatched) {
         lastWatched = id;
         platform.openChannel?.(id);
@@ -545,19 +618,22 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('run');
   }
 
-  async function finishRun(summary) {
+  const formatCountText = (value) => Math.max(0, Math.round(Number(value) || 0)).toLocaleString('en-US');
+
+  async function finishRun(summary, review, tool, { auto }) {
     controller = null;
+    activeReview = null;
     title.set('');
     state.summary = summary;
     state.run = { ...state.run, status: summary.status, reason: summary.reason, tasks: summary.tasks, totals: summary.totals };
-    state.step = 'summary';
-    const review = state.review;
+    if (tool === 'dm-cleaner') state.step = 'summary';
+    else if (state.actions[tool]) state.actions[tool] = { ...state.actions[tool], step: 'summary', summary };
     try {
       await history.record({
         id: `run-${review.id}-${summary.startedAt}`,
-        accountId: review.accountId, tool: review.tool, kind: 'run',
+        accountId: review.accountId, tool: review.tool, kind: auto ? 'auto-clean' : 'run',
         startedAt: summary.startedAt, endedAt: summary.endedAt, reason: summary.reason,
-        scope: describeScope(review.scope), reviewed: review.totals, totals: summary.totals,
+        scope: review.scope ? describeScope(review.scope) : describeActions(review), reviewed: review.totals, totals: summary.totals,
         results: summary.tasks.map((task) => ({
           channelId: task.channelId, userId: task.userId, name: task.name, kind: task.kind, status: task.status, reason: task.reason,
           deleted: task.deleted, alreadyGone: task.alreadyGone, skipped: task.skipped, failed: task.failed, uncertain: task.uncertain,
@@ -569,25 +645,224 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
       setStatus('The run finished, but History could not be saved.', 'error');
     }
     await refreshHistory();
-    if (state.settings.notifications) {
-      platform.notify('Discord Toolbox', `${REASON_TEXT[summary.reason] ?? 'Run ended.'} Deleted ${summary.totals.deleted.toLocaleString('en-US')} messages.`);
+    const doneCount = summary.tasks.filter((task) => task.status === 'verified' && task.afterStatus !== 'failed').length;
+    const line = review.totals.messages
+      ? `${REASON_TEXT[summary.reason] ?? 'Run ended.'} Deleted ${formatCountText(summary.totals.deleted)} messages.`
+      : `${REASON_TEXT[summary.reason] ?? 'Run ended.'} ${doneCount} of ${summary.tasks.length} done.`;
+    if (state.settings.notifications) platform.notify(auto ? 'Discord Toolbox auto-clean' : 'Discord Toolbox', line);
+    if (auto) setStatus(`Auto-clean: ${line}`, summary.status === 'completed' ? 'ok' : 'error');
+    if (tool !== 'dm-cleaner' && auto) {
+      state.run = null;
+      state.summary = null;
     }
     emit('step');
     if (discovery) {
-      discovery.countAll(review.items.map((item) => item.channelId).filter(Boolean)).then(() => emit('discovery')).catch(() => {});
+      const refresh = tool === 'dm-cleaner' || auto
+        ? discovery.countAll(review.items.map((item) => item.channelId).filter(Boolean))
+        : discovery.loadOpen().then(() => discovery.countAll());
+      refresh.then(() => { syncConversations(); emit('discovery'); }).catch(() => {});
     }
   }
 
   function backToChats() {
     state.step = 'chats';
     state.review = null;
-    state.summary = null;
-    state.run = null;
+    if (state.runTool === 'dm-cleaner') {
+      state.summary = null;
+      state.run = null;
+    }
     state.typed = '';
     state.selection.clear();
     state.activePick = null;
     state.pickNote = null;
     emit('step');
+  }
+
+  // People, Tidy up and undo: a reviewed list of per-item actions.
+  function prepareActionReview(tool, items) {
+    if (!state.account || items.length === 0) return;
+    const pacer = pacerFor(state.settings.speed);
+    try {
+      const review = createReview({
+        accountId: state.account.id,
+        accountName: state.account.globalName || state.account.username,
+        tool, scope: null, defaultAfter: 'keep',
+        items: items.map((item) => ({
+          channelId: item.channelId ?? null, userId: item.userId ?? null, kind: item.kind ?? 'dm', name: item.name,
+          status: item.status ?? 'none', expected: { messages: 0 }, after: 'keep', action: item.action, lastMessageId: item.lastMessageId ?? null,
+        })),
+      }, { now: now(), estimateMs: pacer.estimateMs({ relationship: items.length }) });
+      state.actions[tool] = { step: 'review', review, typed: '', summary: null };
+      emit('actions');
+    } catch (error) {
+      setStatus(error.message === 'review-duplicate' ? 'The same person or chat is listed twice.' : 'Could not build the review.', 'error');
+    }
+  }
+
+  function canStartAction(tool) {
+    const flow = state.actions[tool];
+    if (!flow?.review || controller || now() >= flow.review.expiresAt) return false;
+    if (!flow.review.confirmation.required) return true;
+    const normalize = (value) => String(value).trim().toUpperCase().replace(/\s+/g, ' ').replace(/,/g, '');
+    return normalize(flow.typed) === normalize(flow.review.confirmation.phrase);
+  }
+
+  function setActionTyped(tool, text) {
+    state.actions[tool] = { ...state.actions[tool], typed: text };
+    emit('typed');
+  }
+
+  function startActionRun(tool) {
+    if (!canStartAction(tool)) return null;
+    const flow = state.actions[tool];
+    return runReview(flow.review, flow.typed, tool);
+  }
+
+  function closeActionFlow(tool) {
+    state.actions[tool] = { step: 'pick', review: null, typed: '', summary: null };
+    if (state.runTool === tool && !controller) {
+      state.run = null;
+      state.summary = null;
+    }
+    emit('actions');
+  }
+
+  // Undo where Discord allows: unblock, unignore, reopen a closed DM. Taking
+  // back an unfriend sends a friend request, so it is a reviewed action too.
+  function undoItems(run) {
+    const items = [];
+    const seen = new Set();
+    for (const result of run.results ?? []) {
+      const done = result.afterDone ?? [];
+      const key = result.userId ?? result.channelId;
+      if (!key || seen.has(key)) continue;
+      let action = null;
+      if (done.includes('block')) action = 'unblock';
+      else if (done.includes('ignore')) action = 'unignore';
+      else if (done.includes('unfriend')) action = 'refriend';
+      else if (done.includes('close') && result.kind === 'dm' && result.userId) action = 'reopen';
+      if (!action || !result.userId) continue;
+      seen.add(key);
+      items.push({ userId: result.userId, name: result.name || 'Someone', action });
+    }
+    return items;
+  }
+
+  function prepareUndo(runId) {
+    const run = state.history.find((entry) => entry.id === runId);
+    const items = run ? undoItems(run) : [];
+    if (!items.length) {
+      setStatus('Nothing in that run can be undone. Leaving a group needs a new invite.', 'error');
+      return;
+    }
+    prepareActionReview('undo', items);
+  }
+
+  // ---- People data ------------------------------------------------------------
+  function peopleRows() {
+    if (!discovery) return [];
+    const byUser = new Map();
+    for (const conversation of state.conversations) if (conversation.kind === 'dm' && conversation.userId) byUser.set(conversation.userId, conversation);
+    return [...discovery.relationships().values()].map((relationship) => {
+      const conversation = byUser.get(relationship.id) ?? null;
+      const user = relationship.user;
+      return {
+        userId: relationship.id,
+        name: user?.deleted ? 'Deleted account' : (user?.globalName || user?.username || 'Unknown user'),
+        username: user?.username ?? '',
+        type: relationship.type,
+        ignored: relationship.ignored,
+        nickname: relationship.nickname,
+        since: relationship.since ? Date.parse(relationship.since) : null,
+        hasNote: state.notes.has(relationship.id),
+        conversation,
+        lastActivityAt: conversation?.lastActivityAt ?? null,
+        mine: conversation?.counts.mine ?? (conversation ? null : 0),
+        mutuals: state.mutuals[relationship.id] ?? null,
+        protected: whitelist ? whitelist.isUserStarred(relationship.id) : false,
+      };
+    });
+  }
+
+  async function loadNotes() {
+    const result = await readClient.notes();
+    if (result.kind === 'ok' && result.data && typeof result.data === 'object') {
+      state.notes = new Set(Object.keys(result.data));
+      emit('people');
+    }
+  }
+
+  async function loadMutuals(userIds) {
+    background?.abort();
+    background = new AbortController();
+    const { signal } = background;
+    try {
+      for (const userId of userIds) {
+        if (state.mutuals[userId] !== undefined) continue;
+        const result = await paced(readPacer, 'read', () => readClient.mutualServers(userId), { signal });
+        state.mutuals[userId] = result.kind === 'ok' && Array.isArray(result.data?.mutual_guilds) ? result.data.mutual_guilds.length : null;
+        emit('people');
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortedError') setStatus(`Stopped reading mutual servers: ${safeErrorText(error)}`, 'error');
+    }
+  }
+
+  // ---- rolling auto-clean -------------------------------------------------------
+  async function loadAutoClean() {
+    const record = (await platform.get(STORAGE_KEYS.autoClean, null)) ?? {};
+    state.autoClean = record?.accounts?.[state.account.id]?.chats ?? {};
+  }
+
+  async function saveAutoClean() {
+    const record = (await platform.get(STORAGE_KEYS.autoClean, null)) ?? {};
+    const accounts = { ...(record.accounts ?? {}) };
+    accounts[state.account.id] = { chats: state.autoClean };
+    await platform.set(STORAGE_KEYS.autoClean, { version: 1, accounts });
+  }
+
+  async function setAutoClean(channelId, name, days) {
+    const chats = { ...state.autoClean };
+    if (!days) delete chats[channelId];
+    else chats[channelId] = { name: String(name).slice(0, 120), days: Math.max(1, Math.min(3650, Math.round(days))), lastRunAt: chats[channelId]?.lastRunAt ?? 0 };
+    state.autoClean = chats;
+    await saveAutoClean();
+    emit('settings');
+  }
+
+  async function runAutoCleanIfDue({ force = false } = {}) {
+    if (controller || state.phase !== 'ready' || !state.account) return;
+    const due = Object.entries(state.autoClean).filter(([, entry]) => force || now() - (entry.lastRunAt || 0) >= 86_400_000);
+    if (!due.length) return;
+    const items = [];
+    for (const [channelId, entry] of due) {
+      const conversation = state.conversations.find((c) => c.id === channelId);
+      if (!conversation || isProtected(conversation)) continue;
+      const scope = normalizeScope({ range: { mode: 'older-than', olderThanDays: entry.days }, skipPinned: true });
+      try {
+        const plan = await planConversation({ client: readClient, pacer: readPacer, meId: state.account.id, conversation, scope, now: now() });
+        if (plan.messages > 0) {
+          items.push({ channelId, userId: conversation.userId, kind: conversation.kind, name: conversation.name, status: conversation.status,
+            expected: { messages: plan.messages, exact: plan.exact, kept: plan.kept, reactions: 0 }, after: 'keep', days: entry.days });
+        }
+      } catch {
+        // Try again tomorrow.
+      }
+    }
+    for (const [channelId] of due) state.autoClean[channelId] = { ...state.autoClean[channelId], lastRunAt: now() };
+    await saveAutoClean();
+    if (!items.length) return;
+    // One run per distinct day count, so every chat keeps its own window.
+    const groups = new Map();
+    for (const item of items) groups.set(item.days, [...(groups.get(item.days) ?? []), item]);
+    for (const [days, group] of groups) {
+      const review = createReview({
+        accountId: state.account.id, accountName: state.account.globalName || state.account.username, tool: 'auto-clean',
+        scope: normalizeScope({ range: { mode: 'older-than', olderThanDays: days }, skipPinned: true }), defaultAfter: 'keep',
+        items: group.map(({ days: ignored, ...item }) => item),
+      }, { now: now() });
+      await runReview(review, review.confirmation.phrase, 'auto-clean', { auto: true, maxDeletes: 500 });
+    }
   }
 
   async function discardInterrupted() {
@@ -656,7 +931,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('view');
   }
 
-  return {
+  const api = {
     state,
     subscribe(listener) {
       listeners.add(listener);
@@ -673,6 +948,8 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     toggleSelect,
     selectVisible,
     toggleStar,
+    toggleStarUser,
+    exitPlan,
     starPasted,
     starAllFriends,
     unstar,
@@ -688,6 +965,19 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     setTyped,
     canStart,
     startRun,
+    prepareActionReview,
+    canStartAction,
+    setActionTyped,
+    startActionRun,
+    closeActionFlow,
+    peopleRows,
+    undoItems,
+    prepareUndo,
+    loadMutuals,
+    loadNotes,
+    setAutoClean,
+    runAutoCleanIfDue,
+    isRunning: () => Boolean(controller),
     pause: () => controller?.pause(),
     resume: () => controller?.resume(),
     skip: () => controller?.skipCurrent(),
@@ -710,4 +1000,5 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
       }
     },
   };
+  return api;
 }

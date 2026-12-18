@@ -4,12 +4,13 @@ import { h, replace } from '../dom.js';
 import { icon } from '../icons.js';
 import { formatCount, AFTER_ACTIONS } from '../../engine/review.js';
 import { REASON_TEXT } from '../app.js';
+import { createActionFlow } from './action-flow.js';
 
 export function createFirstRunView({ doc, app }) {
   const accept = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'I understand' });
   accept.addEventListener('click', () => app.acknowledgeFirstRun());
   const point = (name, text, risk = false) => h(doc, 'li', { class: risk ? 'risk' : '' }, icon(doc, name), h(doc, 'span', { text }));
-  const element = h(doc, 'div', {}, h(doc, 'div', { class: 'first-run' },
+  const element = h(doc, 'div', { class: 'stage' }, h(doc, 'div', { class: 'first-run' },
     h(doc, 'h2', { text: 'Before you start' }),
     h(doc, 'ul', {},
       point('check', 'Discord Toolbox deletes your own messages in the DMs you pick, then can close, unfriend, block, ignore or leave. Every run starts as a dry run you review.'),
@@ -95,6 +96,20 @@ export function createSettingsView({ doc, app }) {
   const starFriends = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Star all my current friends' });
   starFriends.addEventListener('click', async () => { starResult.textContent = `Starred ${await app.starAllFriends()} friends.`; });
   const starredList = h(doc, 'ul', { class: 'list' });
+  const autoList = h(doc, 'ul', { class: 'list' });
+  const autoDays = h(doc, 'input', { class: 'input num-input num', type: 'number', min: '1', value: '30', 'aria-label': 'Days to keep' });
+  const autoAdd = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Add the chats selected in DM Cleaner' });
+  autoAdd.addEventListener('click', async () => {
+    const chats = app.selectedConversations();
+    if (!chats.length) {
+      app.setStatus('Select chats in DM Cleaner first, then add them here.', 'error');
+      return;
+    }
+    for (const chat of chats) await app.setAutoClean(chat.id, chat.name, Number(autoDays.value) || 30);
+    app.setStatus(`Auto-clean set for ${chats.length} chat${chats.length === 1 ? '' : 's'}.`, 'ok');
+  });
+  const autoNow = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Check now' });
+  autoNow.addEventListener('click', () => app.runAutoCleanIfDue({ force: true }));
   const element = h(doc, 'div', { class: 'view' },
     h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Speed' }), speed.group,
       h(doc, 'p', { class: 'lede', text: 'Careful is the default. There is no faster setting: Discord limits deletes per chat, and going faster only earns waits.' })),
@@ -103,12 +118,29 @@ export function createSettingsView({ doc, app }) {
       pasted, h(doc, 'div', { class: 'row-flex' }, starPasted, starFriends), starResult, starredList),
     h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Defaults' }),
       h(doc, 'div', { class: 'field' }, h(doc, 'label', { text: 'After a wipe' }), after), skip.node),
+    h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Rolling auto-clean' }),
+      h(doc, 'p', { class: 'lede', text: 'Keeps only your last days of messages in the chats you choose. It checks at most once a day while Discord is open, deletes at most 500 messages a day, logs to History and shows a summary. It never closes, blocks or unfriends, and starred chats are skipped.' }),
+      autoList, h(doc, 'div', { class: 'row-flex' }, h(doc, 'label', { class: 'row-flex' }, autoDays, h(doc, 'span', { class: 'small muted', text: 'days kept' })), autoAdd, autoNow)),
     h(doc, 'div', { class: 'section' }, h(doc, 'h2', { text: 'Look and keys' }), theme.group, notes.node, keys.node),
     h(doc, 'div', { class: 'section' }, reset));
   let lastWhitelist = null;
+  let lastAuto = null;
   return {
     element,
     update(state) {
+      if (state.autoClean !== lastAuto) {
+        lastAuto = state.autoClean;
+        const entries = Object.entries(state.autoClean ?? {});
+        replace(autoList, entries.length ? entries.map(([channelId, entry]) => {
+          const days = h(doc, 'input', { class: 'input num-input num', type: 'number', min: '1', value: String(entry.days), 'aria-label': `Days kept in ${entry.name}` });
+          days.addEventListener('change', () => app.setAutoClean(channelId, entry.name, Number(days.value) || entry.days));
+          const remove = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': `Stop auto-clean in ${entry.name}` }, icon(doc, 'close'));
+          remove.addEventListener('click', () => app.setAutoClean(channelId, entry.name, null));
+          const checked = entry.lastRunAt ? `checked ${new Date(entry.lastRunAt).toLocaleDateString()}` : 'not checked yet';
+          return h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: 'minmax(0,1fr) auto 44px', paddingLeft: '0' } },
+            h(doc, 'div', { class: 'main' }, h(doc, 'span', { class: 'name', text: entry.name }), h(doc, 'span', { class: 'meta', text: checked })), days, remove);
+        }) : h(doc, 'li', { class: 'small muted', text: 'No chats use auto-clean.', style: { padding: '8px 0' } }));
+      }
       speed.set(state.settings.speed);
       theme.set(state.settings.theme);
       after.value = state.settings.defaultAfter;
@@ -152,15 +184,21 @@ export function createHistoryView({ doc, app }) {
     app.clearHistory();
   });
   const backups = h(doc, 'div', { class: 'stack' });
-  const element = h(doc, 'div', { class: 'view flush' },
+  const flow = createActionFlow({ doc, app, tool: 'undo', backLabel: 'History' });
+  const picker = h(doc, 'div', { class: 'view flush' },
     h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'History' }),
       h(doc, 'p', { class: 'lede', text: 'Every run and dry run: what was reviewed, what was verified, and why it ended. Message text and your sign-in are never stored.' }),
       h(doc, 'div', { class: 'row-flex' }, json, csv, clear), backups),
     list);
+  const element = h(doc, 'div', { class: 'stage' }, picker, flow.element);
   let last = null;
   return {
     element,
     update(state) {
+      flow.update(state);
+      const active = flow.active(state);
+      picker.hidden = active;
+      flow.element.hidden = !active;
       if (state.history === last) return;
       last = state.history;
       replace(backups, state.friendBackups.length ? (() => {
@@ -175,14 +213,16 @@ export function createHistoryView({ doc, app }) {
           : `Run: ${formatCount(run.totals.deleted ?? 0)} deleted in ${n(run.results.length, 'chat')}`;
         const detail = run.kind === 'dry-run' ? 'Nothing was changed.'
           : `${REASON_TEXT[run.reason] ?? run.reason}${run.totals.failed || run.totals.uncertain ? ` ${formatCount((run.totals.failed ?? 0) + (run.totals.uncertain ?? 0))} failed or uncertain.` : ''}`;
-        return h(doc, 'li', {}, h(doc, 'strong', { text: title }), h(doc, 'span', { class: 'when', text: when }),
-          h(doc, 'span', { class: 'small muted', text: `${run.scope} ${detail}` }));
+        const undoable = run.kind !== 'dry-run' ? app.undoItems(run) : [];
+        let undo = null;
+        if (undoable.length) {
+          undo = h(doc, 'button', { class: 'btn small', type: 'button' }, icon(doc, 'undo', { size: 16 }), `Undo ${formatCount(undoable.length)}…`);
+          undo.addEventListener('click', () => app.prepareUndo(run.id));
+        }
+        const label = { 'dm-cleaner': 'DM Cleaner', people: 'People', tidy: 'Tidy up', undo: 'Undo', 'auto-clean': 'Auto-clean' }[run.tool] ?? run.tool;
+        return h(doc, 'li', {}, h(doc, 'strong', { text: run.kind === 'dry-run' ? title : `${label}: ${title.replace(/^Run: /, '')}` }), h(doc, 'span', { class: 'when', text: when }),
+          h(doc, 'span', { class: 'small muted', text: `${run.scope} ${detail}` }), undo ? h(doc, 'div', { class: 'row-flex' }, undo) : null);
       }) : h(doc, 'li', { class: 'small muted', text: 'No runs yet. Dry runs and runs appear here.' }));
     },
   };
-}
-
-export function createPendingView({ doc, title, text }) {
-  const element = h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: title }), h(doc, 'p', { class: 'lede', text }));
-  return { element, update() {} };
 }

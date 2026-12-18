@@ -106,6 +106,11 @@ export function buildStandardFixture({ now = () => FIXTURE_NOW, bigMessages = 30
   fake.addMessage(channels.group, { authorId: IDS.ada, type: 1, content: '', at: base - 210 * DAY });
   channels.emptyGroup = fake.addChannel({ type: 3, recipientIds: [IDS.me, IDS.ben], name: null, ownerId: IDS.me });
 
+  // A message request from a stranger, and an old outgoing friend request.
+  fake.addUser({ id: '200000000000000014', username: 'promo_bot_77', global_name: 'Free Nitro' });
+  channels.request = fake.addChannel({ recipientIds: [IDS.me, '200000000000000014'], open: true, messageRequest: true });
+  fake.addMessage(channels.request, { authorId: '200000000000000014', content: 'claim your gift https://example.invalid', at: base - 3 * DAY });
+  fake.state.relationships.get(IDS.pending).since = new Date(base - 400 * DAY).toISOString();
   fake.state.notes.set(IDS.ada, 'met at the meetup');
   fake.state.relationships.get(IDS.ben).nickname = 'Benny';
   return { fake, channels, ids: IDS };

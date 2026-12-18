@@ -15,7 +15,7 @@ export const REASONS = new Set([
   'paused', 'user-pause', 'user-stop', 'user-skip', 'completed', 'account-changed', 'signed-out',
   'captcha', 'verification', 'rate-limited', 'network', 'expired', 'interrupted',
   'review-required-after-restart', 'backup-failed', 'no-access', 'indexing', 'partial-wipe',
-  'not-friend', 'storage-failed', 'other',
+  'not-friend', 'storage-failed', 'limit-reached', 'other',
 ]);
 const COUNTERS = ['deleted', 'alreadyGone', 'skipped', 'failed', 'uncertain', 'reactions', 'unpinned', 'kept'];
 
@@ -49,6 +49,7 @@ function sanitizeReview(review) {
       },
       after: String(item.after ?? 'keep').slice(0, 24),
       action: item.action ? String(item.action).slice(0, 24) : undefined,
+      lastMessageId: isSnowflake(item.lastMessageId) ? item.lastMessageId : undefined,
       extras: { clearNote: item.extras?.clearNote === true, clearNickname: item.extras?.clearNickname === true },
     })),
     totals: plain(review.totals) ? review.totals : {},

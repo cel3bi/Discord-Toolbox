@@ -1,0 +1,1066 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T01:42:14.020Z",
+  "title": "Design System: Discord Toolbox",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#fbfbfa",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424241",
+          "#616160",
+          "#828281",
+          "#a5a5a4",
+          "#c9c9c8",
+          "#eeeeee"
+        ]
+      },
+      "bg-dark": {
+        "role": "neutral",
+        "displayName": "Ground (dark)",
+        "canonical": "#17191c",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a9",
+          "#c7c9cc",
+          "#eeeeef"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "Raised (dark)",
+        "canonical": "#1f2226",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232528",
+          "#3f4246",
+          "#5e6166",
+          "#7f8388",
+          "#a2a5aa",
+          "#c7c9cc",
+          "#eeeef0"
+        ]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Sunken",
+        "canonical": "#f1f2f1",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#414241",
+          "#616161",
+          "#828282",
+          "#a4a5a4",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "sunken-dark": {
+        "role": "neutral",
+        "displayName": "Sunken (dark)",
+        "canonical": "#121416",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#404244",
+          "#5f6164",
+          "#808385",
+          "#a3a5a8",
+          "#c7c9cb",
+          "#eeeeef"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#dcdfe2",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#404244",
+          "#5f6164",
+          "#808385",
+          "#a3a5a8",
+          "#c7c9cb",
+          "#eeeeef"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "#30343a",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232529",
+          "#3f4248",
+          "#5d6268",
+          "#7e838a",
+          "#a1a5ac",
+          "#c6c9ce",
+          "#edeef0"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "#8a9199",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232528",
+          "#3e4247",
+          "#5d6268",
+          "#7d8389",
+          "#a1a6ab",
+          "#c6c9ce",
+          "#edeef0"
+        ]
+      },
+      "line-strong-dark": {
+        "role": "neutral",
+        "displayName": "Control Edge (dark)",
+        "canonical": "#6f767f",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#22252a",
+          "#3d4249",
+          "#5c626a",
+          "#7c838b",
+          "#a0a6ad",
+          "#c5c9cf",
+          "#edeef1"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#16181b",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a3a5a9",
+          "#c7c9cc",
+          "#eeeeef"
+        ]
+      },
+      "text-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "#eceef0",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a4a5a7",
+          "#c8c9ca",
+          "#eeeeef"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#59606a",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#22252a",
+          "#3d424a",
+          "#5b626c",
+          "#7c838d",
+          "#9fa6af",
+          "#c5c9d0",
+          "#edeef1"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted Ink (dark)",
+        "canonical": "#a6adb5",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#222529",
+          "#3d4348",
+          "#5c6269",
+          "#7d838b",
+          "#a0a6ac",
+          "#c5cace",
+          "#edeff0"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Instrument Teal",
+        "canonical": "#0d7480",
+        "tonalRamp": [
+          "#030d0f",
+          "#012b30",
+          "#024b54",
+          "#046e7a",
+          "#39909c",
+          "#6bb2bd",
+          "#a3d3da",
+          "#e2f2f5"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Instrument Teal (dark)",
+        "canonical": "#52c2cb",
+        "tonalRamp": [
+          "#020e0f",
+          "#012b2e",
+          "#024c51",
+          "#046f76",
+          "#14949c",
+          "#5bb5bd",
+          "#9ad5da",
+          "#dff3f5"
+        ]
+      },
+      "accent-strong": {
+        "role": "primary",
+        "displayName": "Deep Teal",
+        "canonical": "#0a5e68",
+        "tonalRamp": [
+          "#040d0e",
+          "#022b30",
+          "#074b53",
+          "#236d76",
+          "#498f99",
+          "#75b0b9",
+          "#a9d2d8",
+          "#e3f2f4"
+        ]
+      },
+      "accent-strong-dark": {
+        "role": "primary",
+        "displayName": "Deep Teal (dark)",
+        "canonical": "#79d4da",
+        "tonalRamp": [
+          "#030d0e",
+          "#002c2e",
+          "#064c50",
+          "#0c6f74",
+          "#349298",
+          "#69b3b8",
+          "#a2d4d7",
+          "#e1f2f3"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Teal",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-accent-dark": {
+        "role": "primary",
+        "displayName": "On Teal (dark)",
+        "canonical": "#062a2e",
+        "tonalRamp": [
+          "#070c0d",
+          "#17282b",
+          "#2b474b",
+          "#46686c",
+          "#67898e",
+          "#8dacaf",
+          "#b8ced1",
+          "#e8f0f1"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Teal Wash",
+        "canonical": "#e2f1f2",
+        "tonalRamp": [
+          "#0a0c0c",
+          "#202627",
+          "#3a4445",
+          "#576465",
+          "#788586",
+          "#9ca8a9",
+          "#c2cbcc",
+          "#ecefef"
+        ]
+      },
+      "accent-soft-dark": {
+        "role": "primary",
+        "displayName": "Teal Wash (dark)",
+        "canonical": "#15363a",
+        "tonalRamp": [
+          "#070c0d",
+          "#17282b",
+          "#2c474b",
+          "#47686c",
+          "#68898e",
+          "#8eabaf",
+          "#b9ced1",
+          "#e9f0f1"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus Teal",
+        "canonical": "#0d7480",
+        "tonalRamp": [
+          "#030d0f",
+          "#012b30",
+          "#024b54",
+          "#046e7a",
+          "#39909c",
+          "#6bb2bd",
+          "#a3d3da",
+          "#e2f2f5"
+        ]
+      },
+      "focus-dark": {
+        "role": "primary",
+        "displayName": "Focus Teal (dark)",
+        "canonical": "#79d4da",
+        "tonalRamp": [
+          "#030d0e",
+          "#002c2e",
+          "#064c50",
+          "#0c6f74",
+          "#349298",
+          "#69b3b8",
+          "#a2d4d7",
+          "#e1f2f3"
+        ]
+      },
+      "selection": {
+        "role": "primary",
+        "displayName": "Selection Tint",
+        "canonical": "rgba(13, 116, 128, .22)",
+        "tonalRamp": [
+          "#030d0f",
+          "#012b30",
+          "#024b54",
+          "#046e7a",
+          "#39909c",
+          "#6bb2bd",
+          "#a3d3da",
+          "#e2f2f5"
+        ]
+      },
+      "selection-dark": {
+        "role": "primary",
+        "displayName": "Selection Tint (dark)",
+        "canonical": "rgba(82, 194, 203, .3)",
+        "tonalRamp": [
+          "#020e0f",
+          "#012b2e",
+          "#024c51",
+          "#046f76",
+          "#14949c",
+          "#5bb5bd",
+          "#9ad5da",
+          "#dff3f5"
+        ]
+      },
+      "danger": {
+        "role": "state",
+        "displayName": "Delete Red",
+        "canonical": "#b42d34",
+        "tonalRamp": [
+          "#180505",
+          "#4b030a",
+          "#7e0918",
+          "#ac2830",
+          "#d44f50",
+          "#f37c79",
+          "#ffb2ae",
+          "#ffe8e7"
+        ]
+      },
+      "danger-dark": {
+        "role": "state",
+        "displayName": "Delete Red (dark)",
+        "canonical": "#f08085",
+        "tonalRamp": [
+          "#160607",
+          "#450f15",
+          "#741f29",
+          "#9f3a43",
+          "#c65c63",
+          "#e58589",
+          "#fab4b5",
+          "#fee8e8"
+        ]
+      },
+      "danger-fill": {
+        "role": "state",
+        "displayName": "Delete Red Fill",
+        "canonical": "#b42d34",
+        "tonalRamp": [
+          "#180505",
+          "#4b030a",
+          "#7e0918",
+          "#ac2830",
+          "#d44f50",
+          "#f37c79",
+          "#ffb2ae",
+          "#ffe8e7"
+        ]
+      },
+      "danger-fill-dark": {
+        "role": "state",
+        "displayName": "Delete Red Fill (dark)",
+        "canonical": "#c43c43",
+        "tonalRamp": [
+          "#180505",
+          "#4b020c",
+          "#7e071a",
+          "#ad2732",
+          "#d54e52",
+          "#f37c7b",
+          "#fcb4b0",
+          "#fee9e7"
+        ]
+      },
+      "on-danger": {
+        "role": "state",
+        "displayName": "On Red",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-danger-dark": {
+        "role": "state",
+        "displayName": "On Red (dark)",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "danger-soft": {
+        "role": "state",
+        "displayName": "Red Wash",
+        "canonical": "#fbe9ea",
+        "tonalRamp": [
+          "#0d0a0b",
+          "#2a2323",
+          "#4b3e3f",
+          "#6c5d5e",
+          "#8e7e7f",
+          "#afa1a2",
+          "#d1c6c7",
+          "#f1eded"
+        ]
+      },
+      "danger-soft-dark": {
+        "role": "state",
+        "displayName": "Red Wash (dark)",
+        "canonical": "#3a1c1e",
+        "tonalRamp": [
+          "#0f0a0a",
+          "#311f20",
+          "#56393a",
+          "#7a5758",
+          "#9c7779",
+          "#bd9b9c",
+          "#dbc2c3",
+          "#f5ecec"
+        ]
+      },
+      "warning": {
+        "role": "state",
+        "displayName": "Waiting Amber",
+        "canonical": "#865700",
+        "tonalRamp": [
+          "#110a03",
+          "#352000",
+          "#5b3a01",
+          "#845602",
+          "#a87833",
+          "#c89c63",
+          "#e3c39c",
+          "#f8eddf"
+        ]
+      },
+      "warning-dark": {
+        "role": "state",
+        "displayName": "Waiting Amber (dark)",
+        "canonical": "#e7b450",
+        "tonalRamp": [
+          "#110a01",
+          "#322201",
+          "#563d02",
+          "#7e5a04",
+          "#a67a12",
+          "#c89e4c",
+          "#e3c58f",
+          "#f8edda"
+        ]
+      },
+      "warning-soft": {
+        "role": "state",
+        "displayName": "Amber Wash",
+        "canonical": "#fbf1dc",
+        "tonalRamp": [
+          "#0c0b08",
+          "#29251b",
+          "#484133",
+          "#69604f",
+          "#8a816f",
+          "#aca493",
+          "#cec9bc",
+          "#f0eeea"
+        ]
+      },
+      "warning-soft-dark": {
+        "role": "state",
+        "displayName": "Amber Wash (dark)",
+        "canonical": "#352a12",
+        "tonalRamp": [
+          "#0d0b07",
+          "#2b2417",
+          "#4b412c",
+          "#6c6047",
+          "#8d8167",
+          "#afa48c",
+          "#d0c8b8",
+          "#f1eee8"
+        ]
+      },
+      "success": {
+        "role": "state",
+        "displayName": "Verified Green",
+        "canonical": "#1d7a45",
+        "tonalRamp": [
+          "#040e07",
+          "#012e15",
+          "#035028",
+          "#177440",
+          "#419660",
+          "#70b887",
+          "#a6d7b4",
+          "#e3f4e7"
+        ]
+      },
+      "success-dark": {
+        "role": "state",
+        "displayName": "Verified Green (dark)",
+        "canonical": "#55c487",
+        "tonalRamp": [
+          "#020f07",
+          "#002e18",
+          "#00502d",
+          "#007444",
+          "#249960",
+          "#61bb87",
+          "#9edab4",
+          "#e0f5e7"
+        ]
+      },
+      "success-soft": {
+        "role": "state",
+        "displayName": "Green Wash",
+        "canonical": "#e3f2e9",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#202723",
+          "#3b453f",
+          "#58655d",
+          "#79867e",
+          "#9ca8a1",
+          "#c3ccc6",
+          "#ecefed"
+        ]
+      },
+      "success-soft-dark": {
+        "role": "state",
+        "displayName": "Green Wash (dark)",
+        "canonical": "#163126",
+        "tonalRamp": [
+          "#080c0a",
+          "#1a2922",
+          "#31483e",
+          "#4d685c",
+          "#6d8a7d",
+          "#92aca0",
+          "#bccec5",
+          "#eaf0ed"
+        ]
+      },
+      "uncertain": {
+        "role": "state",
+        "displayName": "Uncertain Violet",
+        "canonical": "#6b4fb8",
+        "tonalRamp": [
+          "#0c0818",
+          "#28184e",
+          "#462d82",
+          "#664ab1",
+          "#866dd7",
+          "#a794f3",
+          "#cabfff",
+          "#eeecfe"
+        ]
+      },
+      "uncertain-dark": {
+        "role": "state",
+        "displayName": "Uncertain Violet (dark)",
+        "canonical": "#b6a0f5",
+        "tonalRamp": [
+          "#0c0915",
+          "#281c44",
+          "#473472",
+          "#67519d",
+          "#8872c2",
+          "#aa98df",
+          "#ccc0f4",
+          "#efebfe"
+        ]
+      },
+      "avatar-slate": {
+        "role": "avatar",
+        "displayName": "Avatar Slate",
+        "canonical": "#4a5f80",
+        "tonalRamp": [
+          "#080b10",
+          "#1b2536",
+          "#32425d",
+          "#4d6283",
+          "#6e83a6",
+          "#92a6c5",
+          "#bccae1",
+          "#eaeff7"
+        ]
+      },
+      "avatar-clay": {
+        "role": "avatar",
+        "displayName": "Avatar Clay",
+        "canonical": "#7a5646",
+        "tonalRamp": [
+          "#0f0a07",
+          "#322018",
+          "#573a2d",
+          "#7b5848",
+          "#9e7968",
+          "#bf9c8d",
+          "#dcc3b8",
+          "#f6ece8"
+        ]
+      },
+      "avatar-plum": {
+        "role": "avatar",
+        "displayName": "Avatar Plum",
+        "canonical": "#7e4f68",
+        "tonalRamp": [
+          "#10090c",
+          "#341c29",
+          "#5a3448",
+          "#7f5069",
+          "#a2718b",
+          "#c396ad",
+          "#dfbecf",
+          "#f7ebf0"
+        ]
+      },
+      "avatar-graphite": {
+        "role": "avatar",
+        "displayName": "Avatar Graphite",
+        "canonical": "#56606f",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#20252d",
+          "#3b434f",
+          "#586271",
+          "#798393",
+          "#9ca6b4",
+          "#c3cad4",
+          "#eceff2"
+        ]
+      },
+      "avatar-dusk": {
+        "role": "avatar",
+        "displayName": "Avatar Dusk",
+        "canonical": "#665a86",
+        "tonalRamp": [
+          "#0c0a11",
+          "#272137",
+          "#453b5e",
+          "#655984",
+          "#867aa7",
+          "#a89ec7",
+          "#cbc4e2",
+          "#efedf8"
+        ]
+      },
+      "avatar-harbor": {
+        "role": "avatar",
+        "displayName": "Avatar Harbor",
+        "canonical": "#3f6470",
+        "tonalRamp": [
+          "#070c0e",
+          "#15282e",
+          "#294751",
+          "#436873",
+          "#648996",
+          "#8aabb7",
+          "#b6ced6",
+          "#e8f0f3"
+        ]
+      },
+      "avatar-bronze": {
+        "role": "avatar",
+        "displayName": "Avatar Bronze",
+        "canonical": "#6e5a3d",
+        "tonalRamp": [
+          "#0e0b07",
+          "#2d2314",
+          "#4f3f27",
+          "#715e41",
+          "#947f61",
+          "#b5a287",
+          "#d5c7b4",
+          "#f3eee7"
+        ]
+      },
+      "avatar-aubergine": {
+        "role": "avatar",
+        "displayName": "Avatar Aubergine",
+        "canonical": "#5b4f6e",
+        "tonalRamp": [
+          "#0c0a0f",
+          "#282132",
+          "#463c56",
+          "#665b7a",
+          "#887b9c",
+          "#aa9fbd",
+          "#cdc5da",
+          "#f0edf5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One per view: Review, What goes, Paused: Discord wants a captcha, Settings section heads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The product name in the header and the tabular values in fact grids."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text, input values, first-run points."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Buttons, chat names, h3, fieldset legends, the count in each row."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Ledes, notices, the status line, the run line, the selection count."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and segmented options; tabs use it on a 16px line."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Hints, meta lines, step names, fact labels, legends, the credit, disabled reasons."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Launcher badge, tags, toggle counts."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "The typed confirmation phrase only, in red."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 14px 36px rgba(18, 24, 30, .16), 0 2px 6px rgba(18, 24, 30, .08)",
+        "purpose": "Light theme. The launcher and the panel only: the two surfaces that float over Discord."
+      },
+      {
+        "name": "float-dark",
+        "value": "0 16px 40px rgba(0, 0, 0, .42), 0 2px 8px rgba(0, 0, 0, .3)",
+        "purpose": "Dark theme twin of float, deeper to separate from Discord's dark grounds."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-dt",
+        "value": "cubic-bezier(.2, .7, .3, 1)",
+        "purpose": "The single easing curve for every transition and animation."
+      },
+      {
+        "name": "duration-hover",
+        "value": "120ms",
+        "purpose": "Colour, border and background changes on hover; tab text colour; launcher press."
+      },
+      {
+        "name": "duration-open",
+        "value": "180ms",
+        "purpose": "Panel open (fade in from 6px above), tab underline, disclosure chevron turning 180 degrees."
+      },
+      {
+        "name": "duration-fill",
+        "value": "240ms",
+        "purpose": "Progress bar width and pixel-strip block colour changes."
+      },
+      {
+        "name": "indeterminate-slide",
+        "value": "1.4s infinite",
+        "purpose": "A 30% segment sliding across the progress track while the total is unknown."
+      },
+      {
+        "name": "launcher-press",
+        "value": "scale(.96)",
+        "purpose": "Launcher active state."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "1ms",
+        "purpose": "Under prefers-reduced-motion every animation and transition collapses to 1ms and runs once."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "panel-400",
+        "value": "400px",
+        "purpose": "Container query on the panel width: per-option counts in full-width segmented controls hide."
+      },
+      {
+        "name": "panel-380",
+        "value": "380px",
+        "purpose": "Container query on the panel width: chat rows drop the avatar, tabs go to 12px, fact grid to one column, strip blocks to 7px."
+      },
+      {
+        "name": "sheet",
+        "value": "600px",
+        "purpose": "Viewport max-width: the panel becomes a full-width bottom sheet, min(82dvh, 760px) tall, top corners only, no drag or resize."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one forward action in a sticky footer: Next steps, Dry run and review, I understand, Back to chats, Done, Resume.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Next: what goes<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9 6l6 6-6 6\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #0d7480; border-radius: 8px; background: #0d7480; color: #ffffff; font: 600 14px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; cursor: pointer; white-space: nowrap; transition: background 120ms cubic-bezier(.2, .7, .3, 1), border-color 120ms cubic-bezier(.2, .7, .3, 1), color 120ms cubic-bezier(.2, .7, .3, 1); } .ds-btn-primary:disabled { opacity: .45; cursor: not-allowed; filter: none; } .ds-btn-primary:focus-visible { outline: 2px solid #0d7480; outline-offset: 2px; } .ds-btn-primary:hover { background: #0a5e68; border-color: #0a5e68; }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Bordered neutral action: Download report, Try again, Skip, Stop, Pause.",
+      "html": "<button class=\"ds-btn\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 4v11\"/><path d=\"M7 10l5 5 5-5\"/><path d=\"M5 20h14\"/></svg>Download report</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #8a9199; border-radius: 8px; background: #ffffff; color: #16181b; font: 600 14px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; cursor: pointer; white-space: nowrap; transition: background 120ms cubic-bezier(.2, .7, .3, 1), border-color 120ms cubic-bezier(.2, .7, .3, 1), color 120ms cubic-bezier(.2, .7, .3, 1); } .ds-btn:disabled { opacity: .45; cursor: not-allowed; filter: none; } .ds-btn:focus-visible { outline: 2px solid #0d7480; outline-offset: 2px; } .ds-btn:hover { border-color: #16181b; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Only the final commit of a review that deletes, unfriends or blocks; disabled until the review is frozen and any typed confirmation matches.",
+      "html": "<button class=\"ds-btn-danger\" type=\"button\">Delete 16 messages</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid #b42d34; border-radius: 8px; background: #b42d34; color: #ffffff; font: 600 14px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; cursor: pointer; white-space: nowrap; transition: background 120ms cubic-bezier(.2, .7, .3, 1), border-color 120ms cubic-bezier(.2, .7, .3, 1), color 120ms cubic-bezier(.2, .7, .3, 1); } .ds-btn-danger:disabled { opacity: .45; cursor: not-allowed; filter: none; } .ds-btn-danger:focus-visible { outline: 2px solid #0d7480; outline-offset: 2px; } .ds-btn-danger:hover { filter: brightness(1.08); }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "The way back in a footer, and the selection tools (All, None, Invert, All but starred).",
+      "html": "<button class=\"ds-btn-quiet\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M15 6l-6 6 6 6\"/></svg>After</button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #59606a; font: 600 14px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; cursor: pointer; white-space: nowrap; transition: background 120ms cubic-bezier(.2, .7, .3, 1), border-color 120ms cubic-bezier(.2, .7, .3, 1), color 120ms cubic-bezier(.2, .7, .3, 1); } .ds-btn-quiet:disabled { opacity: .45; cursor: not-allowed; filter: none; } .ds-btn-quiet:focus-visible { outline: 2px solid #0d7480; outline-offset: 2px; } .ds-btn-quiet:hover { color: #16181b; background: #f1f2f1; }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "44px raised field with a 6px corner; the search variant insets a 20px icon.",
+      "html": "<div class=\"ds-search\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z\"/><path d=\"M15.5 15.5L20 20\"/></svg><input class=\"ds-search-input\" type=\"search\" placeholder=\"Search by name\" aria-label=\"Search chats\"></div>",
+      "css": ".ds-search { position: relative; width: 100%; max-width: 388px; } .ds-search svg { position: absolute; left: 12px; top: 12px; color: #59606a; pointer-events: none; } .ds-search-input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px 0 40px; border: 1px solid #8a9199; border-radius: 6px; background: #ffffff; color: #16181b; font: 400 14px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; } .ds-search-input::placeholder { color: #59606a; } .ds-search-input:hover { border-color: #16181b; } .ds-search-input[aria-invalid=\"true\"] { border-color: #b42d34; } .ds-search-input:focus-visible { outline: 2px solid #0d7480; outline-offset: 2px; }"
+    },
+    {
+      "name": "Panel Header and Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "The shell top: pixel-block DT mark, name over the account line, collapse button, then five equal tabs on a sunken strip with a 2px teal underline on the selected one.",
+      "html": "<div class=\"ds-shell\"><header class=\"ds-shell-header\"><svg class=\"ds-mark\" viewBox=\"0 0 12 7\" width=\"24\" height=\"14\" shape-rendering=\"crispEdges\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"0\" y=\"0\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"1\" y=\"0\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"2\" y=\"0\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"3\" y=\"0\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"0\" y=\"1\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"4\" y=\"1\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"0\" y=\"2\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"5\" y=\"2\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"0\" y=\"3\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"5\" y=\"3\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"0\" y=\"4\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"5\" y=\"4\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"0\" y=\"5\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"4\" y=\"5\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"0\" y=\"6\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"1\" y=\"6\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"2\" y=\"6\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"3\" y=\"6\" width=\"1\" height=\"1\" class=\"ds-mark-d\"/><rect x=\"7\" y=\"0\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"8\" y=\"0\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"9\" y=\"0\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"10\" y=\"0\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"11\" y=\"0\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"9\" y=\"1\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"9\" y=\"2\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"9\" y=\"3\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"9\" y=\"4\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"9\" y=\"5\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/><rect x=\"9\" y=\"6\" width=\"1\" height=\"1\" class=\"ds-mark-t\"/></svg><div class=\"ds-shell-name\"><strong>Discord Toolbox</strong><span>Signed in as Test Me</span></div><button class=\"ds-shell-collapse\" type=\"button\" aria-label=\"Collapse Discord Toolbox\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 9l6 6 6-6\"/></svg></button></header><nav class=\"ds-shell-tabs\" role=\"tablist\" aria-label=\"Discord Toolbox tools\"><button type=\"button\" role=\"tab\" aria-selected=\"true\">DM Cleaner</button><button type=\"button\" role=\"tab\" aria-selected=\"false\" tabindex=\"-1\">People</button><button type=\"button\" role=\"tab\" aria-selected=\"false\" tabindex=\"-1\">Tidy up</button><button type=\"button\" role=\"tab\" aria-selected=\"false\" tabindex=\"-1\">History</button><button type=\"button\" role=\"tab\" aria-selected=\"false\" tabindex=\"-1\">Settings</button></nav></div>",
+      "css": ".ds-shell { width: 420px; max-width: 100%; overflow: hidden; background: #fbfbfa; color: #16181b; border: 1px solid #dcdfe2; border-radius: 14px; box-shadow: 0 14px 36px rgba(18, 24, 30, .16), 0 2px 6px rgba(18, 24, 30, .08); font: 400 14px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; } .ds-shell-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 56px; padding: 0 4px 0 14px; border-bottom: 1px solid #dcdfe2; cursor: grab; } .ds-mark { display: block; } .ds-mark-d { fill: #0d7480; } .ds-mark-t { fill: currentColor; } .ds-shell-name { min-width: 0; } .ds-shell-name strong { display: block; font: 600 15px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; } .ds-shell-name span { display: block; font: 400 12px/16px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; color: #59606a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-shell-collapse { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #59606a; cursor: pointer; } .ds-shell-collapse:hover { color: #16181b; background: #f1f2f1; } .ds-shell-collapse:focus-visible { outline: 2px solid #0d7480; outline-offset: 2px; } .ds-shell-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid #dcdfe2; background: #f1f2f1; } .ds-shell-tabs button { min-height: 46px; padding: 0 4px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #59606a; font: 600 13px/16px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 120ms cubic-bezier(.2, .7, .3, 1), border-color 180ms cubic-bezier(.2, .7, .3, 1); } .ds-shell-tabs button:hover { color: #16181b; } .ds-shell-tabs button[aria-selected=\"true\"] { color: #16181b; border-bottom-color: #0d7480; background: #fbfbfa; } .ds-shell-tabs button:focus-visible { outline: 2px solid #0d7480; outline-offset: -3px; }"
+    },
+    {
+      "name": "Toggle",
+      "kind": "chip",
+      "refersTo": "toggle",
+      "description": "Small bordered toggles in one row; each opens one panel below, at most one open. A teal pill counts active filters.",
+      "html": "<div class=\"ds-toggles\"><button class=\"ds-toggle\" type=\"button\" aria-expanded=\"false\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 6h16\"/><path d=\"M7 12h10\"/><path d=\"M10 18h4\"/></svg>Filters<span class=\"ds-toggle-count\">2</span></button><button class=\"ds-toggle\" type=\"button\" aria-expanded=\"true\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z\"/></svg>Quick picks</button><button class=\"ds-toggle\" type=\"button\" aria-expanded=\"false\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z\"/><path d=\"M15.5 15.5L20 20\"/></svg>Find more</button></div>",
+      "css": ".ds-toggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 388px; } .ds-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 1px solid #8a9199; border-radius: 8px; background: #ffffff; color: #59606a; font: 600 13px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; cursor: pointer; white-space: nowrap; transition: background 120ms cubic-bezier(.2, .7, .3, 1), border-color 120ms cubic-bezier(.2, .7, .3, 1), color 120ms cubic-bezier(.2, .7, .3, 1); } .ds-toggle svg { flex: none; } .ds-toggle:hover { color: #16181b; border-color: #16181b; } .ds-toggle[aria-expanded=\"true\"] { color: #16181b; border-color: #0d7480; background: #e2f1f2; } .ds-toggle:focus-visible { outline: 2px solid #0d7480; outline-offset: 2px; } .ds-toggle-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #0d7480; color: #ffffff; font-size: 11px; line-height: 18px; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "card",
+      "refersTo": "notice",
+      "description": "Icon column plus text on a soft state fill with a 35% state border; neutral notices sit on sunken with a muted icon.",
+      "html": "<div class=\"ds-notices\"><div class=\"ds-notice ds-notice-warning\" role=\"status\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 4l9 16H3z\"/><path d=\"M12 10v4\"/><path d=\"M12 17h.01\"/></svg><p>In Discord, delete one of your messages by hand and finish the captcha it shows, then press Resume. The toolbox never solves captchas.</p></div><div class=\"ds-notice ds-notice-ok\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg><p>16 messages deleted and verified in 4 chats.</p></div></div>",
+      "css": ".ds-notices { display: grid; gap: 12px; max-width: 388px; } .ds-notice { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 12px; border: 1px solid #dcdfe2; border-radius: 8px; background: #f1f2f1; color: #16181b; font: 400 13px/18px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; } .ds-notice p { margin: 0; } .ds-notice svg { color: #59606a; } .ds-notice-warning { background: #fbf1dc; border-color: color-mix(in srgb, #865700 35%, transparent); } .ds-notice-warning svg { color: #865700; } .ds-notice-danger { background: #fbe9ea; border-color: color-mix(in srgb, #b42d34 35%, transparent); } .ds-notice-danger svg { color: #b42d34; } .ds-notice-ok { background: #e3f2e9; border-color: color-mix(in srgb, #1d7a45 35%, transparent); } .ds-notice-ok svg { color: #1d7a45; }"
+    },
+    {
+      "name": "Chat Row",
+      "kind": "custom",
+      "refersTo": "chat-row",
+      "description": "The shared list item: 44px checkbox area, avatar, name over meta, tabular count, 44px star. Selected rows take the teal wash; starred rows are protected.",
+      "html": "<ul class=\"ds-chat-list\"><li class=\"ds-chat-row\" data-selected=\"true\"><label class=\"ds-chat-pick\"><input type=\"checkbox\" checked aria-label=\"Select Ada\"></label><span class=\"ds-avatar ds-avatar-dusk\" aria-hidden=\"true\">A</span><div class=\"ds-chat-main\"><span class=\"ds-chat-name\">Ada</span><span class=\"ds-chat-meta\">Friend · Oct 2025 to Nov 2026</span></div><span class=\"ds-chat-mine\"><strong>29</strong>mine</span><button class=\"ds-chat-star\" type=\"button\" aria-pressed=\"false\" aria-label=\"Star Ada: never touch\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z\"/></svg></button></li><li class=\"ds-chat-row\" data-protected=\"true\"><label class=\"ds-chat-pick\"><input type=\"checkbox\" disabled aria-label=\"Ben is starred and never touched\"></label><span class=\"ds-avatar ds-avatar-harbor\" aria-hidden=\"true\">B</span><div class=\"ds-chat-main\"><span class=\"ds-chat-name\">Ben</span><span class=\"ds-chat-meta\">Friend · Oct 2025 to Nov 2026</span></div><span class=\"ds-chat-mine\"><strong>14</strong>mine</span><button class=\"ds-chat-star\" type=\"button\" aria-pressed=\"true\" aria-label=\"Unstar Ben\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z\" fill=\"currentColor\"/></svg></button></li></ul>",
+      "css": ".ds-chat-list { list-style: none; margin: 0; padding: 0; max-width: 420px; background: #fbfbfa; color: #16181b; font: 400 14px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; } .ds-chat-row { display: grid; grid-template-columns: 44px 32px minmax(0, 1fr) auto 44px; align-items: center; gap: 0 10px; min-height: 60px; padding: 4px 4px 4px 8px; border-bottom: 1px solid #dcdfe2; } .ds-chat-row[data-selected=\"true\"] { background: #e2f1f2; } .ds-chat-pick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; } .ds-chat-pick input { appearance: none; margin: 0; width: 20px; height: 20px; border: 1.5px solid #8a9199; border-radius: 5px; background: #ffffff; display: grid; place-items: center; cursor: pointer; } .ds-chat-pick input:checked { background: #0d7480; border-color: #0d7480; } .ds-chat-pick input:checked::after { content: \"\"; width: 10px; height: 5px; border: 2px solid #ffffff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); } .ds-chat-pick input:disabled { opacity: .35; cursor: not-allowed; } .ds-chat-pick input:focus-visible { outline: 2px solid #0d7480; outline-offset: 2px; } .ds-avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; color: #ffffff; } .ds-avatar-dusk { background: #665a86; } .ds-avatar-harbor { background: #3f6470; } .ds-chat-main { min-width: 0; display: grid; gap: 2px; } .ds-chat-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-chat-row[data-protected=\"true\"] .ds-chat-name { color: #59606a; } .ds-chat-meta { font-size: 12px; line-height: 16px; color: #59606a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-chat-mine { text-align: right; font-size: 12px; line-height: 16px; color: #59606a; font-variant-numeric: tabular-nums; } .ds-chat-mine strong { display: block; font: 600 14px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; color: #16181b; } .ds-chat-star { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #59606a; cursor: pointer; } .ds-chat-star:hover { color: #16181b; background: #f1f2f1; } .ds-chat-star[aria-pressed=\"true\"] { color: #865700; } .ds-chat-star:focus-visible { outline: 2px solid #0d7480; outline-offset: 2px; }"
+    },
+    {
+      "name": "Pixel Strip",
+      "kind": "custom",
+      "refersTo": "strip-cell",
+      "description": "The signature: each chat's own messages as 8px blocks. Teal fill is to go, teal outline is deleted and verified, red is failed, violet is uncertain, a grey outline was kept.",
+      "html": "<div class=\"ds-strip-demo\"><div class=\"ds-legend\" aria-hidden=\"true\"><span><i></i>to go</span><span><i data-s=\"done\"></i>deleted</span><span><i data-s=\"failed\"></i>failed</span><span><i data-s=\"uncertain\"></i>uncertain</span></div><div class=\"ds-plan-item\" data-state=\"running\"><div class=\"ds-plan-top\"><span class=\"ds-plan-name\">Quiet One</span><span class=\"ds-plan-figure\">2 of 6</span></div><div class=\"ds-strip\" aria-hidden=\"true\"><i data-s=\"done\"></i><i data-s=\"done\"></i><i data-s=\"go\"></i><i data-s=\"go\"></i><i data-s=\"go\"></i><i data-s=\"go\"></i></div><span class=\"ds-result\">Cleaning…</span></div><div class=\"ds-plan-item\"><div class=\"ds-plan-top\"><span class=\"ds-plan-name\">Fay</span><span class=\"ds-plan-figure\">3 deleted · 1 failed · 1 uncertain</span></div><div class=\"ds-strip\" aria-hidden=\"true\"><i data-s=\"done\"></i><i data-s=\"done\"></i><i data-s=\"done\"></i><i data-s=\"failed\"></i><i data-s=\"uncertain\"></i></div><span class=\"ds-result\" data-tone=\"warn\">Partly wiped</span><span class=\"ds-plan-after\">After-action held: the wipe was not verified</span></div></div>",
+      "css": ".ds-strip-demo { max-width: 420px; padding-top: 12px; background: #fbfbfa; color: #16181b; font: 400 14px/20px \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif; } .ds-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 16px 12px; font-size: 12px; line-height: 16px; color: #59606a; border-bottom: 1px solid #dcdfe2; } .ds-legend span { display: inline-flex; align-items: center; gap: 6px; } .ds-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: #0d7480; } .ds-legend i[data-s=\"done\"] { background: transparent; box-shadow: inset 0 0 0 1px #0d7480; } .ds-legend i[data-s=\"failed\"] { background: #b42d34; } .ds-legend i[data-s=\"uncertain\"] { background: #6b4fb8; } .ds-plan-item { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #dcdfe2; } .ds-plan-item[data-state=\"running\"] { background: #e2f1f2; } .ds-plan-top { display: flex; align-items: baseline; gap: 8px; } .ds-plan-name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-plan-figure { font-size: 13px; color: #59606a; white-space: nowrap; font-variant-numeric: tabular-nums; } .ds-strip { display: grid; grid-template-columns: repeat(24, 8px); gap: 2px; min-height: 8px; } .ds-strip i { display: block; width: 8px; height: 8px; border-radius: 2px; background: #0d7480; transition: background 240ms cubic-bezier(.2, .7, .3, 1), box-shadow 240ms cubic-bezier(.2, .7, .3, 1); } .ds-strip i[data-s=\"kept\"] { background: transparent; box-shadow: inset 0 0 0 1px #8a9199; } .ds-strip i[data-s=\"done\"] { background: transparent; box-shadow: inset 0 0 0 1px #0d7480; } .ds-strip i[data-s=\"failed\"] { background: #b42d34; } .ds-strip i[data-s=\"uncertain\"] { background: #6b4fb8; } .ds-strip i[data-s=\"empty\"] { background: #dcdfe2; } .ds-result { font-size: 12px; font-weight: 600; } .ds-result[data-tone=\"ok\"] { color: #1d7a45; } .ds-result[data-tone=\"warn\"] { color: #865700; } .ds-result[data-tone=\"bad\"] { color: #b42d34; } .ds-result[data-tone=\"unsure\"] { color: #6b4fb8; } .ds-plan-after { font-size: 12px; line-height: 16px; color: #59606a; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Careful Instrument",
+    "overview": "Discord Toolbox is an instrument docked beside Discord, not a console laid over it. A 420px panel sits at the top right of the window, 48px down and 16px in. It shows exactly what will go before anything changes, and it draws the wipe as each delete is verified. It lives in its own shadow root, so it takes no styling from the page. Its graphite neutrals sit one step away from Discord's blue greys. One teal accent carries every choice, and four state colours appear only when a state is true. Every role has a light value and a dark twin. The theme follows Discord's own unless the user picks one.\n\nDensity is a working tool's density. Text is 14px, every control is 44px tall, and 1px lines separate rows instead of cards wrapping them. A sticky footer always holds the next step. Depth comes from tone: the tab strip and credit bar are sunken, the body is ground, and fields and fact cells are raised. Only the two things that float over Discord cast a shadow: the launcher and the panel. Type is the platform's UI face at two weights, with tabular numerals on every figure. Motion is short and functional: 120ms for hover, 180ms to open, and 240ms for a strip block or a progress bar to fill.\n\nThe identity is drawn in pixels. The DT mark is built from square blocks on a 12 × 7 grid. The same square block becomes the wipe strip, where each chat's own messages are a row of blocks that clear to outlines as deletes verify. Two looks are rejected. One is the category default: a dark \"nuke\" console with one red Delete All button and a scrolling log. The other is imitating Discord's own UI.",
+    "keyCharacteristics": [
+      "A docked 420px panel that can be resized from 340 to 640px and becomes a bottom sheet below 600px.",
+      "Graphite neutrals, one teal accent and four state colours that each mean one thing, all with a light and a dark twin.",
+      "System UI type at weights 400 and 600 only. Nothing is larger than 18px, and every figure uses tabular numerals.",
+      "Every target is at least 44px, including \"small\" buttons.",
+      "Surfaces are flat inside the panel. Only the launcher and the panel cast a shadow.",
+      "The pixel-block DT mark and the pixel strip are the one signature."
+    ],
+    "rules": [
+      {
+        "name": "The One Teal Rule",
+        "body": "Teal is the only hue that is not a state. It marks what is chosen, what comes next and where focus is. It is never decoration, never a heading colour and never a panel background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning-Only State Rule",
+        "body": "Red, amber, green and violet appear only when their state is true. Red means delete, block or failed. Amber means waiting, partial or starred. Green means verified. Violet means uncertain. A number never turns green because it went up.",
+        "section": "colors"
+      },
+      {
+        "name": "The Twin Rule",
+        "body": "Every colour role has a light value and a `-dark` twin, and the theme switches by swapping the custom properties. Components name roles, never hexes. All text pairs measure 4.5:1 or more in both themes; muted ink on ground is 6.1:1 in light and 7.8:1 in dark.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Weights Rule",
+        "body": "Weights are 400 and 600 only. Hierarchy comes from the size steps (11, 12, 13, 14, 15 and 18px) and from weight, never from a third weight or from colour alone.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every number that changes or is compared uses tabular numerals: counts, percentages, \"N of M\", fact values and number inputs. Live counters must not jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The 18px Ceiling Rule",
+        "body": "Nothing in the panel is larger than 18px. It is a docked tool, and size never stands in for importance.",
+        "section": "typography"
+      },
+      {
+        "name": "The 44px Floor Rule",
+        "body": "Every target is at least 44 × 44px. That covers buttons (small ones too), icon buttons, inputs, selects, tabs (46px), checkbox and radio rows, disclosure summaries, segmented options, the checkbox area in each row, the credit link and the resize grip. \"Small\" changes padding and type size, never height.",
+        "section": "layout"
+      },
+      {
+        "name": "The Sticky Next Step Rule",
+        "body": "Every step ends in a sticky footer bar. It holds the way back as a quiet button on the left and exactly one primary or danger action on the right. When that action is disabled, a 12px muted line above it says why.",
+        "section": "layout"
+      },
+      {
+        "name": "The Two Floaters Rule",
+        "body": "Only the launcher and the panel cast a shadow, because only they float over Discord. Nothing inside the panel lifts: no card shadows and no hover lift.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square Pixel Rule",
+        "body": "Pixel elements stay square: mark cells, strip blocks and legend keys. They use whole-pixel sizes and at most a 2px corner, with no gradients. The only motion they get is a colour change.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Verified Clear Rule",
+        "body": "A block turns from a fill to an outline only when Discord confirms the delete. Failed and uncertain results keep their own colours and are never folded into \"done\".",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do take every colour from the role tokens and give each a `-dark` twin. Switch themes only through `data-theme` on the host.",
+      "Do keep every target at 44px or more, small buttons included.",
+      "Do end each step with the sticky footer. Put the quiet back button on the left and one primary or danger action on the right. When the action is disabled, add a 12px muted reason above it.",
+      "Do name the action and its count on the commit button (\"Delete 16 messages\", \"Apply 3 changes\"), and name the next step on forward buttons (\"Next: what goes\").",
+      "Do write plain, sentence-case copy with figures: \"3 deleted · 1 failed · 1 uncertain\". Use \"about\" for estimates, \"~\" in tight figures, a middle dot between meta facts and an ellipsis while work is under way (\"Counting…\").",
+      "Do pair every strip, icon and coloured state with text. The strip is `aria-hidden`, so its figure and result must say the same thing.",
+      "Do draw icons from the authored 24px set, with 1.75px round strokes in `currentColor`. Add a path to the set instead of importing a library.",
+      "Do respect reduced motion: all animation and transition time drops to 1ms.",
+      "Do respect forced colours: the panel, launcher, buttons, inputs, rows and disclosures get 1px CanvasText borders, and focus and the selected tab use Highlight. Strip and legend blocks keep their colours.",
+      "Do keep risk statements plain and visible, with red alert icons on the first-run screen."
+    ],
+    "donts": [
+      "Don't build the \"nuke\" console: a dark screen with one red Delete All button and a scrolling log.",
+      "Don't imitate Discord's own UI: no blurple, no Discord status colours and no copied Discord chrome.",
+      "Don't use red, amber, green or violet for anything but their state. They are never decoration or category colours.",
+      "Don't add shadows inside the panel or lift anything on hover.",
+      "Don't enable the danger button before the review is frozen and, on big runs, the confirmation phrase has been typed.",
+      "Don't add a third type weight, a display face or any text above 18px.",
+      "Don't use emoji, exclamation marks or filler in the interface copy.",
+      "Don't show green, \"Done\" or a cleared block until the delete is verified. A running count is not proof."
+    ]
+  }
+}

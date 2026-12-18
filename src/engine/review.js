@@ -60,7 +60,18 @@ export function reviewTotals(items) {
   for (const item of items) {
     totals.messages += Math.max(0, Number(item.expected?.messages) || 0);
     totals.reactions += Math.max(0, Number(item.expected?.reactions) || 0);
-    const after = item.after;
+    const after = item.after ?? 'keep';
+    const action = item.action ?? null;
+    if (action) {
+      const key = {
+        unfriend: 'unfriends', block: 'blocks', ignore: 'ignores', close: 'closes', leave: 'leaves', 'leave-silent': 'leaves',
+        mute: 'mutes', 'clear-note': 'notes', 'clear-nickname': 'nicknames',
+      }[action];
+      if (key) totals[key] += 1;
+      else totals.other = (totals.other ?? 0) + 1;
+      totals.people += item.userId ? 1 : 0;
+      continue;
+    }
     if (after === 'close' || after.endsWith('-close')) totals.closes += 1;
     if (after === 'unfriend-close') totals.unfriends += 1;
     if (after === 'block-close') totals.blocks += 1;
@@ -105,6 +116,8 @@ export function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, es
         reactions: Math.max(0, Number(item.expected?.reactions) || 0),
       },
       after,
+      action: typeof item.action === 'string' ? item.action : null,
+      lastMessageId: typeof item.lastMessageId === 'string' ? item.lastMessageId : null,
       extras: {
         clearNote: item.extras?.clearNote === true && item.kind === 'dm',
         clearNickname: item.extras?.clearNickname === true && item.kind === 'dm',

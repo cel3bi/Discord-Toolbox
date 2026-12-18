@@ -111,7 +111,7 @@ export const PANEL_CSS = `
 .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--dt-line); background: var(--dt-sunken); }
 .tab {
   min-height: 46px; padding: 0 4px; border: 0; border-bottom: 2px solid transparent; background: transparent;
-  color: var(--dt-muted); font: 600 13px/16px var(--dt-font); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--dt-muted); font: 600 13px/15px var(--dt-font); cursor: pointer; white-space: normal; overflow-wrap: anywhere; text-wrap: balance;
   transition: color 120ms var(--dt-ease), border-color 180ms var(--dt-ease);
 }
 .tab:hover { color: var(--dt-text); }
@@ -126,7 +126,8 @@ export const PANEL_CSS = `
 .stage, .view.flush { display: flex; flex-direction: column; flex: 1 0 auto; }
 .footer-bar { margin-top: auto; }
 .seg-full { display: grid; grid-auto-flow: unset; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.seg-full button { padding: 0 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg-full button { padding: 2px 4px; font-size: 12px; line-height: 14px; white-space: normal; text-wrap: balance; }
+.seg-full .seg-count { display: inline-block; }
 .seg-full .seg-count { opacity: .8; }
 .toggles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .task-hint { margin-top: -4px; }

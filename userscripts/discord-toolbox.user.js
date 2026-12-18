@@ -2142,9 +2142,8 @@ return Object.freeze({ countMyPinned, countMyReactions, planConversation, estima
 localModules["src/engine/presets.js"] = (() => {
 
 // Quick picks: one click sets the selection, what goes and what happens
-// after. They only fill in the form: every pick still goes through the dry
-// run, the frozen review and, for big runs, the typed confirmation. Starred
-// people are never selected.
+// after. They only fill in the form: nothing runs until the user presses
+// Delete and confirms it once. Starred people are never selected.
 
 const DAY = 86_400_000;
 const NOT_FRIENDS = new Set(['none', 'blocked', 'deleted', 'incoming', 'outgoing']);
@@ -2329,8 +2328,8 @@ return Object.freeze({ QUICK_PICKS, quickPick, applyQuickPick, exitPlanFor });
 localModules["src/engine/review.js"] = (() => {
 const { isSnowflake } = localModules["src/engine/snowflake.js"];
 // The review freezes a run: the account, the exact conversations, the scope and
-// the after-actions. A run can only start from a review, and big runs need a
-// typed confirmation. Nothing here is ever stored as permission.
+// the after-actions. A run can only start from a review the user confirmed
+// once, in the panel. Nothing here is ever stored as permission.
 
 
 const AFTER_ACTIONS = Object.freeze({
@@ -2345,7 +2344,6 @@ const AFTER_ACTIONS = Object.freeze({
 });
 
 const REVIEW_TTL_MS = 30 * 60_000;
-const TYPED_CONFIRMATION_MESSAGES = 500;
 
 // The after-action that applies to one conversation, after the row override.
 function resolveAfterAction(item, fallback = 'keep') {
@@ -2414,11 +2412,10 @@ function reviewTotals(items) {
   return totals;
 }
 
-function confirmationFor(totals) {
-  const required = totals.messages > TYPED_CONFIRMATION_MESSAGES || totals.unfriends > 0 || totals.blocks > 0;
-  if (!required) return { required: false, phrase: null };
-  if (totals.messages > 0) return { required: true, phrase: `DELETE ${formatCount(totals.messages)}` };
-  return { required: true, phrase: `CONFIRM ${formatCount(totals.people || totals.conversations)}` };
+// One confirm in the panel is the confirmation, as in Insta Toolbox: no run
+// needs a typed phrase. Kept as a field so saved checkpoints still read.
+function confirmationFor() {
+  return { required: false, phrase: null };
 }
 
 // plan: { accountId, accountName, tool, scope, defaultAfter, allowPartialAfter, items: [...] }
@@ -2441,6 +2438,9 @@ function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, estimateM
       expected: {
         messages: Math.max(0, Number(item.expected?.messages) || 0),
         exact: item.expected?.exact !== false,
+        // False when the count is not known yet (a run started without a dry
+        // run, on a chat that was not counted): the run counts as it goes.
+        known: item.expected?.known !== false,
         kept: Math.max(0, Number(item.expected?.kept) || 0),
         reactions: Math.max(0, Number(item.expected?.reactions) || 0),
       },
@@ -2455,6 +2455,7 @@ function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, estimateM
     };
   });
   const totals = reviewTotals(items);
+  totals.known = items.every((item) => item.expected.known);
   const body = {
     tool: plan.tool ?? 'dm-cleaner',
     accountId: plan.accountId,
@@ -2468,7 +2469,7 @@ function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, estimateM
     id: fnv1a(JSON.stringify(body)),
     ...body,
     totals,
-    confirmation: confirmationFor(totals),
+    confirmation: confirmationFor(),
     estimateMs: Math.max(0, Math.round(estimateMs)),
     reviewedAt: now,
     expiresAt: now + ttlMs,
@@ -2476,21 +2477,12 @@ function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, estimateM
   return deepFreeze(review);
 }
 
-function normalizePhrase(value) {
-  return String(value ?? '').trim().toUpperCase().replace(/\s+/g, ' ').replace(/,/g, '');
-}
-
-function phraseMatches(review, typed) {
-  if (!review.confirmation.required) return true;
-  return normalizePhrase(typed) === normalizePhrase(review.confirmation.phrase);
-}
-
-// Turns a review into a one-time grant to run it. Grants live in memory only.
-function authorizeRun(review, { typed, accountId, now = Date.now() } = {}) {
+// Turns a confirmed review into a one-time grant to run it. Grants live in
+// memory only.
+function authorizeRun(review, { accountId, now = Date.now() } = {}) {
   if (!review || review.version !== 1) throw new Error('review-required');
   if (now >= review.expiresAt) throw new Error('review-expired');
   if (accountId !== review.accountId) throw new Error('account-changed');
-  if (!phraseMatches(review, typed)) throw new Error('phrase-mismatch');
   return Object.freeze({ reviewId: review.id, accountId: review.accountId, grantedAt: now });
 }
 
@@ -2498,7 +2490,7 @@ function grantMatches(grant, review) {
   return Boolean(grant && review && grant.reviewId === review.id && grant.accountId === review.accountId);
 }
 
-return Object.freeze({ AFTER_ACTIONS, REVIEW_TTL_MS, TYPED_CONFIRMATION_MESSAGES, resolveAfterAction, formatCount, reviewTotals, confirmationFor, createReview, phraseMatches, authorizeRun, grantMatches });
+return Object.freeze({ AFTER_ACTIONS, REVIEW_TTL_MS, resolveAfterAction, formatCount, reviewTotals, confirmationFor, createReview, authorizeRun, grantMatches });
 })();
 localModules["src/engine/run-controller.js"] = (() => {
 const { compileRegex, messageInScope, searchBounds } = localModules["src/engine/filters.js"];
@@ -3354,7 +3346,8 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     pickNote: null,
     dryRun: { status: 'idle', done: 0, total: 0, results: {}, error: null },
     review: null,
-    typed: '',
+    // The one confirm before a run, as in Insta Toolbox: { tool, review }.
+    confirm: null,
     run: null,
     summary: null,
     interrupted: null,
@@ -3363,7 +3356,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     status: { text: '', tone: 'info' },
     view: 'cleaner',
     runTool: null,
-    actions: { people: { step: 'pick', review: null, typed: '', summary: null }, tidy: { step: 'pick', review: null, typed: '', summary: null }, undo: { step: 'pick', review: null, typed: '', summary: null } },
+    actions: { people: { step: 'pick', review: null, summary: null }, tidy: { step: 'pick', review: null, summary: null }, undo: { step: 'pick', review: null, summary: null } },
     notes: new Set(),
     mutuals: {},
     autoClean: {},
@@ -3739,7 +3732,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     }
     const chats = selectedConversations();
     state.review = null;
-    state.typed = '';
     state.dryRun = { status: 'running', done: 0, total: chats.length, results: {}, error: null };
     emit('dry-run');
     const items = [];
@@ -3788,27 +3780,99 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     resumeCounting();
   }
 
-  function setTyped(text) {
-    state.typed = text;
-    emit('typed');
-  }
-
   function canStart() {
     const review = state.review;
-    if (!review || state.run) return false;
-    if (now() >= review.expiresAt) return false;
-    if (review.confirmation.required) {
-      const normalize = (value) => String(value).trim().toUpperCase().replace(/\s+/g, ' ').replace(/,/g, '');
-      return normalize(state.typed) === normalize(review.confirmation.phrase);
+    if (!review || state.run || controller) return false;
+    return now() < review.expiresAt;
+  }
+
+  // ---- Delete: one confirm, then the run ------------------------------------
+  // The everyday path. It freezes the picked chats into a review straight
+  // away, with the counts already found; chats not counted yet are counted as
+  // the run goes. The dry run stays available as an extra look first.
+  function askToDelete() {
+    if (controller) {
+      setStatus('Another run is going. Let it finish or stop it first.', 'error');
+      return null;
     }
-    return true;
+    const chats = selectedConversations();
+    if (!chats.length) {
+      setStatus('Tick at least one chat first.', 'error');
+      return null;
+    }
+    let scope;
+    try {
+      scope = normalizeScope(state.scope);
+    } catch (error) {
+      setStatus(error.message, 'error');
+      return null;
+    }
+    // Background counts are "all my messages": they only stand in for the
+    // run's count when that is what goes.
+    const plain = scope.deleteMessages !== false && scope.range.mode === 'all' && !Object.values(scope.kinds ?? {}).some(Boolean);
+    const items = chats.map((conversation) => {
+      const counted = plain && conversation.counts.state === 'counted';
+      return {
+        channelId: conversation.id,
+        userId: conversation.userId,
+        kind: conversation.kind,
+        name: conversation.name,
+        status: conversation.status,
+        expected: { messages: counted ? conversation.counts.mine : 0, exact: false, known: counted || scope.deleteMessages === false, kept: 0, reactions: 0 },
+        after: state.after.overrides[conversation.id] ?? state.after.default,
+        extras: { clearNote: state.after.clearNote, clearNickname: state.after.clearNickname },
+      };
+    });
+    const resolved = items.map((item) => ({ ...item, after: resolveAfterAction(item, state.after.default) }));
+    let review;
+    try {
+      review = createReview({
+        accountId: state.account.id,
+        accountName: state.account.globalName || state.account.username,
+        tool: 'dm-cleaner',
+        scope,
+        defaultAfter: state.after.default,
+        allowPartialAfter: state.after.allowPartial,
+        items: resolved,
+      }, { now: now(), estimateMs: estimateRunMs(pacerFor(state.settings.speed), resolved, scope) });
+    } catch {
+      setStatus('Could not get the run ready. Nothing was changed.', 'error');
+      return null;
+    }
+    state.confirm = { tool: 'dm-cleaner', review };
+    emit('confirm');
+    return review;
+  }
+
+  function cancelConfirm() {
+    if (!state.confirm) return;
+    state.confirm = null;
+    emit('confirm');
+  }
+
+  function confirmRun() {
+    const pending = state.confirm;
+    if (!pending || controller) return null;
+    state.confirm = null;
+    if (now() >= pending.review.expiresAt) {
+      setStatus(RUN_ERRORS['review-expired'], 'error');
+      emit('confirm');
+      return null;
+    }
+    if (pending.tool === 'dm-cleaner') {
+      dryAbort?.abort();
+      state.review = pending.review;
+    } else {
+      state.actions[pending.tool] = { step: 'pick', review: pending.review, summary: null };
+    }
+    emit('confirm');
+    return runReview(pending.review, pending.tool);
   }
 
   // ---- runs: DM Cleaner, People, Tidy up, undo and auto-clean --------------------
   const RUN_ERRORS = {
-    'review-expired': 'This review expired. Review it again. Nothing was changed.',
+    'review-expired': 'This was ready too long ago. Press it again. Nothing was changed.',
     'account-changed': 'The Discord account changed. Nothing was changed.',
-    'phrase-mismatch': 'The confirmation does not match. Nothing was changed.',
   };
   const ACTION_WORDS = {
     unfriend: 'unfriend', block: 'block', unblock: 'unblock', ignore: 'ignore', unignore: 'unignore',
@@ -3826,7 +3890,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     return parts.length ? `${parts.join(', ')}.` : 'No changes.';
   }
 
-  async function runReview(review, typed, tool, { auto = false, maxDeletes = Infinity } = {}) {
+  async function runReview(review, tool, { auto = false, maxDeletes = Infinity } = {}) {
     if (controller) {
       setStatus('Another run is going. Let it finish or stop it first.', 'error');
       return null;
@@ -3834,7 +3898,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     let grant;
     try {
       const me = await readClient.me();
-      grant = authorizeRun(review, { typed, accountId: me.user?.id ?? null, now: now() });
+      grant = authorizeRun(review, { accountId: me.user?.id ?? null, now: now() });
     } catch (error) {
       setStatus(RUN_ERRORS[error.message] ?? 'The run could not start. Nothing was changed.', 'error');
       return null;
@@ -3862,7 +3926,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     activeReview = review;
     state.runTool = tool;
     state.summary = null;
-    state.run = { tool, auto, status: 'running', reason: null, currentIndex: 0, tasks: [], totals: {}, pace: 0, waiting: null, need: null, startedAt: now() };
+    state.run = { tool, auto, status: 'running', reason: null, currentIndex: 0, tasks: [], totals: {}, pace: 0, waiting: null, need: null, percent: 0, startedAt: now() };
     if (tool === 'dm-cleaner') state.step = 'run';
     else if (state.actions[tool]) state.actions[tool] = { ...state.actions[tool], step: 'run' };
     emit('step');
@@ -3885,7 +3949,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
 
   function startRun() {
     if (!canStart()) return null;
-    return runReview(state.review, state.typed, 'dm-cleaner');
+    return runReview(state.review, 'dm-cleaner');
   }
 
   function onRunEvent(event) {
@@ -3897,11 +3961,13 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     });
     if (event.type === 'needs-user') run.need = event.need;
     if (event.type === 'resumed') run.need = null;
-    const messages = activeReview.totals.messages;
+    // By messages when every count is known, otherwise by chats.
+    const messages = activeReview.totals.known ? activeReview.totals.messages : 0;
     const done = messages
       ? ((event.totals.deleted ?? 0) + (event.totals.alreadyGone ?? 0)) / messages
       : event.tasks.filter((task) => ['verified', 'partial', 'skipped', 'failed'].includes(task.status)).length / Math.max(1, event.tasks.length);
-    title.set(event.status === 'paused' ? 'paused' : `${Math.min(100, Math.floor(done * 100))}%`);
+    run.percent = Math.min(99, Math.floor(done * 100));
+    title.set(event.status === 'paused' ? 'paused' : `${run.percent}%`);
     if (run.auto) setStatus(`Auto-clean: ${formatCountText(event.totals.deleted ?? 0)} deleted so far.`);
     if (state.settings.watch && event.type === 'task-start' && run.tool === 'dm-cleaner') {
       const id = activeReview.items[event.currentIndex]?.channelId;
@@ -3941,7 +4007,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     }
     await refreshHistory();
     const doneCount = summary.tasks.filter((task) => task.status === 'verified' && task.afterStatus !== 'failed').length;
-    const line = review.totals.messages
+    const line = review.tool === 'dm-cleaner' || review.tool === 'auto-clean'
       ? `${REASON_TEXT[summary.reason] ?? 'Run ended.'} Deleted ${formatCountText(summary.totals.deleted)} messages.`
       : `${REASON_TEXT[summary.reason] ?? 'Run ended.'} ${doneCount} of ${summary.tasks.length} done.`;
     if (state.settings.notifications) platform.notify(auto ? 'Discord Toolbox auto-clean' : 'Discord Toolbox', line);
@@ -3966,7 +4032,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
       state.summary = null;
       state.run = null;
     }
-    state.typed = '';
+    state.confirm = null;
     state.selection.clear();
     state.activePick = null;
     state.pickNote = null;
@@ -3987,34 +4053,19 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
           status: item.status ?? 'none', expected: { messages: 0 }, after: 'keep', action: item.action, lastMessageId: item.lastMessageId ?? null,
         })),
       }, { now: now(), estimateMs: pacer.estimateMs({ relationship: items.length }) });
-      state.actions[tool] = { step: 'review', review, typed: '', summary: null };
-      emit('actions');
+      if (controller) {
+        setStatus('Another run is going. Let it finish or stop it first.', 'error');
+        return;
+      }
+      state.confirm = { tool, review };
+      emit('confirm');
     } catch (error) {
       setStatus(error.message === 'review-duplicate' ? 'The same person or chat is listed twice.' : 'Could not build the review.', 'error');
     }
   }
 
-  function canStartAction(tool) {
-    const flow = state.actions[tool];
-    if (!flow?.review || controller || now() >= flow.review.expiresAt) return false;
-    if (!flow.review.confirmation.required) return true;
-    const normalize = (value) => String(value).trim().toUpperCase().replace(/\s+/g, ' ').replace(/,/g, '');
-    return normalize(flow.typed) === normalize(flow.review.confirmation.phrase);
-  }
-
-  function setActionTyped(tool, text) {
-    state.actions[tool] = { ...state.actions[tool], typed: text };
-    emit('typed');
-  }
-
-  function startActionRun(tool) {
-    if (!canStartAction(tool)) return null;
-    const flow = state.actions[tool];
-    return runReview(flow.review, flow.typed, tool);
-  }
-
   function closeActionFlow(tool) {
-    state.actions[tool] = { step: 'pick', review: null, typed: '', summary: null };
+    state.actions[tool] = { step: 'pick', review: null, summary: null };
     if (state.runTool === tool && !controller) {
       state.run = null;
       state.summary = null;
@@ -4157,7 +4208,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
         scope: normalizeScope({ range: { mode: 'older-than', olderThanDays: days }, skipPinned: true }), defaultAfter: 'keep',
         items: group.map(({ days: ignored, ...item }) => item),
       }, { now: now() });
-      await runReview(review, review.confirmation.phrase, 'auto-clean', { auto: true, maxDeletes: 500 });
+      await runReview(review, 'auto-clean', { auto: true, maxDeletes: 500 });
     }
   }
 
@@ -4168,8 +4219,8 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('interrupted');
   }
 
-  // Rebuilds the selection from the interrupted run's unfinished chats; the
-  // user then goes through the dry run and review again.
+  // Rebuilds the selection from the interrupted run's unfinished chats and
+  // asks once again before anything runs.
   function reviewInterrupted() {
     const job = state.interrupted;
     if (!job) return;
@@ -4182,9 +4233,9 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     state.after = { ...state.after, overrides: Object.fromEntries(unfinished.map((item) => [item.channelId, item.after])) };
     checkpoints.discard(job.review.id).catch(() => {});
     state.interrupted = null;
-    state.step = 'review';
+    state.step = 'chats';
     emit('step');
-    startDryRun();
+    askToDelete();
   }
 
   // ---- settings and history -----------------------------------------------------
@@ -4258,13 +4309,12 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     setOverride,
     setStep,
     startDryRun,
-    setTyped,
     canStart,
     startRun,
+    askToDelete,
+    confirmRun,
+    cancelConfirm,
     prepareActionReview,
-    canStartAction,
-    setActionTyped,
-    startActionRun,
     closeActionFlow,
     peopleRows,
     undoItems,
@@ -4371,6 +4421,177 @@ function nextId(prefix = 'dt') {
 }
 
 return Object.freeze({ h, append, replace, setText, svg, svgNode, nextId });
+})();
+localModules["src/ui/confirm-sheet.js"] = (() => {
+const { h, replace } = localModules["src/ui/dom.js"];
+const { describeScope } = localModules["src/engine/filters.js"];
+const { formatDuration } = localModules["src/engine/pacer.js"];
+const { formatCount } = localModules["src/engine/review.js"];
+// The one confirm before anything changes, as in Insta Toolbox's "Unsend
+// DMs?": what goes, where, what happens after and on which account. It sits
+// over the panel, so nothing behind it can be clicked while it is open.
+
+
+
+
+
+// The confirm button stays off for a moment after the sheet opens, so a
+// double click on the button that opened it can't land on it.
+const ARM_DELAY_MS = 700;
+
+const plural = (count, one, many = `${one}s`) => `${formatCount(count)} ${count === 1 ? one : many}`;
+
+const ACTION_TITLES = Object.freeze({
+  unfriend: (n) => `Unfriend ${plural(n, 'person', 'people')}`,
+  block: (n) => `Block ${plural(n, 'person', 'people')}`,
+  unblock: (n) => `Unblock ${plural(n, 'person', 'people')}`,
+  ignore: (n) => `Ignore ${plural(n, 'person', 'people')}`,
+  unignore: (n) => `Stop ignoring ${plural(n, 'person', 'people')}`,
+  'cancel-request': (n) => `Cancel ${plural(n, 'friend request')}`,
+  'decline-request': (n) => `Decline ${plural(n, 'friend request')}`,
+  'clear-note': (n) => `Clear ${plural(n, 'note')}`,
+  'clear-nickname': (n) => `Remove ${plural(n, 'nickname')}`,
+  close: (n) => `Close ${plural(n, 'DM')}`,
+  leave: (n) => `Leave ${plural(n, 'group chat')}`,
+  'leave-silent': (n) => `Leave ${plural(n, 'group chat')}`,
+  mute: (n) => `Mute ${plural(n, 'chat')}`,
+  reopen: (n) => `Reopen ${plural(n, 'DM')}`,
+  refriend: (n) => `Send ${plural(n, 'friend request')}`,
+  'reject-request': (n) => `Clear ${plural(n, 'message request')}`,
+  'mark-read': (n) => `Mark ${plural(n, 'chat')} read`,
+});
+const RISKY = new Set(['unfriend', 'block', 'leave', 'leave-silent', 'refriend']);
+
+// "Ada, Ben, Big Chat and 4 more"
+function nameList(items, shown = 3) {
+  const names = items.map((item) => item.name || 'Unknown');
+  if (names.length <= shown) return names.length === 2 ? names.join(' and ') : names.join(', ');
+  return `${names.slice(0, shown).join(', ')} and ${formatCount(names.length - shown)} more`;
+}
+
+function afterLine(totals) {
+  return [
+    totals.closes ? `${plural(totals.closes, 'chat')} closed` : null,
+    totals.unfriends ? `${plural(totals.unfriends, 'person', 'people')} unfriended` : null,
+    totals.blocks ? `${plural(totals.blocks, 'person', 'people')} blocked` : null,
+    totals.ignores ? `${plural(totals.ignores, 'person', 'people')} ignored` : null,
+    totals.leaves ? `${plural(totals.leaves, 'group')} left` : null,
+    totals.mutes ? `${plural(totals.mutes, 'chat')} muted` : null,
+  ].filter(Boolean).join(', ') || 'Nothing else';
+}
+
+// Words for the sheet. Pure, so it can be tested without a browser.
+function confirmCopy(review) {
+  const totals = review.totals;
+  if (review.tool === 'dm-cleaner') {
+    const deleting = review.scope?.deleteMessages !== false;
+    const count = totals.known && totals.messages > 0 ? formatCount(totals.messages) : null;
+    const notes = [deleting ? 'Deleted messages can’t be recovered. Their messages stay.' : 'Nothing is deleted.', 'Stop stays available while it runs.'];
+    if (totals.unfriends) notes.push('Your friend list is saved and downloaded first.');
+    if (review.scope?.backup) notes.push('A copy of each chat downloads before it is wiped.');
+    return {
+      title: deleting ? 'Delete your messages?' : 'Start this run?',
+      facts: [
+        [review.items.length === 1 ? 'Chat' : `Chats (${formatCount(review.items.length)})`, nameList(review.items)],
+        ['What goes', review.scope ? describeScope(review.scope) : 'All my messages.'],
+        ['My messages', !deleting ? 'None' : totals.known ? `about ${formatCount(totals.messages)}` : 'Counted as it goes'],
+        ['Then', afterLine(totals)],
+        totals.known && review.estimateMs > 60_000 ? ['Time', `about ${formatDuration(review.estimateMs)}`] : null,
+        ['Account', review.accountName || 'This account'],
+      ].filter(Boolean),
+      notes,
+      confirm: !deleting ? 'Start' : count ? `Delete ${count} messages` : 'Delete my messages',
+      risky: deleting || Boolean(totals.unfriends || totals.blocks),
+    };
+  }
+  const counts = {};
+  for (const item of review.items) counts[item.action] = (counts[item.action] ?? 0) + 1;
+  const actions = Object.keys(counts);
+  const label = actions.length === 1 && ACTION_TITLES[actions[0]]
+    ? ACTION_TITLES[actions[0]](review.items.length)
+    : `Make ${plural(review.items.length, 'change')}`;
+  const notes = [];
+  if (counts.unfriend) notes.push('Your friend list is saved and downloaded first.');
+  if (counts.block) notes.push('Blocking also removes them as a friend.');
+  if (counts.leave || counts['leave-silent']) notes.push('Getting back into a group needs a new invite.');
+  if (counts.refriend) notes.push('Nobody becomes your friend until they accept.');
+  notes.push('Stop stays available while it runs.');
+  return {
+    title: `${label}?`,
+    facts: [
+      [review.items[0]?.channelId && !review.items[0]?.userId ? 'Chats' : 'Who', nameList(review.items)],
+      review.estimateMs > 60_000 ? ['Time', `about ${formatDuration(review.estimateMs)}`] : null,
+      ['Account', review.accountName || 'This account'],
+    ].filter(Boolean),
+    notes,
+    confirm: label,
+    risky: actions.some((action) => RISKY.has(action)),
+  };
+}
+
+function createConfirmSheet({ doc, app }) {
+  const element = h(doc, 'div', { class: 'scrim', hidden: true });
+  let shownId = null;
+  let parts = null;
+
+  element.addEventListener('click', (event) => {
+    if (event.target === element) app.cancelConfirm();
+  });
+  element.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      app.cancelConfirm();
+      return;
+    }
+    if (event.key !== 'Tab' || !parts) return;
+    // Focus stays in the sheet while it is open.
+    const stops = [parts.cancel, parts.go].filter((button) => !button.disabled);
+    const index = stops.indexOf(element.getRootNode().activeElement);
+    event.preventDefault();
+    stops[(index + (event.shiftKey ? -1 : 1) + stops.length) % stops.length]?.focus();
+  });
+
+  function build(pending) {
+    const copy = confirmCopy(pending.review);
+    const titleId = 'dt-confirm-title';
+    const cancel = h(doc, 'button', { class: 'btn', type: 'button', text: 'Cancel' });
+    cancel.addEventListener('click', () => app.cancelConfirm());
+    const go = h(doc, 'button', { class: `btn ${copy.risky ? 'danger' : 'primary'}`, type: 'button', text: copy.confirm, disabled: true });
+    const armed = { value: false };
+    go.addEventListener('click', () => { if (armed.value) app.confirmRun(); });
+    doc.defaultView?.setTimeout(() => {
+      armed.value = true;
+      if (parts?.go === go) go.disabled = false;
+    }, ARM_DELAY_MS);
+    const sheet = h(doc, 'div', { class: 'sheet', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': titleId, 'aria-describedby': 'dt-confirm-notes' },
+      h(doc, 'h2', { id: titleId, text: copy.title }),
+      h(doc, 'dl', { class: 'sheet-facts' }, copy.facts.map(([label, value]) => h(doc, 'div', {}, h(doc, 'dt', { text: label }), h(doc, 'dd', { text: value })))),
+      h(doc, 'p', { class: 'sheet-notes', id: 'dt-confirm-notes', text: copy.notes.join(' ') }),
+      h(doc, 'div', { class: 'sheet-actions' }, cancel, go));
+    replace(element, sheet);
+    parts = { cancel, go };
+    // Focus starts on Cancel: Enter never deletes by accident.
+    cancel.focus();
+  }
+
+  return {
+    element,
+    update(state) {
+      const pending = state.confirm;
+      const id = pending ? `${pending.tool}:${pending.review.id}:${pending.review.reviewedAt}` : null;
+      if (id === shownId) return;
+      shownId = id;
+      element.hidden = !pending;
+      if (pending) build(pending);
+      else {
+        replace(element);
+        parts = null;
+      }
+    },
+  };
+}
+
+return Object.freeze({ ARM_DELAY_MS, nameList, afterLine, confirmCopy, createConfirmSheet });
 })();
 localModules["src/ui/icons.js"] = (() => {
 const { svg, svgNode } = localModules["src/ui/dom.js"];
@@ -4687,10 +4908,11 @@ const PANEL_CSS = `
 .handle { cursor: grab; touch-action: none; }
 .header h1 { margin: 0; font: 600 15px/20px var(--dt-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .header .account { display: block; font: 400 12px/16px var(--dt-font); color: var(--dt-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--dt-line); background: var(--dt-sunken); }
+.tabs { flex: none; display: flex; padding: 0 8px; border-bottom: 1px solid var(--dt-line); background: var(--dt-sunken); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
 .tab {
-  min-height: 46px; padding: 0 4px; border: 0; border-bottom: 2px solid transparent; background: transparent;
-  color: var(--dt-muted); font: 600 13px/15px var(--dt-font); cursor: pointer; white-space: normal; overflow-wrap: anywhere; text-wrap: balance;
+  flex: 1 0 auto; min-height: 44px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent;
+  color: var(--dt-muted); font: 600 13px/18px var(--dt-font); cursor: pointer; white-space: nowrap;
   transition: color 120ms var(--dt-ease), border-color 180ms var(--dt-ease);
 }
 .tab:hover { color: var(--dt-text); }
@@ -4708,10 +4930,10 @@ const PANEL_CSS = `
 .seg-full button { padding: 2px 4px; font-size: 12px; line-height: 14px; white-space: normal; text-wrap: balance; }
 .seg-full .seg-count { display: inline-block; margin-left: 4px; }
 .seg-full .seg-count { opacity: .8; }
-.toggles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.task-hint { margin-top: -4px; }
-.view { padding: 16px; display: grid; gap: 16px; align-content: start; }
+.task-hint { margin-top: -2px; }
+.view { padding: 16px; display: grid; gap: 12px; align-content: start; }
 .view.flush { padding: 0; gap: 0; }
+.view p:empty, .view ul:empty { display: none; }
 .footer-bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--dt-line); background: var(--dt-bg); }
 .footer-bar .grow { flex: 1 1 0; min-width: 0; }
 .footer-bar .reason { flex: 1 1 100%; font-size: 12px; line-height: 16px; color: var(--dt-muted); text-align: right; }
@@ -4735,11 +4957,11 @@ const PANEL_CSS = `
 /* Compact density trims padding, never targets (44 px stays). */
 :host([data-density="compact"]) .header { min-height: 50px; }
 :host([data-density="compact"]) .view { padding: 12px; gap: 12px; }
-:host([data-density="compact"]) .view.tight { gap: 8px; padding-bottom: 8px; }
-:host([data-density="compact"]) .chat { min-height: 52px; padding-top: 2px; padding-bottom: 2px; }
+:host([data-density="compact"]) .view.tight { gap: 6px; padding: 10px 12px; }
+:host([data-density="compact"]) .chat { min-height: 48px; padding-top: 2px; padding-bottom: 2px; }
+:host([data-density="compact"]) .select-bar { padding-right: 12px; }
 :host([data-density="compact"]) .plan-item { padding: 8px 16px; gap: 6px; }
 :host([data-density="compact"]) .footer-bar { padding: 8px 12px; }
-:host([data-density="compact"]) .toolbar { padding: 4px 12px; }
 :host([data-density="compact"]) .steps { padding: 8px 12px 0; }
 
 /* Large launcher */
@@ -4785,7 +5007,7 @@ const PANEL_CSS = `
 .range-row output { text-align: right; font-weight: 600; font-size: 13px; }
 
 /* Type */
-h2 { margin: 0; font: 600 18px/24px var(--dt-font); letter-spacing: -0.005em; }
+h2 { margin: 0; font: 600 16px/22px var(--dt-font); letter-spacing: -0.005em; }
 h3 { margin: 0; font: 600 14px/20px var(--dt-font); }
 p { margin: 0; }
 .lede { color: var(--dt-muted); font-size: 13px; line-height: 18px; }
@@ -4856,14 +5078,19 @@ details.disclosure > summary .icon { transition: transform 180ms var(--dt-ease);
 details.disclosure[open] > summary .icon { transform: rotate(180deg); }
 details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; border-top: 1px solid var(--dt-line); }
 
-/* Chats: toggles and their panels */
-.view.tight { gap: 12px; padding-bottom: 12px; }
-.toggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.toggle { min-height: 44px; padding: 0 8px; gap: 6px; font-size: 13px; color: var(--dt-muted); }
+/* Chats: the quiet tool row and its panels */
+.view.tight { gap: 8px; padding: 12px 16px; }
+.tool-row { display: flex; flex-wrap: wrap; gap: 0 2px; margin: -4px -10px -6px; }
+.toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--dt-r-md);
+  background: transparent; color: var(--dt-muted); font: 600 13px/18px var(--dt-font); cursor: pointer; white-space: nowrap;
+  transition: color 120ms var(--dt-ease), background 120ms var(--dt-ease);
+}
 .toggle .icon { flex: none; }
-.toggle:hover { color: var(--dt-text); }
-.toggle[aria-expanded="true"] { color: var(--dt-text); border-color: var(--dt-accent); background: var(--dt-accent-soft); }
-.toggle-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--dt-accent); color: var(--dt-on-accent); font-size: 11px; line-height: 18px; }
+.toggle:hover { color: var(--dt-text); background: var(--dt-sunken); }
+.toggle[aria-expanded="true"] { color: var(--dt-text); background: var(--dt-accent-soft); }
+.toggle[aria-expanded="true"] .icon { color: var(--dt-accent); }
+.toggle-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--dt-accent); color: var(--dt-on-accent); font-size: 11px; line-height: 18px; text-align: center; }
 .panel-body { display: grid; gap: 4px; padding: 8px 12px 12px; border: 1px solid var(--dt-line); border-radius: var(--dt-r-md); background: var(--dt-raised); }
 .panel-body .lede { padding: 4px 0 8px; }
 .pick-group { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--dt-muted); font-weight: 600; }
@@ -4895,14 +5122,15 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .inline-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .inline-note .hint { margin: 0; flex: 1 1 180px; }
 
-/* Action bar: how much goes, what happens after, the dry run */
+/* Action bar: how much goes, what happens after, Delete */
 .action-bar { display: grid; gap: 8px; justify-content: stretch; }
 .action-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .field { display: grid; gap: 4px; min-width: 0; }
 .field-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--dt-muted); }
 .action-hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--dt-muted); }
-.action-buttons { display: flex; align-items: center; gap: 8px; }
+.action-buttons { display: flex; align-items: center; gap: 4px; margin-left: -12px; }
 .action-buttons .grow { flex: 1 1 0; }
+.btn.go { padding: 0 18px; }
 
 /* Progress */
 .progress { display: grid; gap: 6px; }
@@ -4911,13 +5139,24 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .bar[data-indeterminate="true"] > span { width: 30%; animation: dt-slide 1.4s var(--dt-ease) infinite; }
 @keyframes dt-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
-/* Toolbar + list */
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 16px; border-bottom: 1px solid var(--dt-line); position: sticky; top: 0; z-index: 1; background: var(--dt-bg); }
-.toolbar .count { margin-left: auto; font-size: 13px; color: var(--dt-muted); text-align: right; }
+/* Select bar + list: the select-all box lines up with the rows' boxes */
+.select-bar {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 8px;
+  border-top: 1px solid var(--dt-line); border-bottom: 1px solid var(--dt-line); background: var(--dt-bg);
+}
+.select-all { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; cursor: pointer; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--dt-muted); }
+.select-all:hover { color: var(--dt-text); }
+.select-all .pick { display: grid; place-items: center; width: 44px; height: 44px; flex: none; }
+.select-all input { appearance: none; margin: 0; width: 20px; height: 20px; border: 1.5px solid var(--dt-line-strong); border-radius: 5px; background: var(--dt-raised); display: grid; place-items: center; cursor: pointer; }
+.select-all input:checked, .select-all input:indeterminate { background: var(--dt-accent); border-color: var(--dt-accent); }
+.select-all input:checked::after { content: ""; width: 10px; height: 5px; border: 2px solid var(--dt-on-accent); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+.select-all input:indeterminate::after { content: ""; width: 10px; height: 2px; border-radius: 1px; background: var(--dt-on-accent); }
+.select-all input:disabled { opacity: .35; cursor: not-allowed; }
+.select-bar .count { margin-left: auto; font-size: 13px; line-height: 18px; color: var(--dt-muted); text-align: right; white-space: nowrap; }
 .list { list-style: none; margin: 0; padding: 0; }
 .chat {
   display: grid; grid-template-columns: 44px 32px minmax(0, 1fr) auto 44px; align-items: center; gap: 0 10px;
-  min-height: 60px; padding: 4px 4px 4px 8px; border-bottom: 1px solid var(--dt-line);
+  min-height: 56px; padding: 2px 4px 2px 8px; border-bottom: 1px solid var(--dt-line);
 }
 .chat { cursor: pointer; }
 .chat:hover { background: var(--dt-sunken); }
@@ -4954,12 +5193,13 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 
 /* Review + run */
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--dt-line); border: 1px solid var(--dt-line); border-radius: var(--dt-r-md); overflow: hidden; margin: 0; }
-.facts div { background: var(--dt-raised); padding: 10px 12px; display: grid; gap: 2px; }
+.facts div { background: var(--dt-raised); padding: 10px 12px; display: grid; gap: 2px; align-content: start; }
 .facts div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .facts dt { font-size: 12px; line-height: 16px; color: var(--dt-muted); }
-.facts dd { margin: 0; font-weight: 600; font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.facts dd { margin: 0; font-weight: 600; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
 .facts dd.danger { color: var(--dt-danger); }
-.plan-item { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--dt-line); }
+.plan-item { display: grid; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--dt-line); }
+.plan-item .foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 .plan-item .top { display: flex; align-items: baseline; gap: 8px; }
 .plan-item .top .name { font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plan-item .top .figure { font-size: 13px; color: var(--dt-muted); white-space: nowrap; }
@@ -4971,8 +5211,26 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .result[data-tone="warn"] { color: var(--dt-warning); }
 .result[data-tone="bad"] { color: var(--dt-danger); }
 .result[data-tone="unsure"] { color: var(--dt-uncertain); }
-.confirm-box { display: grid; gap: 8px; padding: 12px; border: 1px solid color-mix(in srgb, var(--dt-danger) 40%, var(--dt-line)); border-radius: var(--dt-r-md); background: var(--dt-danger-soft); }
-.confirm-box code { font: 600 14px/20px ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--dt-danger); }
+
+/* The one confirm before a run */
+.scrim {
+  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px;
+  background: rgba(10, 12, 14, .38); border-radius: inherit;
+}
+:host([data-theme="dark"]) .scrim { background: rgba(0, 0, 0, .5); }
+.sheet {
+  width: 100%; max-width: 400px; max-height: 100%; overflow: auto; display: grid; gap: 14px; padding: 20px;
+  border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-raised); box-shadow: var(--dt-shadow);
+  animation: dt-sheet 160ms var(--dt-ease);
+}
+@keyframes dt-sheet { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+.sheet h2 { font-size: 17px; line-height: 22px; }
+.sheet-facts { display: grid; gap: 8px; margin: 0; }
+.sheet-facts div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
+.sheet-facts dt { color: var(--dt-muted); font-size: 13px; line-height: 18px; }
+.sheet-facts dd { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.sheet-notes { font-size: 13px; line-height: 18px; color: var(--dt-muted); }
+.sheet-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 2px; }
 .run-head { display: grid; gap: 10px; padding: 16px 16px 12px; border-bottom: 1px solid var(--dt-line); }
 .run-line { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; line-height: 18px; color: var(--dt-muted); }
 .run-line strong { color: var(--dt-text); font-weight: 600; }
@@ -5009,11 +5267,15 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 
 @container (max-width: 400px) {
   .seg-full .seg-count, .show-seg .seg-count { display: none; }
+  .tab { padding: 0 6px; }
+  .options .label { display: none; }
 }
 @container (max-width: 380px) {
   .chat { grid-template-columns: 44px minmax(0, 1fr) auto 44px; }
   .chat .avatar { display: none; }
   .tab { font-size: 12px; }
+  .sheet { padding: 16px; }
+  .sheet-facts div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .strip { grid-template-columns: repeat(24, 7px); gap: 2px; }
   .strip i { width: 7px; height: 7px; }
@@ -5039,6 +5301,7 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 return Object.freeze({ PANEL_CSS });
 })();
 localModules["src/ui/shell.js"] = (() => {
+const { createConfirmSheet } = localModules["src/ui/confirm-sheet.js"];
 const { h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon, logoMark } = localModules["src/ui/icons.js"];
 const { applyPreset, constrain, currentPreset, DEFAULT_LOOK, dock, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH } = localModules["src/ui/layout.js"];
@@ -5048,6 +5311,7 @@ const { PANEL_CSS } = localModules["src/ui/styles.js"];
 // Drag and resize follow Insta Toolbox: window-level pointer tracking, a
 // visible move handle, both bottom corners resize, and everything works with
 // the keyboard too.
+
 
 
 
@@ -5175,8 +5439,10 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     field('Launcher', launcherSize.group),
     h(doc, 'div', { class: 'pop-foot' }, h(doc, 'p', { class: 'hint', text: 'Drag the header or the move handle to move the panel, and either bottom corner to resize it. Double-click the header to dock it again.' }), resetLook));
 
+  const sheet = createConfirmSheet({ doc, app });
   const panel = h(doc, 'aside', { class: 'panel', 'aria-label': 'Discord Toolbox', hidden: true },
-    header, tablist, status, firstRun, gate, body, credit, resizeStart, resizeEnd, popover);
+    header, tablist, status, firstRun, gate, body, credit, resizeStart, resizeEnd, popover, sheet.element);
+  const behindSheet = [header, tablist, status, firstRun, gate, body, credit, resizeStart, resizeEnd, popover];
   const root = h(doc, 'div', { class: 'root' }, launcher, panel);
   shadow.append(h(doc, 'style', { text: PANEL_CSS }), root);
 
@@ -5301,6 +5567,13 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     event.preventDefault();
     selectTab(tabButtons[next].dataset.view, { focus: true });
   });
+  // Escape cancels the confirm wherever focus is in the panel.
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && app.state.confirm) {
+      event.stopPropagation();
+      app.cancelConfirm();
+    }
+  });
   collapse.addEventListener('click', () => setOpen(false));
   customizeButton.addEventListener('click', () => setCustomize(popover.hidden));
   closeCustomize.addEventListener('click', () => setCustomize(false));
@@ -5421,6 +5694,13 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   win.addEventListener('pointercancel', end);
 
   function onShortcut(event) {
+    // While the confirm is open, Escape cancels it even if focus left the panel.
+    if (event.key === 'Escape' && app.state.confirm && !panel.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      app.cancelConfirm();
+      return;
+    }
     if (!app.state.settings.shortcut) return;
     if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyD') {
       event.preventDefault();
@@ -5450,13 +5730,16 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     setText(accountLine, state.account ? `Signed in as ${state.account.globalName || state.account.username}` : '');
     setText(status, state.status.text);
     status.dataset.tone = state.status.tone;
+    // The one confirm before a run sits over everything else in the panel.
+    const confirming = Boolean(state.confirm);
+    if (confirming && panel.hidden) setOpen(true, { focus: false });
+    for (const node of behindSheet) node.inert = confirming;
+    sheet.update(state);
     const run = state.run;
     if (run && (run.status === 'running' || run.status === 'paused')) {
-      const expected = state.review?.totals.messages || 1;
-      const done = (run.totals?.deleted ?? 0) + (run.totals?.alreadyGone ?? 0);
       badge.hidden = false;
       if (run.status === 'paused') replace(badge, icon(doc, 'pause', { size: 12 }));
-      else setText(badge, `${Math.min(99, Math.floor((done / expected) * 100))}%`);
+      else setText(badge, `${run.percent ?? 0}%`);
       launcher.setAttribute('aria-label', `Open Discord Toolbox. Run ${run.status}.`);
     } else {
       badge.hidden = true;
@@ -5608,6 +5891,36 @@ function afterSummary(conversations, after) {
 
 return Object.freeze({ SHOW, showFor, showCount, DELETE_CHOICES, deleteChoice, THEN_CHOICES, afterSummary });
 })();
+localModules["src/ui/select-bar.js"] = (() => {
+const { h, setText } = localModules["src/ui/dom.js"];
+// The bar above a list: one box that ticks or clears every row shown, lined
+// up with the rows' own boxes, and the count on the right. Part-ticked shows
+// as a dash; pressing it then ticks the rest.
+
+
+function createSelectBar(doc, { onChange }) {
+  const box = h(doc, 'input', { type: 'checkbox' });
+  const text = h(doc, 'span', { class: 'select-text', text: 'Select all' });
+  const count = h(doc, 'span', { class: 'count num', 'aria-live': 'polite' });
+  box.addEventListener('change', () => onChange(box.checked));
+  const element = h(doc, 'div', { class: 'select-bar', role: 'group', 'aria-label': 'Selection' },
+    h(doc, 'label', { class: 'select-all' }, h(doc, 'span', { class: 'pick' }, box), text), count);
+  return {
+    element,
+    box,
+    update({ selected, selectable, label, countText }) {
+      const all = selectable > 0 && selected >= selectable;
+      box.checked = all;
+      box.indeterminate = selected > 0 && !all;
+      box.disabled = selectable === 0;
+      setText(text, label);
+      setText(count, countText);
+    },
+  };
+}
+
+return Object.freeze({ createSelectBar });
+})();
 localModules["src/ui/stable-list.js"] = (() => {
 
 // Keeps a list steady while background work updates it. Rows already on
@@ -5651,202 +5964,6 @@ function renderIfChanged(element, key, build) {
 
 return Object.freeze({ stableOrder, syncChildren, renderIfChanged });
 })();
-localModules["src/ui/views/action-flow.js"] = (() => {
-const { h, replace, setText } = localModules["src/ui/dom.js"];
-const { icon } = localModules["src/ui/icons.js"];
-const { formatDuration } = localModules["src/engine/pacer.js"];
-const { formatCount } = localModules["src/engine/review.js"];
-const { REASON_TEXT } = localModules["src/ui/app.js"];
-// The reviewed-action flow shared by People, Tidy up and History undo:
-// review (frozen, typed confirmation for unfriend or block) -> run -> summary.
-
-
-
-
-
-
-const ACTION_LABELS = Object.freeze({
-  unfriend: 'Unfriend',
-  block: 'Block',
-  unblock: 'Unblock',
-  ignore: 'Ignore',
-  unignore: 'Unignore',
-  'cancel-request': 'Cancel the request',
-  'decline-request': 'Decline the request',
-  'clear-note': 'Clear my note',
-  'clear-nickname': 'Remove the nickname',
-  close: 'Close the DM',
-  leave: 'Leave the group',
-  'leave-silent': 'Leave the group silently',
-  mute: 'Mute',
-  reopen: 'Reopen the DM',
-  refriend: 'Send a friend request',
-  'reject-request': 'Clear the message request',
-  'mark-read': 'Mark read',
-});
-
-const DANGEROUS = new Set(['unfriend', 'block', 'refriend']);
-const ARM_DELAY_MS = 900;
-
-function resultFor(task) {
-  if (task.status === 'running') return { text: 'Working…', tone: 'info' };
-  if (task.status === 'pending') return { text: 'Waiting', tone: 'info' };
-  if (task.status === 'skipped') return { text: 'Skipped', tone: 'warn' };
-  if (task.after?.status === 'failed') return { text: `Failed${task.reason ? ` (${task.reason.replace(/^after-/, '')})` : ''}`, tone: 'bad' };
-  if (task.after?.status === 'done') return { text: 'Done', tone: 'ok' };
-  return { text: 'Not done', tone: 'warn' };
-}
-
-function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
-  const element = h(doc, 'div', { class: 'stage' });
-  let built = null;
-  let parts = {};
-
-  function buildReview(review, flow) {
-    const counts = {};
-    for (const item of review.items) counts[item.action] = (counts[item.action] ?? 0) + 1;
-    const facts = h(doc, 'dl', { class: 'facts' },
-      Object.entries(counts).map(([action, count]) => h(doc, 'div', {},
-        h(doc, 'dt', { text: ACTION_LABELS[action] ?? action }),
-        h(doc, 'dd', { class: DANGEROUS.has(action) ? 'danger' : '', text: formatCount(count) }))),
-      h(doc, 'div', {}, h(doc, 'dt', { text: 'Time, at this speed' }), h(doc, 'dd', { text: review.estimateMs > 60_000 ? `about ${formatDuration(review.estimateMs)}` : 'under a minute' })),
-      h(doc, 'div', {}, h(doc, 'dt', { text: 'Account' }), h(doc, 'dd', { text: review.accountName || 'This account' })));
-    const confirm = review.confirmation.required ? (() => {
-      const input = h(doc, 'input', { class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': `Type ${review.confirmation.phrase} to confirm`, value: flow.typed });
-      input.addEventListener('input', () => app.setActionTyped(tool, input.value));
-      return h(doc, 'div', { class: 'confirm-box' },
-        h(doc, 'p', {}, 'Unfriending or blocking needs a typed confirmation. Type ', h(doc, 'code', { text: review.confirmation.phrase }), ' to unlock it.'), input);
-    })() : null;
-    const notes = [];
-    if (counts.unfriend) notes.push('Your friend list is saved to History and downloaded as a CSV before anything changes.');
-    if (counts.refriend) notes.push('Each person gets a friend request from you. Nobody becomes your friend until they accept.');
-    if (counts.block) notes.push('Blocking someone also removes them as a friend.');
-    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Reviewed changes' }, review.items.map((item) => h(doc, 'li', { class: 'plan-item' },
-      h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })))));
-    const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), backLabel);
-    back.addEventListener('click', () => app.closeActionFlow(tool));
-    const dangerous = Object.keys(counts).some((action) => DANGEROUS.has(action));
-    const start = h(doc, 'button', { class: `btn ${dangerous ? 'danger' : 'primary'}`, type: 'button', text: `Apply ${formatCount(review.items.length)} change${review.items.length === 1 ? '' : 's'}` });
-    // "Apply" sits where "Review" was and the review opens at once, so it
-    // stays off for a moment: a double click on "Review" can't apply anything.
-    const arming = { armed: false };
-    start.addEventListener('click', () => { if (arming.armed) app.startActionRun(tool); });
-    doc.defaultView?.setTimeout(() => {
-      arming.armed = true;
-      if (parts.start === start) start.disabled = !app.canStartAction(tool);
-    }, ARM_DELAY_MS);
-    const reason = h(doc, 'span', { class: 'reason', 'aria-live': 'polite' });
-    replace(element,
-      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
-        h(doc, 'p', { class: 'lede', text: 'Nothing has changed yet. Only this list can run, on this account.' }),
-        facts, confirm, notes.length ? h(doc, 'div', { class: 'notice' }, icon(doc, 'info'), h(doc, 'p', { text: notes.join(' ') })) : null),
-      list,
-      h(doc, 'div', { class: 'footer-bar' }, reason, back, h(doc, 'span', { class: 'grow' }), start));
-    parts = { start, reason, arming };
-  }
-
-  function updateReview(review) {
-    const ready = app.canStartAction(tool);
-    parts.start.disabled = !ready || !parts.arming.armed;
-    let why = '';
-    if (!ready && app.isRunning()) why = 'Another run is going. Let it finish first.';
-    else if (!ready && Date.now() >= review.expiresAt) why = 'This review expired. Go back and review again.';
-    else if (!ready && review.confirmation.required) why = `Type ${review.confirmation.phrase} above to unlock.`;
-    setText(parts.reason, why);
-    parts.reason.hidden = !why;
-  }
-
-  function buildRun(review) {
-    const title = h(doc, 'h2', { text: 'Working' });
-    const line = h(doc, 'p', { class: 'run-line num' });
-    const waiting = h(doc, 'div', { class: 'notice warning', hidden: true, role: 'status' });
-    const rows = review.items.map((item) => {
-      const result = h(doc, 'span', { class: 'result' });
-      const li = h(doc, 'li', { class: 'plan-item' }, h(doc, 'div', { class: 'top' },
-        h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })), result);
-      return { li, result };
-    });
-    const pause = h(doc, 'button', { class: 'btn', type: 'button' });
-    pause.addEventListener('click', () => (app.state.run?.status === 'paused' ? app.resume() : app.pause()));
-    const skip = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'skip', { size: 18 }), 'Skip');
-    skip.addEventListener('click', () => app.skip());
-    const stop = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'stop', { size: 18 }), 'Stop');
-    stop.addEventListener('click', () => app.stop());
-    replace(element, h(doc, 'div', { class: 'run-head' }, title, line, waiting),
-      h(doc, 'ul', { class: 'list', 'aria-label': 'Progress' }, rows.map((row) => row.li)),
-      h(doc, 'div', { class: 'footer-bar' }, pause, skip, stop));
-    parts = { title, line, waiting, rows, pause };
-  }
-
-  function updateRun(run) {
-    if (!run) return;
-    const paused = run.status === 'paused';
-    setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Working');
-    const done = run.tasks.filter((task) => task.after?.status === 'done').length;
-    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}`);
-    replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
-    parts.pause.className = paused ? 'btn primary' : 'btn';
-    let notice = null;
-    if (run.need === 'captcha' && paused) notice = 'Do one of these steps by hand in Discord and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
-    else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
-    else if (run.waiting?.reason?.startsWith('rate-limited')) notice = `Discord asked to slow down. Waiting ${formatDuration(run.waiting.ms)}.`;
-    parts.waiting.hidden = !notice;
-    if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
-    parts.rows.forEach((row, index) => {
-      const task = run.tasks[index];
-      if (!task) return;
-      const result = resultFor(task);
-      setText(row.result, result.text);
-      row.result.dataset.tone = result.tone;
-      row.li.dataset.state = task.status;
-    });
-  }
-
-  function buildSummary(review, summary) {
-    const done = summary.tasks.filter((task) => task.afterStatus === 'done').length;
-    const ok = summary.status === 'completed' && done === summary.tasks.length;
-    const sentence = `${formatCount(done)} of ${formatCount(summary.tasks.length)} change${summary.tasks.length === 1 ? '' : 's'} done.${ok ? '' : ` ${REASON_TEXT[summary.reason] ?? ''}`}`;
-    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Results' }, summary.tasks.map((task, index) => {
-      const result = resultFor({ ...task, after: { status: task.afterStatus } });
-      return h(doc, 'li', { class: 'plan-item' },
-        h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: task.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[review.items[index]?.action] ?? '' })),
-        h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }));
-    }));
-    const download = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'download', { size: 18 }), 'Download report');
-    download.addEventListener('click', () => app.exportHistory('csv'));
-    const close = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Done' });
-    close.addEventListener('click', () => app.closeActionFlow(tool));
-    replace(element,
-      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: ok ? 'Done' : 'Run ended' }),
-        h(doc, 'div', { class: `notice ${ok ? 'ok' : 'warning'}` }, icon(doc, ok ? 'check' : 'alert'), h(doc, 'p', { text: sentence.trim() }))),
-      list, h(doc, 'div', { class: 'footer-bar' }, download, h(doc, 'span', { class: 'grow' }), close));
-    parts = {};
-  }
-
-  return {
-    element,
-    active: (state) => state.actions[tool]?.step !== 'pick',
-    update(state) {
-      const flow = state.actions[tool];
-      if (!flow || flow.step === 'pick') {
-        built = null;
-        return;
-      }
-      const key = `${flow.step}:${flow.review?.id}`;
-      if (built !== key) {
-        built = key;
-        if (flow.step === 'review') buildReview(flow.review, flow);
-        else if (flow.step === 'run') buildRun(flow.review);
-        else if (flow.step === 'summary') buildSummary(flow.review, flow.summary ?? state.summary);
-      }
-      if (flow.step === 'review') updateReview(flow.review);
-      if (flow.step === 'run') updateRun(state.runTool === tool ? state.run : null);
-    },
-  };
-}
-
-return Object.freeze({ ACTION_LABELS, ARM_DELAY_MS, createActionFlow });
-})();
 localModules["src/ui/views/dm-cleaner.js"] = (() => {
 const { h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
@@ -5856,11 +5973,14 @@ const { QUICK_PICKS } = localModules["src/engine/presets.js"];
 const { AFTER_ACTIONS, formatCount } = localModules["src/engine/review.js"];
 const { REASON_TEXT } = localModules["src/ui/app.js"];
 const { afterSummary, DELETE_CHOICES, deleteChoice, SHOW, showCount, showFor, THEN_CHOICES } = localModules["src/ui/cleaner-choices.js"];
+const { ARM_DELAY_MS, afterLine } = localModules["src/ui/confirm-sheet.js"];
+const { createSelectBar } = localModules["src/ui/select-bar.js"];
 const { renderIfChanged, stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
-const { ARM_DELAY_MS } = localModules["src/ui/views/action-flow.js"];
-// DM Cleaner: find, pick, choose what goes and what happens after, review,
-// run. Forms are built once per step so typing never loses focus; live parts
-// (counts, progress, strips) update in place.
+// DM Cleaner: find and tick chats, choose what goes and what happens after,
+// then Delete: one confirm and it runs, as in Insta Toolbox. The dry run is
+// an optional look first. Forms are built once per step so typing never loses
+// focus; live parts (counts, progress, strips) update in place.
+
 
 
 
@@ -6015,7 +6135,7 @@ function createDmCleanerView({ doc, app }) {
 
     const groups = [...new Set(QUICK_PICKS.map((pick) => pick.group))];
     const picksBody = h(doc, 'div', { class: 'panel-body' },
-      h(doc, 'p', { class: 'lede', text: 'Ticks the chats and fills in the choices below. You still check the dry run first. Starred chats are never picked.' }),
+      h(doc, 'p', { class: 'lede', text: 'Ticks the chats and fills in the choices below. Nothing runs until you press Delete and confirm. Starred chats are never picked.' }),
       groups.map((group) => h(doc, 'div', { role: 'group', 'aria-label': group },
         h(doc, 'h3', { class: 'pick-group', text: group }),
         QUICK_PICKS.filter((pick) => pick.group === group).map((pick) => {
@@ -6048,7 +6168,7 @@ function createDmCleanerView({ doc, app }) {
       const bodyId = `dt-chats-${entry.id}`;
       entry.body.id = bodyId;
       entry.body.hidden = true;
-      const button = h(doc, 'button', { class: 'btn small toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': bodyId },
+      const button = h(doc, 'button', { class: 'toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': bodyId },
         icon(doc, entry.iconName, { size: 16 }), entry.label, h(doc, 'span', { class: 'toggle-count num', hidden: true }));
       button.addEventListener('click', () => openPanel(openId === entry.id ? null : entry.id));
       return button;
@@ -6071,20 +6191,15 @@ function createDmCleanerView({ doc, app }) {
     const top = h(doc, 'div', { class: 'view tight' }, interrupted,
       h(doc, 'div', { class: 'search' }, icon(doc, 'search'), search),
       chipRow, groupsHint,
-      h(doc, 'div', { class: 'toggles' }, toggles),
+      h(doc, 'div', { class: 'tool-row' }, toggles),
       panels.map((entry) => entry.body), progress, pickNote);
 
-    const selectionCount = h(doc, 'span', { class: 'count num', 'aria-live': 'polite' });
-    const selectAll = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'Select all' });
-    selectAll.addEventListener('click', () => app.selectVisible('all'));
-    const clear = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'Clear' });
-    clear.addEventListener('click', () => app.selectVisible('none'));
-    const toolbar = h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, selectAll, clear, selectionCount);
+    const selectBar = createSelectBar(doc, { onChange: (on) => app.selectVisible(on ? 'all' : 'none') });
     if (state.activePick) openPanel('picks');
     const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Chats' });
     const empty = h(doc, 'div', { class: 'empty', hidden: true });
 
-    // The action bar: how much goes, what happens after, and the dry run.
+    // The action bar: how much goes, what happens after, and Delete.
     const deleteSelect = h(doc, 'select', { class: 'input', id: 'dt-delete-choice' },
       DELETE_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })),
       h(doc, 'option', { value: 'custom', text: 'Custom…' }));
@@ -6097,20 +6212,23 @@ function createDmCleanerView({ doc, app }) {
       THEN_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })));
     thenSelect.addEventListener('change', () => app.setAfter({ default: thenSelect.value }));
     const actionHint = h(doc, 'p', { class: 'action-hint', 'aria-live': 'polite' });
-    const options = h(doc, 'button', { class: 'btn quiet small', type: 'button' }, icon(doc, 'sliders', { size: 16 }), 'More options');
+    const options = h(doc, 'button', { class: 'btn quiet small options', type: 'button', 'aria-label': 'More options', title: 'More options: dates, kinds, backup, after-actions' },
+      icon(doc, 'sliders', { size: 16 }), h(doc, 'span', { class: 'label', text: 'Options' }));
     options.addEventListener('click', () => app.setStep('scope'));
-    const next = h(doc, 'button', { class: 'btn primary', type: 'button' }, 'Dry run', icon(doc, 'chevronRight', { size: 18 }));
-    next.addEventListener('click', () => app.setStep('review'));
+    const dryRun = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'Dry run', title: 'Count exactly what would go first. Changes nothing.' });
+    dryRun.addEventListener('click', () => app.setStep('review'));
+    const next = h(doc, 'button', { class: 'btn danger go', type: 'button', text: 'Delete' });
+    next.addEventListener('click', () => app.askToDelete());
     const footer = h(doc, 'div', { class: 'footer-bar action-bar' },
       h(doc, 'div', { class: 'action-fields' },
         h(doc, 'label', { class: 'field', for: 'dt-delete-choice' }, h(doc, 'span', { class: 'field-label', text: 'Delete' }), deleteSelect),
         h(doc, 'label', { class: 'field', for: 'dt-then-choice' }, h(doc, 'span', { class: 'field-label', text: 'Then' }), thenSelect)),
       actionHint,
-      h(doc, 'div', { class: 'action-buttons' }, options, h(doc, 'span', { class: 'grow' }), next));
-    replace(stage, top, toolbar, list, empty, footer);
+      h(doc, 'div', { class: 'action-buttons' }, options, dryRun, h(doc, 'span', { class: 'grow' }), next));
+    replace(stage, top, selectBar.element, list, empty, footer);
     parts = {
-      progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, next, toggles, chips, groupsHint,
-      deleteSelect, thenSelect, actionHint, selectAll,
+      progressText, bar, progress, pickNote, interrupted, selectBar, list, empty, next, dryRun, toggles, chips, groupsHint,
+      deleteSelect, thenSelect, actionHint,
       pickButtons: [...picksBody.querySelectorAll('.pick-option')], rows: new Map(), order: [], pick: state.activePick,
     };
     updateChats(app.state, { reset: true });
@@ -6205,13 +6323,13 @@ function createDmCleanerView({ doc, app }) {
     if (state.interrupted) {
       parts.interrupted.hidden = false;
       const job = state.interrupted;
-      const review = h(doc, 'button', { class: 'btn small primary', type: 'button', text: 'Review the rest' });
+      const review = h(doc, 'button', { class: 'btn small primary', type: 'button', text: 'Finish the rest' });
       review.addEventListener('click', () => app.reviewInterrupted());
       const discard = h(doc, 'button', { class: 'btn small quiet', type: 'button', text: 'Discard' });
       discard.addEventListener('click', () => app.discardInterrupted());
       replace(parts.interrupted, h(doc, 'div', { class: 'notice warning' }, icon(doc, 'alert'),
         h(doc, 'div', { class: 'stack' },
-          h(doc, 'span', {}, h(doc, 'strong', { text: 'A run was interrupted. ' }), `It covered ${job.review.items.length} chats and needs a new review before it continues. Nothing runs on its own.`),
+          h(doc, 'span', {}, h(doc, 'strong', { text: 'A run was interrupted. ' }), `It covered ${job.review.items.length} chats. Finish the rest asks you once more before it runs. Nothing runs on its own.`),
           h(doc, 'div', { class: 'row-flex' }, review, discard))));
     } else parts.interrupted.hidden = true;
 
@@ -6267,9 +6385,12 @@ function createDmCleanerView({ doc, app }) {
     const selected = app.selectedConversations();
     const hidden = selected.filter((c) => !byId.has(c.id)).length;
     const selectable = visible.filter((c) => !app.isProtected(c)).length;
-    setText(parts.selectAll, selectable === visible.length ? `Select all ${formatCount(visible.length)}` : `Select ${formatCount(selectable)} unstarred`);
-    parts.selectAll.disabled = selectable === 0;
-    setText(parts.selectionCount, `${formatCount(selected.length)} selected${hidden ? ` · ${formatCount(hidden)} not shown` : ''}`);
+    parts.selectBar.update({
+      selected: selected.length - hidden,
+      selectable,
+      label: selectable === visible.length ? `Select all ${formatCount(visible.length)}` : `Select ${formatCount(selectable)} unstarred`,
+      countText: `${formatCount(selected.length)} ticked${hidden ? ` · ${formatCount(hidden)} not shown` : ''}`,
+    });
 
     // The action bar.
     const choice = deleteChoice(state.scope);
@@ -6283,10 +6404,11 @@ function createDmCleanerView({ doc, app }) {
       const after = afterSummary(selected, state.after);
       setText(parts.actionHint, `${what} After cleaning: ${after}.`);
     } else {
-      setText(parts.actionHint, 'Tick the chats to clean. Nothing changes before the dry run.');
+      setText(parts.actionHint, 'Tick the chats to clean. Delete asks once before anything changes.');
     }
-    setText(parts.next.firstChild, selected.length ? `Dry run: ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` : 'Dry run');
-    parts.next.disabled = selected.length === 0;
+    setText(parts.next, selected.length ? `Delete in ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` : 'Delete');
+    parts.next.disabled = selected.length === 0 || app.isRunning();
+    parts.dryRun.disabled = selected.length === 0;
 
     parts.empty.hidden = visible.length > 0;
     if (!visible.length) {
@@ -6433,11 +6555,13 @@ function createDmCleanerView({ doc, app }) {
       })));
     const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'What goes');
     back.addEventListener('click', () => app.setStep('scope'));
-    const next = h(doc, 'button', { class: 'btn primary', type: 'button' }, 'Dry run and review', icon(doc, 'chevronRight', { size: 18 }));
-    next.addEventListener('click', () => app.setStep('review'));
+    const dryRun = h(doc, 'button', { class: 'btn quiet', type: 'button', text: 'Dry run' });
+    dryRun.addEventListener('click', () => app.setStep('review'));
+    const go = h(doc, 'button', { class: 'btn danger', type: 'button', text: `Delete in ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` });
+    go.addEventListener('click', () => app.askToDelete());
     replace(stage, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'What happens after' }),
       h(doc, 'p', { class: 'lede', text: 'After-actions only run once a chat’s wipe has finished and been verified.' }), defaults, extras, overrides),
-    h(doc, 'div', { class: 'footer-bar' }, back, h(doc, 'span', { class: 'grow' }), next));
+    h(doc, 'div', { class: 'footer-bar' }, back, h(doc, 'span', { class: 'grow' }), dryRun, go));
     parts = {};
   }
 
@@ -6460,12 +6584,15 @@ function createDmCleanerView({ doc, app }) {
         const bar = h(doc, 'div', { class: 'bar', role: 'progressbar', 'aria-label': 'Dry run', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h(doc, 'span'));
         const error = h(doc, 'div', { class: 'notice danger', hidden: true });
         replace(parts.holder, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Dry run' }),
-          h(doc, 'p', { class: 'lede', text: 'Counting what would go. Nothing is changed.' }), h(doc, 'div', { class: 'progress' }, text, bar), error));
+          h(doc, 'p', { class: 'lede', text: 'Counting what would go. Nothing is changed. You don’t have to wait: Delete now asks once and starts.' }),
+          h(doc, 'div', { class: 'progress' }, text, bar), error));
         const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'Chats');
         back.addEventListener('click', () => app.setStep('chats'));
         const retry = h(doc, 'button', { class: 'btn', type: 'button', text: 'Try again', hidden: true });
         retry.addEventListener('click', () => app.startDryRun());
-        replace(parts.footer, back, h(doc, 'span', { class: 'grow' }), retry);
+        const now = h(doc, 'button', { class: 'btn danger', type: 'button', text: 'Delete now' });
+        now.addEventListener('click', () => app.askToDelete());
+        replace(parts.footer, back, h(doc, 'span', { class: 'grow' }), retry, now);
         Object.assign(parts, { built: key, text, bar, error, retry });
       }
       setText(parts.text, `${dry.done} of ${dry.total} chats counted`);
@@ -6478,19 +6605,13 @@ function createDmCleanerView({ doc, app }) {
     if (parts.built !== key) {
       const totals = review.totals;
       const fact = (label, value, danger = false) => h(doc, 'div', {}, h(doc, 'dt', { text: label }), h(doc, 'dd', { class: danger ? 'danger' : '', text: value }));
-      const n = (count, one, many) => `${formatCount(count)} ${count === 1 ? one : many}`;
-      const afterBits = [
-        totals.closes ? `${n(totals.closes, 'chat', 'chats')} closed` : null, totals.unfriends ? `${n(totals.unfriends, 'person', 'people')} unfriended` : null,
-        totals.blocks ? `${n(totals.blocks, 'person', 'people')} blocked` : null, totals.ignores ? `${n(totals.ignores, 'person', 'people')} ignored` : null,
-        totals.leaves ? `${n(totals.leaves, 'group', 'groups')} left` : null, totals.mutes ? `${n(totals.mutes, 'chat', 'chats')} muted` : null,
-      ].filter(Boolean);
       const anyEstimate = review.items.some((item) => !item.expected.exact);
       const facts = h(doc, 'dl', { class: 'facts' },
         fact('Chats', formatCount(totals.conversations)),
         fact('My messages to delete', `${anyEstimate ? 'about ' : ''}${formatCount(totals.messages)}`, totals.messages > 0),
         totals.reactions ? fact('My reactions to remove', formatCount(totals.reactions)) : null,
         fact('Time, at this speed', review.estimateMs ? `about ${formatDuration(review.estimateMs)}` : 'under a minute'),
-        fact('After', afterBits.length ? afterBits.join(', ') : 'Nothing else'),
+        fact('After', afterLine(totals)),
         fact('Account', review.accountName || 'This account'));
       const items = h(doc, 'ul', { class: 'list', 'aria-label': 'Chats in this run' }, review.items.map((item) => {
         const after = AFTER_ACTIONS[item.after]?.label ?? item.after;
@@ -6503,23 +6624,16 @@ function createDmCleanerView({ doc, app }) {
       }));
       const legend = h(doc, 'div', { class: 'legend', 'aria-hidden': 'true' },
         h(doc, 'span', {}, h(doc, 'i'), 'one of my messages that goes'), h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'kept' } }), 'stays'));
-      const confirm = review.confirmation.required ? (() => {
-        const input = h(doc, 'input', { class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': `Type ${review.confirmation.phrase} to confirm`, 'aria-describedby': 'dt-confirm-help', value: state.typed });
-        input.addEventListener('input', () => app.setTyped(input.value));
-        return h(doc, 'div', { class: 'confirm-box' },
-          h(doc, 'p', { id: 'dt-confirm-help' }, 'This is a big run. Type ', h(doc, 'code', { text: review.confirmation.phrase }), ' to unlock it.'),
-          input);
-      })() : null;
       const until = new Date(review.expiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       const expires = h(doc, 'p', { class: 'small muted', text: `Only this plan can run, on this account, until ${until}. Change anything and it needs a new dry run.` });
       replace(parts.holder, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
-        h(doc, 'p', { class: 'lede', text: app.describeScope() }), facts, confirm, expires, legend), items);
+        h(doc, 'p', { class: 'lede', text: app.describeScope() }), facts, expires, legend), items);
       const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'Chats');
       back.addEventListener('click', () => app.setStep('chats'));
       const label = totals.messages > 0 ? `Delete ${formatCount(totals.messages)} messages` : 'Run';
       const start = h(doc, 'button', { class: `btn ${totals.messages > 0 || totals.blocks || totals.unfriends ? 'danger' : 'primary'}`, type: 'button', text: label });
-      // The start button sits where "Dry run" was. It stays off for a moment so
-      // a double click on "Dry run" can't land on it.
+      // The start button sits near where "Dry run" was. It stays off for a
+      // moment so a double click on "Dry run" can't land on it.
       const arming = { armed: false };
       start.addEventListener('click', () => { if (arming.armed) app.startRun(); });
       doc.defaultView?.setTimeout(() => {
@@ -6533,10 +6647,7 @@ function createDmCleanerView({ doc, app }) {
     const ready = app.canStart();
     parts.start.disabled = !ready || !parts.arming.armed;
     let why = '';
-    if (!ready) {
-      if (Date.now() >= review.expiresAt) why = 'This review expired. Go back and run the dry run again.';
-      else if (review.confirmation.required) why = `Type ${review.confirmation.phrase} above to unlock.`;
-    }
+    if (!ready && Date.now() >= review.expiresAt) why = 'This dry run is over 30 minutes old. Go back and press Delete.';
     setText(parts.reason, why);
     parts.reason.hidden = !why;
   }
@@ -6584,17 +6695,20 @@ function createDmCleanerView({ doc, app }) {
     const t = run.totals ?? {};
     const paused = run.status === 'paused';
     setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Running');
+    const known = state.review.totals.known !== false;
     const expected = state.review.totals.messages;
     const done = (t.deleted ?? 0) + (t.alreadyGone ?? 0);
-    const remaining = Math.max(0, expected - done);
-    const eta = run.pace > 0 ? `about ${formatDuration((remaining / run.pace) * 60_000)} left` : 'working out the time left';
+    const remaining = known ? Math.max(0, expected - done) : 0;
+    const chatsLeft = run.tasks.filter((task) => ['pending', 'running'].includes(task.status)).length;
+    const eta = !known ? `${formatCount(chatsLeft)} ${chatsLeft === 1 ? 'chat' : 'chats'} to go`
+      : run.pace > 0 ? `about ${formatDuration((remaining / run.pace) * 60_000)} left` : 'working out the time left';
     const bad = (t.failed ?? 0) + (t.uncertain ?? 0);
     replace(parts.line,
       h(doc, 'span', {}, h(doc, 'strong', { text: formatCount(t.deleted ?? 0) }), ' deleted'),
       t.alreadyGone ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount(t.alreadyGone) }), ' already gone') : null,
       (t.skipped || t.kept) ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount((t.skipped ?? 0) + (t.kept ?? 0)) }), ' skipped or kept') : null,
       bad ? h(doc, 'span', { class: 'bad' }, h(doc, 'strong', { text: formatCount(bad) }), ' failed or uncertain') : null,
-      h(doc, 'span', { text: paused ? 'paused' : `${run.pace} a minute, ${remaining ? eta : 'nearly done'}` }));
+      h(doc, 'span', { text: paused ? 'paused' : `${run.pace} a minute, ${!known || remaining ? eta : 'nearly done'}` }));
     replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
     parts.pause.className = paused ? 'btn primary' : 'btn';
     let notice = null;
@@ -6610,7 +6724,8 @@ function createDmCleanerView({ doc, app }) {
       row.li.dataset.state = task.status;
       if (task.status === 'running') row.li.setAttribute('aria-current', 'true'); else row.li.removeAttribute('aria-current');
       updateStrip(row.cells, runCells(task, row.item.expected.messages));
-      setText(row.figure, `${formatCount(task.deleted + task.alreadyGone)} of ${row.item.expected.exact ? '' : '~'}${formatCount(row.item.expected.messages)}`);
+      const cleared = formatCount(task.deleted + task.alreadyGone);
+      setText(row.figure, row.item.expected.known === false ? `${cleared} deleted` : `${cleared} of ${row.item.expected.exact ? '' : '~'}${formatCount(row.item.expected.messages)}`);
       const result = taskResult(task);
       setText(row.result, result.text + (task.reactions ? ` · ${task.reactions} reactions removed` : ''));
       row.result.dataset.tone = result.tone;
@@ -6659,8 +6774,8 @@ function createDmCleanerView({ doc, app }) {
         h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: task.name }),
           h(doc, 'span', { class: 'figure num', text: `${formatCount(task.deleted)} deleted${task.failed ? ` · ${task.failed} failed` : ''}${task.uncertain ? ` · ${task.uncertain} uncertain` : ''}` })),
         strip(doc, runCells(task, expected)),
-        h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }),
-        afterText ? h(doc, 'span', { class: 'after', text: afterText }) : null);
+        h(doc, 'div', { class: 'foot' }, h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }),
+          afterText ? h(doc, 'span', { class: 'after', text: afterText }) : null));
     }));
     const facts = [fact('Already gone', t.alreadyGone), fact('Skipped or kept', t.skipped + t.kept), fact('Failed or uncertain', t.failed + t.uncertain, 'danger'),
       fact('Reactions removed', t.reactions), fact('Unpinned', t.unpinned)].filter(Boolean);
@@ -6693,6 +6808,144 @@ function createDmCleanerView({ doc, app }) {
 
 return Object.freeze({ monthYear, AVATAR_COLORS, avatarColor, avatarFor, strip, updateStrip, reviewCells, runCells, taskResult, createDmCleanerView });
 })();
+localModules["src/ui/views/action-flow.js"] = (() => {
+const { h, replace, setText } = localModules["src/ui/dom.js"];
+const { icon } = localModules["src/ui/icons.js"];
+const { formatDuration } = localModules["src/engine/pacer.js"];
+const { formatCount } = localModules["src/engine/review.js"];
+const { REASON_TEXT } = localModules["src/ui/app.js"];
+// The run and summary shared by People, Tidy up and History undo. The one
+// confirm before the run is the panel's confirm sheet.
+
+
+
+
+
+
+const ACTION_LABELS = Object.freeze({
+  unfriend: 'Unfriend',
+  block: 'Block',
+  unblock: 'Unblock',
+  ignore: 'Ignore',
+  unignore: 'Unignore',
+  'cancel-request': 'Cancel the request',
+  'decline-request': 'Decline the request',
+  'clear-note': 'Clear my note',
+  'clear-nickname': 'Remove the nickname',
+  close: 'Close the DM',
+  leave: 'Leave the group',
+  'leave-silent': 'Leave the group silently',
+  mute: 'Mute',
+  reopen: 'Reopen the DM',
+  refriend: 'Send a friend request',
+  'reject-request': 'Clear the message request',
+  'mark-read': 'Mark read',
+});
+
+
+function resultFor(task) {
+  if (task.status === 'running') return { text: 'Working…', tone: 'info' };
+  if (task.status === 'pending') return { text: 'Waiting', tone: 'info' };
+  if (task.status === 'skipped') return { text: 'Skipped', tone: 'warn' };
+  if (task.after?.status === 'failed') return { text: `Failed${task.reason ? ` (${task.reason.replace(/^after-/, '')})` : ''}`, tone: 'bad' };
+  if (task.after?.status === 'done') return { text: 'Done', tone: 'ok' };
+  return { text: 'Not done', tone: 'warn' };
+}
+
+function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
+  const element = h(doc, 'div', { class: 'stage' });
+  let built = null;
+  let parts = {};
+
+  function buildRun(review) {
+    const title = h(doc, 'h2', { text: 'Working' });
+    const line = h(doc, 'p', { class: 'run-line num' });
+    const waiting = h(doc, 'div', { class: 'notice warning', hidden: true, role: 'status' });
+    const rows = review.items.map((item) => {
+      const result = h(doc, 'span', { class: 'result' });
+      const li = h(doc, 'li', { class: 'plan-item' }, h(doc, 'div', { class: 'top' },
+        h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })), result);
+      return { li, result };
+    });
+    const pause = h(doc, 'button', { class: 'btn', type: 'button' });
+    pause.addEventListener('click', () => (app.state.run?.status === 'paused' ? app.resume() : app.pause()));
+    const skip = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'skip', { size: 18 }), 'Skip');
+    skip.addEventListener('click', () => app.skip());
+    const stop = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'stop', { size: 18 }), 'Stop');
+    stop.addEventListener('click', () => app.stop());
+    replace(element, h(doc, 'div', { class: 'run-head' }, title, line, waiting),
+      h(doc, 'ul', { class: 'list', 'aria-label': 'Progress' }, rows.map((row) => row.li)),
+      h(doc, 'div', { class: 'footer-bar' }, pause, skip, stop));
+    parts = { title, line, waiting, rows, pause };
+  }
+
+  function updateRun(run) {
+    if (!run) return;
+    const paused = run.status === 'paused';
+    setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Working');
+    const done = run.tasks.filter((task) => task.after?.status === 'done').length;
+    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}`);
+    replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
+    parts.pause.className = paused ? 'btn primary' : 'btn';
+    let notice = null;
+    if (run.need === 'captcha' && paused) notice = 'Do one of these steps by hand in Discord and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
+    else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
+    else if (run.waiting?.reason?.startsWith('rate-limited')) notice = `Discord asked to slow down. Waiting ${formatDuration(run.waiting.ms)}.`;
+    parts.waiting.hidden = !notice;
+    if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
+    parts.rows.forEach((row, index) => {
+      const task = run.tasks[index];
+      if (!task) return;
+      const result = resultFor(task);
+      setText(row.result, result.text);
+      row.result.dataset.tone = result.tone;
+      row.li.dataset.state = task.status;
+    });
+  }
+
+  function buildSummary(review, summary) {
+    const done = summary.tasks.filter((task) => task.afterStatus === 'done').length;
+    const ok = summary.status === 'completed' && done === summary.tasks.length;
+    const sentence = `${formatCount(done)} of ${formatCount(summary.tasks.length)} change${summary.tasks.length === 1 ? '' : 's'} done.${ok ? '' : ` ${REASON_TEXT[summary.reason] ?? ''}`}`;
+    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Results' }, summary.tasks.map((task, index) => {
+      const result = resultFor({ ...task, after: { status: task.afterStatus } });
+      return h(doc, 'li', { class: 'plan-item' },
+        h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: task.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[review.items[index]?.action] ?? '' })),
+        h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }));
+    }));
+    const download = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'download', { size: 18 }), 'Download report');
+    download.addEventListener('click', () => app.exportHistory('csv'));
+    const close = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Done' });
+    close.addEventListener('click', () => app.closeActionFlow(tool));
+    replace(element,
+      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: ok ? 'Done' : 'Run ended' }),
+        h(doc, 'div', { class: `notice ${ok ? 'ok' : 'warning'}` }, icon(doc, ok ? 'check' : 'alert'), h(doc, 'p', { text: sentence.trim() }))),
+      list, h(doc, 'div', { class: 'footer-bar' }, download, h(doc, 'span', { class: 'grow' }), close));
+    parts = {};
+  }
+
+  return {
+    element,
+    active: (state) => state.actions[tool]?.step !== 'pick',
+    update(state) {
+      const flow = state.actions[tool];
+      if (!flow || flow.step === 'pick') {
+        built = null;
+        return;
+      }
+      const key = `${flow.step}:${flow.review?.id}`;
+      if (built !== key) {
+        built = key;
+        if (flow.step === 'run') buildRun(flow.review);
+        else if (flow.step === 'summary') buildSummary(flow.review, flow.summary ?? state.summary);
+      }
+      if (flow.step === 'run') updateRun(state.runTool === tool ? state.run : null);
+    },
+  };
+}
+
+return Object.freeze({ ACTION_LABELS, createActionFlow });
+})();
 localModules["src/ui/views/basic.js"] = (() => {
 const { h, replace } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
@@ -6715,7 +6968,7 @@ function createFirstRunView({ doc, app }) {
   const element = h(doc, 'div', { class: 'stage' }, h(doc, 'div', { class: 'first-run' },
     h(doc, 'h2', { text: 'Before you start' }),
     h(doc, 'ul', {},
-      point('check', 'Discord Toolbox deletes your own messages in the DMs you pick, then can close, unfriend, block, ignore or leave. Every run starts as a dry run you review.'),
+      point('check', 'Discord Toolbox deletes your own messages in the DMs you pick, then can close, unfriend, block, ignore or leave. Each run shows what goes and asks once before it starts.'),
       point('alert', 'Deleted messages can’t be recovered, by you or by Discord.', true),
       point('alert', 'Discord’s terms don’t allow automating user accounts. Using this tool puts your account at risk.', true),
       point('info', 'It keeps to Discord’s rate limits and stops for captchas, but it can’t remove that risk.'),
@@ -6890,8 +7143,8 @@ function createHistoryView({ doc, app }) {
   const backups = h(doc, 'div', { class: 'stack' });
   const flow = createActionFlow({ doc, app, tool: 'undo', backLabel: 'History' });
   const picker = h(doc, 'div', { class: 'view flush' },
-    h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'History' }),
-      h(doc, 'p', { class: 'lede', text: 'Every run and dry run: what was reviewed, what was verified, and why it ended. Message text and your sign-in are never stored.' }),
+    h(doc, 'div', { class: 'view' },
+      h(doc, 'p', { class: 'lede', text: 'Every run and dry run: what was picked, what was verified, and why it ended. Message text and your sign-in are never stored.' }),
       h(doc, 'div', { class: 'row-flex' }, json, csv, clear), backups),
     list);
   const element = h(doc, 'div', { class: 'stage' }, picker, flow.element);
@@ -6938,10 +7191,12 @@ const { h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
 const { formatCount } = localModules["src/engine/review.js"];
 const { createActionFlow, ACTION_LABELS } = localModules["src/ui/views/action-flow.js"];
+const { createSelectBar } = localModules["src/ui/select-bar.js"];
 const { avatarFor, monthYear } = localModules["src/ui/views/dm-cleaner.js"];
 const { renderIfChanged, stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
-// People: friends, requests, blocked and ignored, with bulk actions that go
-// through the same review and typed confirmation as DM Cleaner.
+// People: friends, requests, blocked and ignored, with bulk actions that ask
+// once, in the same confirm sheet as DM Cleaner, then run.
+
 
 
 
@@ -6995,11 +7250,11 @@ function createPeopleView({ doc, app }) {
   const never = h(doc, 'input', { type: 'checkbox' });
   never.addEventListener('change', () => { local.neverMessaged = never.checked; resetOrder = true; render(app.state); });
   const neverLabel = h(doc, 'label', { class: 'check' }, never, h(doc, 'span', {}, 'Never messaged', h(doc, 'span', { class: 'hint', text: 'You never sent them a message.' })));
-  const mutuals = h(doc, 'button', { class: 'btn small toggle', type: 'button' }, icon(doc, 'users', { size: 16 }), 'Mutual servers');
+  const mutuals = h(doc, 'button', { class: 'toggle', type: 'button' }, icon(doc, 'users', { size: 16 }), 'Mutual servers');
   mutuals.addEventListener('click', () => app.loadMutuals(visibleRows(app.state).map((row) => row.userId)));
 
   const unfriendNever = h(doc, 'button', { class: 'pick-option', type: 'button' }, icon(doc, 'chevronRight', { size: 18 }),
-    h(doc, 'span', {}, h(doc, 'strong', { text: 'Unfriend people I’ve never messaged' }), h(doc, 'span', { class: 'hint', text: 'Selects every friend you never wrote to. You review it before anything changes.' })));
+    h(doc, 'span', {}, h(doc, 'strong', { text: 'Unfriend people I’ve never messaged' }), h(doc, 'span', { class: 'hint', text: 'Ticks every friend you never wrote to. Nothing changes until you confirm.' })));
   unfriendNever.addEventListener('click', () => {
     local.list = 'friends';
     local.neverMessaged = true;
@@ -7023,38 +7278,33 @@ function createPeopleView({ doc, app }) {
     app.exitPlan([...local.selection][0]);
   });
   const presets = h(doc, 'div', { class: 'panel-body', id: 'dt-people-presets', hidden: true }, unfriendNever, cleanSlate, exitPlan);
-  const presetsToggle = h(doc, 'button', { class: 'btn small toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'dt-people-presets' },
+  const presetsToggle = h(doc, 'button', { class: 'toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'dt-people-presets' },
     icon(doc, 'star', { size: 16 }), 'Presets');
   presetsToggle.addEventListener('click', () => {
     presets.hidden = !presets.hidden;
     presetsToggle.setAttribute('aria-expanded', String(!presets.hidden));
   });
 
-  const selectionCount = h(doc, 'span', { class: 'count num' });
-  const tool = (label, mode) => {
-    const button = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: label });
-    button.addEventListener('click', () => {
+  const selectBar = createSelectBar(doc, {
+    onChange: (on) => {
       const rows = visibleRows(app.state).filter((row) => !row.protected);
-      if (mode === 'all') rows.forEach((row) => local.selection.add(row.userId));
-      if (mode === 'none') local.selection.clear();
-      if (mode === 'invert') rows.forEach((row) => (local.selection.has(row.userId) ? local.selection.delete(row.userId) : local.selection.add(row.userId)));
+      if (on) rows.forEach((row) => local.selection.add(row.userId));
+      else local.selection.clear();
       render(app.state);
-    });
-    return button;
-  };
-  const toolbar = h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, tool('All', 'all'), tool('None', 'none'), tool('Invert', 'invert'), selectionCount);
+    },
+  });
   const list = h(doc, 'ul', { class: 'list', 'aria-label': 'People' });
   const empty = h(doc, 'p', { class: 'empty', hidden: true });
-  const actionSelect = h(doc, 'select', { class: 'input', 'aria-label': 'Action for the selected people' });
-  actionSelect.addEventListener('change', () => { local.action = actionSelect.value; });
-  const review = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Review' });
-  review.addEventListener('click', () => startReview());
+  const actionSelect = h(doc, 'select', { class: 'input', 'aria-label': 'Action for the ticked people' });
+  actionSelect.addEventListener('change', () => { local.action = actionSelect.value; render(app.state); });
+  const go = h(doc, 'button', { class: 'btn primary go', type: 'button', text: 'Apply' });
+  go.addEventListener('click', () => startReview());
   replace(picker,
-    h(doc, 'div', { class: 'view tight' }, h(doc, 'h2', { text: 'People' }), lists,
+    h(doc, 'div', { class: 'view tight' }, lists,
       h(doc, 'div', { class: 'search' }, icon(doc, 'search'), search),
-      h(doc, 'div', { class: 'toggles two' }, presetsToggle, mutuals), presets, neverLabel),
-    toolbar, list, empty,
-    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'div', { class: 'grow' }, actionSelect), review));
+      h(doc, 'div', { class: 'tool-row' }, presetsToggle, mutuals), presets, neverLabel),
+    selectBar.element, list, empty,
+    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'div', { class: 'grow' }, actionSelect), go));
 
   function rebuildActions() {
     const entry = LISTS.find((item) => item.id === local.list);
@@ -7171,8 +7421,13 @@ function createPeopleView({ doc, app }) {
       order = keys;
     }
     for (const key of [...local.selection]) if (!keys.includes(key)) local.selection.delete(key);
-    setText(selectionCount, `${formatCount(local.selection.size)} of ${formatCount(rows.length)} selected`);
-    review.disabled = local.selection.size === 0;
+    const selectable = rows.filter((row) => !row.protected).length;
+    selectBar.update({ selected: local.selection.size, selectable, label: `Select all ${formatCount(selectable)}`, countText: `${formatCount(local.selection.size)} ticked` });
+    // The button names what it does: "Unfriend 3", "Block 1".
+    const verb = local.action === 'cancel-or-decline' ? 'Cancel or decline' : (ACTION_LABELS[local.action] ?? 'Apply').replace(/^(Clear|Remove) (my|the) /, '$1 ');
+    setText(go, local.selection.size ? `${verb} ${formatCount(local.selection.size)}` : verb);
+    go.className = `btn go ${['unfriend', 'block'].includes(local.action) ? 'danger' : 'primary'}`;
+    go.disabled = local.selection.size === 0 || app.isRunning();
     empty.hidden = rows.length > 0;
     setText(empty, local.search || local.neverMessaged ? 'Nobody matches.' : 'Nobody here.');
   }
@@ -7198,9 +7453,11 @@ const { h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
 const { formatCount } = localModules["src/engine/review.js"];
 const { createActionFlow, ACTION_LABELS } = localModules["src/ui/views/action-flow.js"];
+const { createSelectBar } = localModules["src/ui/select-bar.js"];
 const { monthYear } = localModules["src/ui/views/dm-cleaner.js"];
 const { stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
 // Tidy up: close, leave, clear requests and mark read. Nothing is deleted.
+
 
 
 
@@ -7255,22 +7512,24 @@ function createTidyView({ doc, app }) {
   const taskHint = h(doc, 'p', { class: 'hint task-hint' });
   const options = h(doc, 'div', { class: 'stack' });
   const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Items' });
-  const count = h(doc, 'span', { class: 'count num' });
-  const all = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'All' });
-  all.addEventListener('click', () => { current().rows.forEach((row) => local.selection.add(row.key)); render(); });
-  const none = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'None' });
-  none.addEventListener('click', () => { local.selection.clear(); render(); });
-  const review = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Review' });
-  review.addEventListener('click', () => {
+  const selectBar = createSelectBar(doc, {
+    onChange: (on) => {
+      if (on) current().rows.forEach((row) => local.selection.add(row.key));
+      else local.selection.clear();
+      render();
+    },
+  });
+  const go = h(doc, 'button', { class: 'btn primary go', type: 'button', text: 'Apply' });
+  go.addEventListener('click', () => {
     const rows = current().rows.filter((row) => local.selection.has(row.key));
     if (rows.length) app.prepareActionReview('tidy', rows);
   });
   const empty = h(doc, 'p', { class: 'empty', hidden: true });
   replace(picker,
-    h(doc, 'div', { class: 'view tight' }, h(doc, 'h2', { text: 'Tidy up' }),
+    h(doc, 'div', { class: 'view tight' },
       h(doc, 'p', { class: 'lede', text: 'Nothing here deletes messages. Starred chats are skipped.' }), taskList, taskHint, options),
-    h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, all, none, count), list, empty,
-    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'span', { class: 'grow' }), review));
+    selectBar.element, list, empty,
+    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'span', { class: 'grow' }), go));
 
   const current = () => tasks(app, local.settings).find((task) => task.id === local.task);
 
@@ -7364,8 +7623,13 @@ function createTidyView({ doc, app }) {
       syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
       order = keys;
     }
-    setText(count, `${formatCount(local.selection.size)} of ${formatCount(task.rows.length)} selected`);
-    review.disabled = local.selection.size === 0;
+    selectBar.update({ selected: local.selection.size, selectable: task.rows.length, label: `Select all ${formatCount(task.rows.length)}`, countText: `${formatCount(local.selection.size)} ticked` });
+    // The button names what it does: "Leave 2", "Mark 12 read".
+    const n = formatCount(local.selection.size);
+    const verbs = { close: `Close ${n}`, leave: `Leave ${n}`, 'leave-silent': `Leave ${n}`, 'cancel-request': `Cancel ${n}`, 'decline-request': `Decline ${n}`, 'reject-request': `Clear ${n}`, 'mark-read': `Mark ${n} read` };
+    setText(go, local.selection.size ? (verbs[task.rows[0]?.action] ?? `Apply ${n}`) : 'Apply');
+    go.className = `btn go ${task.leave ? 'danger' : 'primary'}`;
+    go.disabled = local.selection.size === 0 || app.isRunning();
     empty.hidden = task.rows.length > 0;
     setText(empty, 'Nothing to tidy here.');
   }

@@ -4,6 +4,7 @@ import { h, replace, setText } from '../dom.js';
 import { icon } from '../icons.js';
 import { formatCount } from '../../engine/review.js';
 import { createActionFlow, ACTION_LABELS } from './action-flow.js';
+import { createSelectBar } from '../select-bar.js';
 import { monthYear } from './dm-cleaner.js';
 import { stableOrder, syncChildren } from '../stable-list.js';
 
@@ -54,22 +55,24 @@ export function createTidyView({ doc, app }) {
   const taskHint = h(doc, 'p', { class: 'hint task-hint' });
   const options = h(doc, 'div', { class: 'stack' });
   const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Items' });
-  const count = h(doc, 'span', { class: 'count num' });
-  const all = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'All' });
-  all.addEventListener('click', () => { current().rows.forEach((row) => local.selection.add(row.key)); render(); });
-  const none = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'None' });
-  none.addEventListener('click', () => { local.selection.clear(); render(); });
-  const review = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Review' });
-  review.addEventListener('click', () => {
+  const selectBar = createSelectBar(doc, {
+    onChange: (on) => {
+      if (on) current().rows.forEach((row) => local.selection.add(row.key));
+      else local.selection.clear();
+      render();
+    },
+  });
+  const go = h(doc, 'button', { class: 'btn primary go', type: 'button', text: 'Apply' });
+  go.addEventListener('click', () => {
     const rows = current().rows.filter((row) => local.selection.has(row.key));
     if (rows.length) app.prepareActionReview('tidy', rows);
   });
   const empty = h(doc, 'p', { class: 'empty', hidden: true });
   replace(picker,
-    h(doc, 'div', { class: 'view tight' }, h(doc, 'h2', { text: 'Tidy up' }),
+    h(doc, 'div', { class: 'view tight' },
       h(doc, 'p', { class: 'lede', text: 'Nothing here deletes messages. Starred chats are skipped.' }), taskList, taskHint, options),
-    h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, all, none, count), list, empty,
-    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'span', { class: 'grow' }), review));
+    selectBar.element, list, empty,
+    h(doc, 'div', { class: 'footer-bar' }, h(doc, 'span', { class: 'grow' }), go));
 
   const current = () => tasks(app, local.settings).find((task) => task.id === local.task);
 
@@ -163,8 +166,13 @@ export function createTidyView({ doc, app }) {
       syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
       order = keys;
     }
-    setText(count, `${formatCount(local.selection.size)} of ${formatCount(task.rows.length)} selected`);
-    review.disabled = local.selection.size === 0;
+    selectBar.update({ selected: local.selection.size, selectable: task.rows.length, label: `Select all ${formatCount(task.rows.length)}`, countText: `${formatCount(local.selection.size)} ticked` });
+    // The button names what it does: "Leave 2", "Mark 12 read".
+    const n = formatCount(local.selection.size);
+    const verbs = { close: `Close ${n}`, leave: `Leave ${n}`, 'leave-silent': `Leave ${n}`, 'cancel-request': `Cancel ${n}`, 'decline-request': `Decline ${n}`, 'reject-request': `Clear ${n}`, 'mark-read': `Mark ${n} read` };
+    setText(go, local.selection.size ? (verbs[task.rows[0]?.action] ?? `Apply ${n}`) : 'Apply');
+    go.className = `btn go ${task.leave ? 'danger' : 'primary'}`;
+    go.disabled = local.selection.size === 0 || app.isRunning();
     empty.hidden = task.rows.length > 0;
     setText(empty, 'Nothing to tidy here.');
   }

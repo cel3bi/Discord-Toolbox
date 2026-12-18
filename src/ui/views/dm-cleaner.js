@@ -1,6 +1,7 @@
-// DM Cleaner: find, pick, choose what goes and what happens after, review,
-// run. Forms are built once per step so typing never loses focus; live parts
-// (counts, progress, strips) update in place.
+// DM Cleaner: find and tick chats, choose what goes and what happens after,
+// then Delete: one confirm and it runs, as in Insta Toolbox. The dry run is
+// an optional look first. Forms are built once per step so typing never loses
+// focus; live parts (counts, progress, strips) update in place.
 
 import { h, replace, setText } from '../dom.js';
 import { icon } from '../icons.js';
@@ -10,8 +11,9 @@ import { QUICK_PICKS } from '../../engine/presets.js';
 import { AFTER_ACTIONS, formatCount } from '../../engine/review.js';
 import { REASON_TEXT } from '../app.js';
 import { afterSummary, DELETE_CHOICES, deleteChoice, SHOW, showCount, showFor, THEN_CHOICES } from '../cleaner-choices.js';
+import { ARM_DELAY_MS, afterLine } from '../confirm-sheet.js';
+import { createSelectBar } from '../select-bar.js';
 import { renderIfChanged, stableOrder, syncChildren } from '../stable-list.js';
-import { ARM_DELAY_MS } from './action-flow.js';
 
 const STRIP_CELLS = 24;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -156,7 +158,7 @@ export function createDmCleanerView({ doc, app }) {
 
     const groups = [...new Set(QUICK_PICKS.map((pick) => pick.group))];
     const picksBody = h(doc, 'div', { class: 'panel-body' },
-      h(doc, 'p', { class: 'lede', text: 'Ticks the chats and fills in the choices below. You still check the dry run first. Starred chats are never picked.' }),
+      h(doc, 'p', { class: 'lede', text: 'Ticks the chats and fills in the choices below. Nothing runs until you press Delete and confirm. Starred chats are never picked.' }),
       groups.map((group) => h(doc, 'div', { role: 'group', 'aria-label': group },
         h(doc, 'h3', { class: 'pick-group', text: group }),
         QUICK_PICKS.filter((pick) => pick.group === group).map((pick) => {
@@ -189,7 +191,7 @@ export function createDmCleanerView({ doc, app }) {
       const bodyId = `dt-chats-${entry.id}`;
       entry.body.id = bodyId;
       entry.body.hidden = true;
-      const button = h(doc, 'button', { class: 'btn small toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': bodyId },
+      const button = h(doc, 'button', { class: 'toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': bodyId },
         icon(doc, entry.iconName, { size: 16 }), entry.label, h(doc, 'span', { class: 'toggle-count num', hidden: true }));
       button.addEventListener('click', () => openPanel(openId === entry.id ? null : entry.id));
       return button;
@@ -212,20 +214,15 @@ export function createDmCleanerView({ doc, app }) {
     const top = h(doc, 'div', { class: 'view tight' }, interrupted,
       h(doc, 'div', { class: 'search' }, icon(doc, 'search'), search),
       chipRow, groupsHint,
-      h(doc, 'div', { class: 'toggles' }, toggles),
+      h(doc, 'div', { class: 'tool-row' }, toggles),
       panels.map((entry) => entry.body), progress, pickNote);
 
-    const selectionCount = h(doc, 'span', { class: 'count num', 'aria-live': 'polite' });
-    const selectAll = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'Select all' });
-    selectAll.addEventListener('click', () => app.selectVisible('all'));
-    const clear = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'Clear' });
-    clear.addEventListener('click', () => app.selectVisible('none'));
-    const toolbar = h(doc, 'div', { class: 'toolbar', role: 'toolbar', 'aria-label': 'Selection' }, selectAll, clear, selectionCount);
+    const selectBar = createSelectBar(doc, { onChange: (on) => app.selectVisible(on ? 'all' : 'none') });
     if (state.activePick) openPanel('picks');
     const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Chats' });
     const empty = h(doc, 'div', { class: 'empty', hidden: true });
 
-    // The action bar: how much goes, what happens after, and the dry run.
+    // The action bar: how much goes, what happens after, and Delete.
     const deleteSelect = h(doc, 'select', { class: 'input', id: 'dt-delete-choice' },
       DELETE_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })),
       h(doc, 'option', { value: 'custom', text: 'Custom…' }));
@@ -238,20 +235,23 @@ export function createDmCleanerView({ doc, app }) {
       THEN_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })));
     thenSelect.addEventListener('change', () => app.setAfter({ default: thenSelect.value }));
     const actionHint = h(doc, 'p', { class: 'action-hint', 'aria-live': 'polite' });
-    const options = h(doc, 'button', { class: 'btn quiet small', type: 'button' }, icon(doc, 'sliders', { size: 16 }), 'More options');
+    const options = h(doc, 'button', { class: 'btn quiet small options', type: 'button', 'aria-label': 'More options', title: 'More options: dates, kinds, backup, after-actions' },
+      icon(doc, 'sliders', { size: 16 }), h(doc, 'span', { class: 'label', text: 'Options' }));
     options.addEventListener('click', () => app.setStep('scope'));
-    const next = h(doc, 'button', { class: 'btn primary', type: 'button' }, 'Dry run', icon(doc, 'chevronRight', { size: 18 }));
-    next.addEventListener('click', () => app.setStep('review'));
+    const dryRun = h(doc, 'button', { class: 'btn quiet small', type: 'button', text: 'Dry run', title: 'Count exactly what would go first. Changes nothing.' });
+    dryRun.addEventListener('click', () => app.setStep('review'));
+    const next = h(doc, 'button', { class: 'btn danger go', type: 'button', text: 'Delete' });
+    next.addEventListener('click', () => app.askToDelete());
     const footer = h(doc, 'div', { class: 'footer-bar action-bar' },
       h(doc, 'div', { class: 'action-fields' },
         h(doc, 'label', { class: 'field', for: 'dt-delete-choice' }, h(doc, 'span', { class: 'field-label', text: 'Delete' }), deleteSelect),
         h(doc, 'label', { class: 'field', for: 'dt-then-choice' }, h(doc, 'span', { class: 'field-label', text: 'Then' }), thenSelect)),
       actionHint,
-      h(doc, 'div', { class: 'action-buttons' }, options, h(doc, 'span', { class: 'grow' }), next));
-    replace(stage, top, toolbar, list, empty, footer);
+      h(doc, 'div', { class: 'action-buttons' }, options, dryRun, h(doc, 'span', { class: 'grow' }), next));
+    replace(stage, top, selectBar.element, list, empty, footer);
     parts = {
-      progressText, bar, progress, pickNote, interrupted, selectionCount, list, empty, next, toggles, chips, groupsHint,
-      deleteSelect, thenSelect, actionHint, selectAll,
+      progressText, bar, progress, pickNote, interrupted, selectBar, list, empty, next, dryRun, toggles, chips, groupsHint,
+      deleteSelect, thenSelect, actionHint,
       pickButtons: [...picksBody.querySelectorAll('.pick-option')], rows: new Map(), order: [], pick: state.activePick,
     };
     updateChats(app.state, { reset: true });
@@ -346,13 +346,13 @@ export function createDmCleanerView({ doc, app }) {
     if (state.interrupted) {
       parts.interrupted.hidden = false;
       const job = state.interrupted;
-      const review = h(doc, 'button', { class: 'btn small primary', type: 'button', text: 'Review the rest' });
+      const review = h(doc, 'button', { class: 'btn small primary', type: 'button', text: 'Finish the rest' });
       review.addEventListener('click', () => app.reviewInterrupted());
       const discard = h(doc, 'button', { class: 'btn small quiet', type: 'button', text: 'Discard' });
       discard.addEventListener('click', () => app.discardInterrupted());
       replace(parts.interrupted, h(doc, 'div', { class: 'notice warning' }, icon(doc, 'alert'),
         h(doc, 'div', { class: 'stack' },
-          h(doc, 'span', {}, h(doc, 'strong', { text: 'A run was interrupted. ' }), `It covered ${job.review.items.length} chats and needs a new review before it continues. Nothing runs on its own.`),
+          h(doc, 'span', {}, h(doc, 'strong', { text: 'A run was interrupted. ' }), `It covered ${job.review.items.length} chats. Finish the rest asks you once more before it runs. Nothing runs on its own.`),
           h(doc, 'div', { class: 'row-flex' }, review, discard))));
     } else parts.interrupted.hidden = true;
 
@@ -408,9 +408,12 @@ export function createDmCleanerView({ doc, app }) {
     const selected = app.selectedConversations();
     const hidden = selected.filter((c) => !byId.has(c.id)).length;
     const selectable = visible.filter((c) => !app.isProtected(c)).length;
-    setText(parts.selectAll, selectable === visible.length ? `Select all ${formatCount(visible.length)}` : `Select ${formatCount(selectable)} unstarred`);
-    parts.selectAll.disabled = selectable === 0;
-    setText(parts.selectionCount, `${formatCount(selected.length)} selected${hidden ? ` · ${formatCount(hidden)} not shown` : ''}`);
+    parts.selectBar.update({
+      selected: selected.length - hidden,
+      selectable,
+      label: selectable === visible.length ? `Select all ${formatCount(visible.length)}` : `Select ${formatCount(selectable)} unstarred`,
+      countText: `${formatCount(selected.length)} ticked${hidden ? ` · ${formatCount(hidden)} not shown` : ''}`,
+    });
 
     // The action bar.
     const choice = deleteChoice(state.scope);
@@ -424,10 +427,11 @@ export function createDmCleanerView({ doc, app }) {
       const after = afterSummary(selected, state.after);
       setText(parts.actionHint, `${what} After cleaning: ${after}.`);
     } else {
-      setText(parts.actionHint, 'Tick the chats to clean. Nothing changes before the dry run.');
+      setText(parts.actionHint, 'Tick the chats to clean. Delete asks once before anything changes.');
     }
-    setText(parts.next.firstChild, selected.length ? `Dry run: ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` : 'Dry run');
-    parts.next.disabled = selected.length === 0;
+    setText(parts.next, selected.length ? `Delete in ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` : 'Delete');
+    parts.next.disabled = selected.length === 0 || app.isRunning();
+    parts.dryRun.disabled = selected.length === 0;
 
     parts.empty.hidden = visible.length > 0;
     if (!visible.length) {
@@ -574,11 +578,13 @@ export function createDmCleanerView({ doc, app }) {
       })));
     const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'What goes');
     back.addEventListener('click', () => app.setStep('scope'));
-    const next = h(doc, 'button', { class: 'btn primary', type: 'button' }, 'Dry run and review', icon(doc, 'chevronRight', { size: 18 }));
-    next.addEventListener('click', () => app.setStep('review'));
+    const dryRun = h(doc, 'button', { class: 'btn quiet', type: 'button', text: 'Dry run' });
+    dryRun.addEventListener('click', () => app.setStep('review'));
+    const go = h(doc, 'button', { class: 'btn danger', type: 'button', text: `Delete in ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` });
+    go.addEventListener('click', () => app.askToDelete());
     replace(stage, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'What happens after' }),
       h(doc, 'p', { class: 'lede', text: 'After-actions only run once a chat’s wipe has finished and been verified.' }), defaults, extras, overrides),
-    h(doc, 'div', { class: 'footer-bar' }, back, h(doc, 'span', { class: 'grow' }), next));
+    h(doc, 'div', { class: 'footer-bar' }, back, h(doc, 'span', { class: 'grow' }), dryRun, go));
     parts = {};
   }
 
@@ -601,12 +607,15 @@ export function createDmCleanerView({ doc, app }) {
         const bar = h(doc, 'div', { class: 'bar', role: 'progressbar', 'aria-label': 'Dry run', 'aria-valuemin': '0', 'aria-valuemax': '100' }, h(doc, 'span'));
         const error = h(doc, 'div', { class: 'notice danger', hidden: true });
         replace(parts.holder, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Dry run' }),
-          h(doc, 'p', { class: 'lede', text: 'Counting what would go. Nothing is changed.' }), h(doc, 'div', { class: 'progress' }, text, bar), error));
+          h(doc, 'p', { class: 'lede', text: 'Counting what would go. Nothing is changed. You don’t have to wait: Delete now asks once and starts.' }),
+          h(doc, 'div', { class: 'progress' }, text, bar), error));
         const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'Chats');
         back.addEventListener('click', () => app.setStep('chats'));
         const retry = h(doc, 'button', { class: 'btn', type: 'button', text: 'Try again', hidden: true });
         retry.addEventListener('click', () => app.startDryRun());
-        replace(parts.footer, back, h(doc, 'span', { class: 'grow' }), retry);
+        const now = h(doc, 'button', { class: 'btn danger', type: 'button', text: 'Delete now' });
+        now.addEventListener('click', () => app.askToDelete());
+        replace(parts.footer, back, h(doc, 'span', { class: 'grow' }), retry, now);
         Object.assign(parts, { built: key, text, bar, error, retry });
       }
       setText(parts.text, `${dry.done} of ${dry.total} chats counted`);
@@ -619,19 +628,13 @@ export function createDmCleanerView({ doc, app }) {
     if (parts.built !== key) {
       const totals = review.totals;
       const fact = (label, value, danger = false) => h(doc, 'div', {}, h(doc, 'dt', { text: label }), h(doc, 'dd', { class: danger ? 'danger' : '', text: value }));
-      const n = (count, one, many) => `${formatCount(count)} ${count === 1 ? one : many}`;
-      const afterBits = [
-        totals.closes ? `${n(totals.closes, 'chat', 'chats')} closed` : null, totals.unfriends ? `${n(totals.unfriends, 'person', 'people')} unfriended` : null,
-        totals.blocks ? `${n(totals.blocks, 'person', 'people')} blocked` : null, totals.ignores ? `${n(totals.ignores, 'person', 'people')} ignored` : null,
-        totals.leaves ? `${n(totals.leaves, 'group', 'groups')} left` : null, totals.mutes ? `${n(totals.mutes, 'chat', 'chats')} muted` : null,
-      ].filter(Boolean);
       const anyEstimate = review.items.some((item) => !item.expected.exact);
       const facts = h(doc, 'dl', { class: 'facts' },
         fact('Chats', formatCount(totals.conversations)),
         fact('My messages to delete', `${anyEstimate ? 'about ' : ''}${formatCount(totals.messages)}`, totals.messages > 0),
         totals.reactions ? fact('My reactions to remove', formatCount(totals.reactions)) : null,
         fact('Time, at this speed', review.estimateMs ? `about ${formatDuration(review.estimateMs)}` : 'under a minute'),
-        fact('After', afterBits.length ? afterBits.join(', ') : 'Nothing else'),
+        fact('After', afterLine(totals)),
         fact('Account', review.accountName || 'This account'));
       const items = h(doc, 'ul', { class: 'list', 'aria-label': 'Chats in this run' }, review.items.map((item) => {
         const after = AFTER_ACTIONS[item.after]?.label ?? item.after;
@@ -644,23 +647,16 @@ export function createDmCleanerView({ doc, app }) {
       }));
       const legend = h(doc, 'div', { class: 'legend', 'aria-hidden': 'true' },
         h(doc, 'span', {}, h(doc, 'i'), 'one of my messages that goes'), h(doc, 'span', {}, h(doc, 'i', { dataset: { s: 'kept' } }), 'stays'));
-      const confirm = review.confirmation.required ? (() => {
-        const input = h(doc, 'input', { class: 'input', type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': `Type ${review.confirmation.phrase} to confirm`, 'aria-describedby': 'dt-confirm-help', value: state.typed });
-        input.addEventListener('input', () => app.setTyped(input.value));
-        return h(doc, 'div', { class: 'confirm-box' },
-          h(doc, 'p', { id: 'dt-confirm-help' }, 'This is a big run. Type ', h(doc, 'code', { text: review.confirmation.phrase }), ' to unlock it.'),
-          input);
-      })() : null;
       const until = new Date(review.expiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       const expires = h(doc, 'p', { class: 'small muted', text: `Only this plan can run, on this account, until ${until}. Change anything and it needs a new dry run.` });
       replace(parts.holder, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'Review' }),
-        h(doc, 'p', { class: 'lede', text: app.describeScope() }), facts, confirm, expires, legend), items);
+        h(doc, 'p', { class: 'lede', text: app.describeScope() }), facts, expires, legend), items);
       const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'Chats');
       back.addEventListener('click', () => app.setStep('chats'));
       const label = totals.messages > 0 ? `Delete ${formatCount(totals.messages)} messages` : 'Run';
       const start = h(doc, 'button', { class: `btn ${totals.messages > 0 || totals.blocks || totals.unfriends ? 'danger' : 'primary'}`, type: 'button', text: label });
-      // The start button sits where "Dry run" was. It stays off for a moment so
-      // a double click on "Dry run" can't land on it.
+      // The start button sits near where "Dry run" was. It stays off for a
+      // moment so a double click on "Dry run" can't land on it.
       const arming = { armed: false };
       start.addEventListener('click', () => { if (arming.armed) app.startRun(); });
       doc.defaultView?.setTimeout(() => {
@@ -674,10 +670,7 @@ export function createDmCleanerView({ doc, app }) {
     const ready = app.canStart();
     parts.start.disabled = !ready || !parts.arming.armed;
     let why = '';
-    if (!ready) {
-      if (Date.now() >= review.expiresAt) why = 'This review expired. Go back and run the dry run again.';
-      else if (review.confirmation.required) why = `Type ${review.confirmation.phrase} above to unlock.`;
-    }
+    if (!ready && Date.now() >= review.expiresAt) why = 'This dry run is over 30 minutes old. Go back and press Delete.';
     setText(parts.reason, why);
     parts.reason.hidden = !why;
   }
@@ -725,17 +718,20 @@ export function createDmCleanerView({ doc, app }) {
     const t = run.totals ?? {};
     const paused = run.status === 'paused';
     setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Running');
+    const known = state.review.totals.known !== false;
     const expected = state.review.totals.messages;
     const done = (t.deleted ?? 0) + (t.alreadyGone ?? 0);
-    const remaining = Math.max(0, expected - done);
-    const eta = run.pace > 0 ? `about ${formatDuration((remaining / run.pace) * 60_000)} left` : 'working out the time left';
+    const remaining = known ? Math.max(0, expected - done) : 0;
+    const chatsLeft = run.tasks.filter((task) => ['pending', 'running'].includes(task.status)).length;
+    const eta = !known ? `${formatCount(chatsLeft)} ${chatsLeft === 1 ? 'chat' : 'chats'} to go`
+      : run.pace > 0 ? `about ${formatDuration((remaining / run.pace) * 60_000)} left` : 'working out the time left';
     const bad = (t.failed ?? 0) + (t.uncertain ?? 0);
     replace(parts.line,
       h(doc, 'span', {}, h(doc, 'strong', { text: formatCount(t.deleted ?? 0) }), ' deleted'),
       t.alreadyGone ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount(t.alreadyGone) }), ' already gone') : null,
       (t.skipped || t.kept) ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount((t.skipped ?? 0) + (t.kept ?? 0)) }), ' skipped or kept') : null,
       bad ? h(doc, 'span', { class: 'bad' }, h(doc, 'strong', { text: formatCount(bad) }), ' failed or uncertain') : null,
-      h(doc, 'span', { text: paused ? 'paused' : `${run.pace} a minute, ${remaining ? eta : 'nearly done'}` }));
+      h(doc, 'span', { text: paused ? 'paused' : `${run.pace} a minute, ${!known || remaining ? eta : 'nearly done'}` }));
     replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
     parts.pause.className = paused ? 'btn primary' : 'btn';
     let notice = null;
@@ -751,7 +747,8 @@ export function createDmCleanerView({ doc, app }) {
       row.li.dataset.state = task.status;
       if (task.status === 'running') row.li.setAttribute('aria-current', 'true'); else row.li.removeAttribute('aria-current');
       updateStrip(row.cells, runCells(task, row.item.expected.messages));
-      setText(row.figure, `${formatCount(task.deleted + task.alreadyGone)} of ${row.item.expected.exact ? '' : '~'}${formatCount(row.item.expected.messages)}`);
+      const cleared = formatCount(task.deleted + task.alreadyGone);
+      setText(row.figure, row.item.expected.known === false ? `${cleared} deleted` : `${cleared} of ${row.item.expected.exact ? '' : '~'}${formatCount(row.item.expected.messages)}`);
       const result = taskResult(task);
       setText(row.result, result.text + (task.reactions ? ` · ${task.reactions} reactions removed` : ''));
       row.result.dataset.tone = result.tone;
@@ -800,8 +797,8 @@ export function createDmCleanerView({ doc, app }) {
         h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: task.name }),
           h(doc, 'span', { class: 'figure num', text: `${formatCount(task.deleted)} deleted${task.failed ? ` · ${task.failed} failed` : ''}${task.uncertain ? ` · ${task.uncertain} uncertain` : ''}` })),
         strip(doc, runCells(task, expected)),
-        h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }),
-        afterText ? h(doc, 'span', { class: 'after', text: afterText }) : null);
+        h(doc, 'div', { class: 'foot' }, h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }),
+          afterText ? h(doc, 'span', { class: 'after', text: afterText }) : null));
     }));
     const facts = [fact('Already gone', t.alreadyGone), fact('Skipped or kept', t.skipped + t.kept), fact('Failed or uncertain', t.failed + t.uncertain, 'danger'),
       fact('Reactions removed', t.reactions), fact('Unpinned', t.unpinned)].filter(Boolean);

@@ -11,7 +11,7 @@ Discord Toolbox is one Tampermonkey userscript. The engine is a set of small ES 
 | `requests.js` | Runs one request under the pacer: honours `retry_after`, waits for the search index, retries network errors twice. | No (it calls the client) |
 | `discovery.js` | Finds conversations: open DMs, closed DMs with people (`/users/@me/dms/{id}`), every chat the user wrote in (the DM-wide search) and data-package channels. Counts the user's messages. Reads only. | Through the client |
 | `planner.js` | The dry run: what a run would delete, keep and un-react, per chat, plus the time estimate. Reads only. | Through the client |
-| `review.js` | Freezes a plan into a review. Works out the typed confirmation and turns a review into a one-time, in-memory grant. | No |
+| `review.js` | Freezes a plan into a review and turns a confirmed review into a one-time, in-memory grant. | No |
 | `run-controller.js` | Runs a review. Deletes only the user's own in-scope messages, verifies each reply, runs after-actions only after a verified wipe, pauses on captchas and stops on sign-out or an account change. | Through the client |
 | `checkpoint-store.js` | Saves progress after each batch. A restored run comes back paused and needs a new review. | No (Tampermonkey storage) |
 | `history-log.js` | Run records and friend-list backups, with JSON and CSV export. Never stores message text. | No |

@@ -350,7 +350,7 @@ The palette is graphite tuned away from Discord's blue greys, with one teal for 
 
 **Display Font:** none (the panel has no display tier)
 **Body Font:** Segoe UI Variable Text (with Segoe UI, system-ui, -apple-system, Helvetica Neue, Arial, sans-serif)
-**Label/Mono Font:** ui-monospace (with Cascadia Mono, Consolas, monospace), used only for the typed confirmation phrase
+**Label/Mono Font:** none (there is no typed confirmation phrase)
 
 **Character:** the platform's own UI face, so the panel reads as a tool on the desk rather than a brand. Two weights and line heights on a 4px grid keep it dense and calm.
 
@@ -404,10 +404,12 @@ Escape or the close button closes it. All of it is saved with the layout.
 
 DM Cleaner's chat list is one screen:
 - search, then a Show row (All, Friends, Not friends, Groups) as a segmented control with counts;
-- the Filters, Presets and Find older toggles;
-- the sticky selection toolbar (Select all N, Clear, "N selected · M not shown");
+- the Filters, Presets and Find older toggles as one quiet row of text buttons;
+- the sticky select bar: one box lined up with the rows' boxes (ticks or clears every chat shown, a dash when some are ticked) and "N ticked · M not shown";
 - the rows, which keep their order while background work runs: new rows join at the end, and only a new filter, search or preset re-sorts;
-- a sticky action bar with two labelled selects side by side (Delete, Then), one muted line saying what happens to each kind, and "More options" beside the primary "Dry run: N chats".
+- a sticky action bar with two labelled selects side by side (Delete, Then), one muted line saying what happens to each kind, quiet Options and Dry run buttons, and the danger "Delete in N chats".
+
+Delete opens the confirm sheet over the panel: a dimmed scrim, a raised card with the question as its heading ("Delete your messages?", "Unfriend 3 people?"), label and value pairs (chats, what goes, my messages, then, account), one muted line of notes, and Cancel beside the action. Focus starts on Cancel and stays in the sheet; Escape cancels. The action button waits 0.7 s before it takes a click.
 
 More options opens the detailed What goes and After pages. The review's way back returns to the list.
 
@@ -464,9 +466,9 @@ Borders are 1px everywhere, except checkbox and radio borders, which are 1.5px. 
 Plain, bordered, 44px and quick to read.
 - **Shape:** gently rounded (8px).
 - **Default:** a raised fill, ink text and a 1px Control Edge border. Type is 600 14px and padding is 0 16px. On hover the border darkens to ink. Used for Download report, Try again, Skip, Stop and Pause.
-- **Primary:** a teal fill and border with On Teal text, deepening to Deep Teal on hover. Used for every "Next: …" button, "Dry run and review", "I understand", "Back to chats" and "Done". The pause button turns primary when it reads Resume.
-- **Danger:** a Delete Red fill with white text that brightens slightly (1.08) on hover. It is only the final commit of a review that deletes, unfriends or blocks, such as "Delete 16 messages", or "Apply N changes" when the changes are dangerous.
-- **Quiet:** transparent with muted text and 0 12px padding. Hover gives a sunken wash and ink text. Used for the way back (with a chevron-left), the selection tools (Select all, Clear), More options, Discard and Clear History.
+- **Primary:** a teal fill and border with On Teal text, deepening to Deep Teal on hover. Used for every "Next: …" button, "I understand", "Back to chats", "Done" and People or Tidy up actions that are easy to take back, such as "Mark 12 read". The pause button turns primary when it reads Resume.
+- **Danger:** a Delete Red fill with white text that brightens slightly (1.08) on hover. It marks the buttons that delete, unfriend, block or leave: "Delete in N chats", "Delete now", "Unfriend 3", "Leave 2", and the confirm sheet's action for them.
+- **Quiet:** transparent with muted text and 0 12px padding. Hover gives a sunken wash and ink text. Used for the way back (with a chevron-left), Options, Dry run, Discard and Clear History.
 - **Small:** 13px type and 0 12px padding, still 44px tall.
 - **Disabled:** 45% opacity and a not-allowed cursor. The footer explains why.
 - **Icons:** a chevron-right trails "Next" labels. Skip, Stop, Pause and Resume, Download and Undo lead with an icon.

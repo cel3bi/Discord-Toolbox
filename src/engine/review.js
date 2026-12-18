@@ -1,6 +1,6 @@
 // The review freezes a run: the account, the exact conversations, the scope and
-// the after-actions. A run can only start from a review, and big runs need a
-// typed confirmation. Nothing here is ever stored as permission.
+// the after-actions. A run can only start from a review the user confirmed
+// once, in the panel. Nothing here is ever stored as permission.
 
 import { isSnowflake } from './snowflake.js';
 
@@ -16,7 +16,6 @@ export const AFTER_ACTIONS = Object.freeze({
 });
 
 export const REVIEW_TTL_MS = 30 * 60_000;
-export const TYPED_CONFIRMATION_MESSAGES = 500;
 
 // The after-action that applies to one conversation, after the row override.
 export function resolveAfterAction(item, fallback = 'keep') {
@@ -85,11 +84,10 @@ export function reviewTotals(items) {
   return totals;
 }
 
-export function confirmationFor(totals) {
-  const required = totals.messages > TYPED_CONFIRMATION_MESSAGES || totals.unfriends > 0 || totals.blocks > 0;
-  if (!required) return { required: false, phrase: null };
-  if (totals.messages > 0) return { required: true, phrase: `DELETE ${formatCount(totals.messages)}` };
-  return { required: true, phrase: `CONFIRM ${formatCount(totals.people || totals.conversations)}` };
+// One confirm in the panel is the confirmation, as in Insta Toolbox: no run
+// needs a typed phrase. Kept as a field so saved checkpoints still read.
+export function confirmationFor() {
+  return { required: false, phrase: null };
 }
 
 // plan: { accountId, accountName, tool, scope, defaultAfter, allowPartialAfter, items: [...] }
@@ -112,6 +110,9 @@ export function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, es
       expected: {
         messages: Math.max(0, Number(item.expected?.messages) || 0),
         exact: item.expected?.exact !== false,
+        // False when the count is not known yet (a run started without a dry
+        // run, on a chat that was not counted): the run counts as it goes.
+        known: item.expected?.known !== false,
         kept: Math.max(0, Number(item.expected?.kept) || 0),
         reactions: Math.max(0, Number(item.expected?.reactions) || 0),
       },
@@ -126,6 +127,7 @@ export function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, es
     };
   });
   const totals = reviewTotals(items);
+  totals.known = items.every((item) => item.expected.known);
   const body = {
     tool: plan.tool ?? 'dm-cleaner',
     accountId: plan.accountId,
@@ -139,7 +141,7 @@ export function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, es
     id: fnv1a(JSON.stringify(body)),
     ...body,
     totals,
-    confirmation: confirmationFor(totals),
+    confirmation: confirmationFor(),
     estimateMs: Math.max(0, Math.round(estimateMs)),
     reviewedAt: now,
     expiresAt: now + ttlMs,
@@ -147,21 +149,12 @@ export function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, es
   return deepFreeze(review);
 }
 
-function normalizePhrase(value) {
-  return String(value ?? '').trim().toUpperCase().replace(/\s+/g, ' ').replace(/,/g, '');
-}
-
-export function phraseMatches(review, typed) {
-  if (!review.confirmation.required) return true;
-  return normalizePhrase(typed) === normalizePhrase(review.confirmation.phrase);
-}
-
-// Turns a review into a one-time grant to run it. Grants live in memory only.
-export function authorizeRun(review, { typed, accountId, now = Date.now() } = {}) {
+// Turns a confirmed review into a one-time grant to run it. Grants live in
+// memory only.
+export function authorizeRun(review, { accountId, now = Date.now() } = {}) {
   if (!review || review.version !== 1) throw new Error('review-required');
   if (now >= review.expiresAt) throw new Error('review-expired');
   if (accountId !== review.accountId) throw new Error('account-changed');
-  if (!phraseMatches(review, typed)) throw new Error('phrase-mismatch');
   return Object.freeze({ reviewId: review.id, accountId: review.accountId, grantedAt: now });
 }
 

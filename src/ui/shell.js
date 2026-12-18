@@ -4,6 +4,7 @@
 // visible move handle, both bottom corners resize, and everything works with
 // the keyboard too.
 
+import { createConfirmSheet } from './confirm-sheet.js';
 import { h, replace, setText } from './dom.js';
 import { icon, logoMark } from './icons.js';
 import {
@@ -133,8 +134,10 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     field('Launcher', launcherSize.group),
     h(doc, 'div', { class: 'pop-foot' }, h(doc, 'p', { class: 'hint', text: 'Drag the header or the move handle to move the panel, and either bottom corner to resize it. Double-click the header to dock it again.' }), resetLook));
 
+  const sheet = createConfirmSheet({ doc, app });
   const panel = h(doc, 'aside', { class: 'panel', 'aria-label': 'Discord Toolbox', hidden: true },
-    header, tablist, status, firstRun, gate, body, credit, resizeStart, resizeEnd, popover);
+    header, tablist, status, firstRun, gate, body, credit, resizeStart, resizeEnd, popover, sheet.element);
+  const behindSheet = [header, tablist, status, firstRun, gate, body, credit, resizeStart, resizeEnd, popover];
   const root = h(doc, 'div', { class: 'root' }, launcher, panel);
   shadow.append(h(doc, 'style', { text: PANEL_CSS }), root);
 
@@ -259,6 +262,13 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     event.preventDefault();
     selectTab(tabButtons[next].dataset.view, { focus: true });
   });
+  // Escape cancels the confirm wherever focus is in the panel.
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && app.state.confirm) {
+      event.stopPropagation();
+      app.cancelConfirm();
+    }
+  });
   collapse.addEventListener('click', () => setOpen(false));
   customizeButton.addEventListener('click', () => setCustomize(popover.hidden));
   closeCustomize.addEventListener('click', () => setCustomize(false));
@@ -379,6 +389,13 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   win.addEventListener('pointercancel', end);
 
   function onShortcut(event) {
+    // While the confirm is open, Escape cancels it even if focus left the panel.
+    if (event.key === 'Escape' && app.state.confirm && !panel.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      app.cancelConfirm();
+      return;
+    }
     if (!app.state.settings.shortcut) return;
     if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyD') {
       event.preventDefault();
@@ -408,13 +425,16 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     setText(accountLine, state.account ? `Signed in as ${state.account.globalName || state.account.username}` : '');
     setText(status, state.status.text);
     status.dataset.tone = state.status.tone;
+    // The one confirm before a run sits over everything else in the panel.
+    const confirming = Boolean(state.confirm);
+    if (confirming && panel.hidden) setOpen(true, { focus: false });
+    for (const node of behindSheet) node.inert = confirming;
+    sheet.update(state);
     const run = state.run;
     if (run && (run.status === 'running' || run.status === 'paused')) {
-      const expected = state.review?.totals.messages || 1;
-      const done = (run.totals?.deleted ?? 0) + (run.totals?.alreadyGone ?? 0);
       badge.hidden = false;
       if (run.status === 'paused') replace(badge, icon(doc, 'pause', { size: 12 }));
-      else setText(badge, `${Math.min(99, Math.floor((done / expected) * 100))}%`);
+      else setText(badge, `${run.percent ?? 0}%`);
       launcher.setAttribute('aria-label', `Open Discord Toolbox. Run ${run.status}.`);
     } else {
       badge.hidden = true;

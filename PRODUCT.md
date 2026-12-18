@@ -21,7 +21,7 @@ A single Tampermonkey userscript. It is plain JavaScript with no framework and n
 
 ## Product Purpose
 
-- **What it does:** cleans up the user's own Discord DMs, with a dry run first and a frozen review before anything changes.
+- **What it does:** cleans up the user's own Discord DMs. Delete shows what goes and asks once, then runs; a dry run is there for an exact count first.
 - **What success means:**
   - the user can see exactly what will go;
   - they choose it deliberately;
@@ -34,7 +34,7 @@ A single Tampermonkey userscript. It is plain JavaScript with no framework and n
 - It uses Discord's own web requests, not UI clicking. That makes it fast, and it holds up when Discord moves a button.
 - It finds closed DMs without reopening them.
 - It never runs an after-action on a partial wipe.
-- Every run starts as a dry run with a frozen review. Big runs need typed confirmation.
+- Every run asks once, in a confirm that freezes it (owner, 2026-12-18: streamlined like Insta Toolbox; no typed phrase). The dry run is optional.
 - It is a sibling of Insta Toolbox by the same author.
 
 ## Operating Context
@@ -82,7 +82,7 @@ A single Tampermonkey userscript. It is plain JavaScript with no framework and n
 
 ## Product Principles
 
-1. **Show exactly what will happen before it happens.** Dry run, frozen review, typed confirmation for big runs.
+1. **Show exactly what will happen before it happens.** One confirm with the chats, what goes, the after-actions and the account; an optional dry run for exact counts.
 2. **Verified or not done.** A count is never proof. Uncertain stays uncertain.
 3. **The user is in control throughout.** Pause, resume, skip and stop always work. Captchas and verification go back to the user.
 4. **The tool disappears into the task.** Familiar controls and calm presence beside Discord's own UI.

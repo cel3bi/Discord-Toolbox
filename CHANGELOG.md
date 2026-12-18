@@ -16,3 +16,7 @@ The first version.
 - **Tidy up:** close, leave, clear requests and mark read, without deleting anything.
 - **History:** every run and dry run, undo where Discord allows, and JSON or CSV export.
 - **Settings:** speed, whitelist, defaults, theme, notifications, keyboard shortcut and rolling auto-clean.
+- **Panel:**
+  - move it by the header or a move handle, with the mouse or the arrow keys; it snaps to edges and never runs off the screen;
+  - resize it from either bottom corner, and double-click the header to dock it again;
+  - Customize: theme, accent, density, opacity and blur, size presets and launcher size.

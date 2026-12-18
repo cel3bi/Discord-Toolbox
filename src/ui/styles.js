@@ -437,10 +437,7 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .log .when { font-size: 12px; color: var(--dt-muted); }
 
 @container (max-width: 400px) {
-  .seg-full .seg-count { display: none; }
-}
-@container (max-width: 360px) {
-  .show-seg .seg-count { display: none; }
+  .seg-full .seg-count, .show-seg .seg-count { display: none; }
 }
 @container (max-width: 380px) {
   .chat { grid-template-columns: 44px minmax(0, 1fr) auto 44px; }

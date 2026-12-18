@@ -112,6 +112,32 @@ const SCENARIOS = [
     },
   },
   {
+    name: 'customize',
+    async run(page) {
+      await ready(page);
+      await app(page, "qa.handle.shell.customize(true);");
+    },
+  },
+  {
+    name: 'floating-ocean-compact',
+    async run(page) {
+      await ready(page);
+      const host = page.locator('#discord-toolbox-root');
+      await host.locator('button[aria-label="Customize the panel"]').click();
+      await host.locator('.swatch', { hasText: 'Ocean' }).click();
+      await host.locator('[aria-label="Density"] button', { hasText: 'Compact' }).click();
+      await host.locator('.pop-field button', { hasText: 'Compact' }).first().click();
+      await host.locator('button[aria-label="Close customize"]').click();
+      const handle = await host.locator('.handle').boundingBox();
+      if (handle) {
+        await page.mouse.move(handle.x + 20, handle.y + 20);
+        await page.mouse.down();
+        await page.mouse.move(handle.x - 260, handle.y + 120, { steps: 8 });
+        await page.mouse.up();
+      }
+    },
+  },
+  {
     name: 'people',
     async run(page) {
       await ready(page);
@@ -334,6 +360,39 @@ async function checkInteractions(browser, port) {
       return { size: app.state.selection.size, after: app.state.after.default };
     });
     if (pick.after !== 'unfriend-close' || pick.size < 1) problems.push(`quick pick did not apply (${JSON.stringify(pick)})`);
+    // Drag by the handle, then by the header; the panel stays inside the window.
+    const box = () => host.evaluate((el) => { const r = el.shadowRoot.querySelector('.panel').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, bottom: r.bottom, right: r.right }; });
+    const start = await box();
+    const handle = await host.locator('.handle').boundingBox();
+    await page.mouse.move(handle.x + 20, handle.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(handle.x - 300, handle.y + 500, { steps: 10 });
+    await page.mouse.up();
+    const moved = await box();
+    if (Math.abs(moved.x - start.x) < 200) problems.push('dragging the move handle did not move the panel');
+    if (moved.bottom > VIEWPORTS.desktop.height || moved.right > VIEWPORTS.desktop.width || moved.x < 0 || moved.y < 0) problems.push(`the panel left the window: ${JSON.stringify(moved)}`);
+    const corner = await host.locator('.resize.start').boundingBox();
+    await page.mouse.move(corner.x + 20, corner.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(corner.x - 100, corner.y + 20, { steps: 6 });
+    await page.mouse.up();
+    const resized = await box();
+    if (resized.w < moved.w + 60) problems.push('the left corner did not resize the panel');
+    await host.locator('.handle').focus();
+    await page.keyboard.press('ArrowUp');
+    const nudged = await box();
+    if (Math.round(nudged.y) !== Math.round(resized.y) - 12) problems.push('the arrow key did not move the panel 12 px');
+    const header = await host.locator('.brand').boundingBox();
+    await page.mouse.dblclick(header.x + 60, header.y + 10);
+    const docked = await box();
+    if (Math.round(docked.right) !== VIEWPORTS.desktop.width - 16) problems.push('double-clicking the header did not dock the panel');
+    await host.locator('button[aria-label="Customize the panel"]').click();
+    await host.locator('.swatch', { hasText: 'Rose' }).click();
+    const accent = await host.evaluate((el) => el.dataset.accent);
+    if (accent !== 'rose') problems.push(`the accent did not change (${accent})`);
+    await page.keyboard.press('Escape');
+    const popoverHidden = await host.evaluate((el) => el.shadowRoot.querySelector('.popover').hidden);
+    if (!popoverHidden) problems.push('Escape did not close Customize');
   } finally {
     await context.close();
   }

@@ -1,8 +1,14 @@
 // The floating toolbox: launcher, panel, top tabs, status line and credit.
 // Everything lives in one shadow root so Discord's styles never reach it.
+// Drag and resize follow Insta Toolbox: window-level pointer tracking, a
+// visible move handle, both bottom corners resize, and everything works with
+// the keyboard too.
 
 import { h, replace, setText } from './dom.js';
 import { icon, logoMark } from './icons.js';
+import {
+  applyPreset, constrain, DEFAULT_LOOK, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH,
+} from './layout.js';
 import { PANEL_CSS } from './styles.js';
 
 export const ROOT_ID = 'discord-toolbox-root';
@@ -14,27 +20,38 @@ export const TABS = Object.freeze([
   { id: 'settings', label: 'Settings' },
 ]);
 
-const WIDTH = { min: 340, max: 640 };
-const HEIGHT = { min: 360, max: 1100 };
+const ACCENT_NAMES = Object.freeze({ teal: 'Teal', ocean: 'Ocean', rose: 'Rose', slate: 'Slate' });
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function createShell({ doc, app, platform, views, layout: savedLayout = {}, saveLayout = () => {} }) {
   const win = doc.defaultView;
   const host = h(doc, 'div', { id: ROOT_ID });
   const shadow = host.attachShadow({ mode: 'open' });
-  const layout = { open: false, width: 420, height: 720, panel: null, launcher: null, ...savedLayout };
+  let layout = normalizeLayout(savedLayout);
+  const viewport = () => ({ width: win.innerWidth, height: win.innerHeight });
+  const narrow = () => win.innerWidth <= 600;
 
+  // ---- markup -----------------------------------------------------------------
   const badge = h(doc, 'span', { class: 'badge num', 'aria-hidden': 'true', hidden: true });
   const launcher = h(doc, 'button', {
-    class: 'launcher', type: 'button', 'aria-label': 'Open Discord Toolbox', 'aria-expanded': 'false',
+    class: 'launcher', type: 'button', 'aria-label': 'Open Discord Toolbox. Arrow keys move it.', 'aria-expanded': 'false',
     title: 'Discord Toolbox (Alt+Shift+D). Drag to move.',
   }, logoMark(doc, { cell: 3 }), badge);
 
   const accountLine = h(doc, 'span', { class: 'account' });
-  const collapse = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': 'Collapse Discord Toolbox' }, icon(doc, 'chevronDown'));
+  const moveHandle = h(doc, 'button', {
+    class: 'icon-btn handle', type: 'button', 'aria-label': 'Move the panel. Arrow keys move it; Shift moves further.',
+    title: 'Drag to move. Double-click the header to dock it again.',
+  }, icon(doc, 'move', { size: 18 }));
+  const customizeButton = h(doc, 'button', {
+    class: 'icon-btn', type: 'button', 'aria-label': 'Customize the panel', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
+    title: 'Customize: theme, size, accent, opacity',
+  }, icon(doc, 'sliders', { size: 18 }));
+  const collapse = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': 'Collapse Discord Toolbox', title: 'Collapse (Alt+Shift+D)' }, icon(doc, 'chevronDown'));
   const header = h(doc, 'header', { class: 'header' },
-    logoMark(doc, { cell: 2 }),
-    h(doc, 'div', { style: { minWidth: '0' } }, h(doc, 'h1', { text: 'Discord Toolbox' }), accountLine),
-    collapse);
+    moveHandle,
+    h(doc, 'div', { class: 'brand' }, logoMark(doc, { cell: 2 }), h(doc, 'div', { class: 'brand-text' }, h(doc, 'h1', { text: 'Discord Toolbox' }), accountLine)),
+    customizeButton, collapse);
 
   const tabButtons = TABS.map((tab, index) => h(doc, 'button', {
     class: 'tab', type: 'button', role: 'tab', id: `dt-tab-${tab.id}`, 'aria-controls': `dt-panel-${tab.id}`,
@@ -48,46 +65,149 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   const firstRun = h(doc, 'section', { class: 'scroll', hidden: true, 'aria-label': 'Before you start' }, views.firstRun.element);
   const gate = h(doc, 'section', { class: 'scroll', hidden: true }, views.gate.element);
   const body = h(doc, 'div', { class: 'body-wrap', style: { display: 'contents' } }, sections);
-  const resize = h(doc, 'button', { class: 'resize', type: 'button', 'aria-label': 'Resize panel', title: 'Drag to resize' }, icon(doc, 'resize', { size: 14 }));
+  const resizeStart = h(doc, 'button', { class: 'resize start', type: 'button', 'aria-label': 'Resize from the left corner. Arrow keys resize.', title: 'Drag to resize' }, icon(doc, 'resize', { size: 14 }));
+  const resizeEnd = h(doc, 'button', { class: 'resize end', type: 'button', 'aria-label': 'Resize from the right corner. Arrow keys resize.', title: 'Drag to resize' }, icon(doc, 'resize', { size: 14 }));
   const credit = h(doc, 'footer', { class: 'credit' },
     h(doc, 'a', { href: 'https://github.com/cel3bi', target: '_blank', rel: 'noopener noreferrer', text: 'created by @cel3bi' }));
+
+  // Customize popover (non-modal: the panel stays usable behind it).
+  const segment = (label, key, options, names) => {
+    const buttons = options.map((value) => {
+      const button = h(doc, 'button', { type: 'button', role: 'radio', dataset: { value }, text: names[value] });
+      button.addEventListener('click', () => setLook({ [key]: value }));
+      return button;
+    });
+    const group = h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': label }, buttons);
+    group.addEventListener('keydown', (event) => {
+      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      const index = buttons.findIndex((button) => button.getAttribute('aria-checked') === 'true');
+      const next = buttons[(index + step + buttons.length) % buttons.length];
+      next.click();
+      next.focus();
+    });
+    return { group, buttons, key };
+  };
+  const themeButtons = ['auto', 'light', 'dark'].map((value) => {
+    const button = h(doc, 'button', { type: 'button', role: 'radio', dataset: { value }, text: { auto: 'Follow Discord', light: 'Light', dark: 'Dark' }[value] });
+    button.addEventListener('click', () => app.setSetting('theme', value));
+    return button;
+  });
+  const themeGroup = h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': 'Theme' }, themeButtons);
+  const density = segment('Density', 'density', LOOK_OPTIONS.density, { comfortable: 'Comfortable', compact: 'Compact' });
+  const blur = segment('Background blur', 'blur', LOOK_OPTIONS.blur, { none: 'Off', soft: 'Soft', strong: 'Strong' });
+  const launcherSize = segment('Launcher size', 'launcherSize', LOOK_OPTIONS.launcherSize, { standard: 'Standard', large: 'Large' });
+  const accentButtons = LOOK_OPTIONS.accent.map((value) => {
+    const button = h(doc, 'button', { class: 'swatch', type: 'button', role: 'radio', dataset: { value, accent: value }, 'aria-label': ACCENT_NAMES[value] },
+      h(doc, 'span', { class: 'swatch-dot', 'aria-hidden': 'true' }), h(doc, 'span', { text: ACCENT_NAMES[value] }));
+    button.addEventListener('click', () => setLook({ accent: value }));
+    return button;
+  });
+  const accentGroup = h(doc, 'div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Accent' }, accentButtons);
+  const opacityInput = h(doc, 'input', { type: 'range', min: '70', max: '100', step: '1', 'aria-label': 'Panel opacity' });
+  const opacityOutput = h(doc, 'output', { class: 'num' });
+  opacityInput.addEventListener('input', () => setLook({ opacity: Number(opacityInput.value) / 100 }, { save: false }));
+  opacityInput.addEventListener('change', () => setLook({ opacity: Number(opacityInput.value) / 100 }));
+  const presetButtons = [['compact', 'Compact'], ['standard', 'Standard'], ['wide', 'Wide']].map(([value, label]) => {
+    const button = h(doc, 'button', { class: 'btn small', type: 'button', text: label });
+    button.addEventListener('click', () => { layout = applyPreset(layout, value); commit(); });
+    return button;
+  });
+  const dockButton = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Dock to the right' });
+  dockButton.addEventListener('click', () => { layout = { ...layout, panel: null, height: null }; commit(); });
+  const resetLook = h(doc, 'button', { class: 'btn small quiet', type: 'button', text: 'Reset look' });
+  resetLook.addEventListener('click', () => setLook({ ...DEFAULT_LOOK }));
+  const closeCustomize = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close customize' }, icon(doc, 'close', { size: 18 }));
+  const field = (label, control, note = null) => h(doc, 'div', { class: 'pop-field' }, h(doc, 'span', { class: 'pop-label', text: label }), control, note);
+  const blurNote = h(doc, 'p', { class: 'pop-note', id: 'dt-blur-note', text: 'Blur shows once opacity is below 100%.' });
+  blur.group.setAttribute('aria-describedby', 'dt-blur-note');
+  const popover = h(doc, 'div', { class: 'popover', role: 'dialog', 'aria-label': 'Customize', hidden: true },
+    h(doc, 'div', { class: 'pop-head' }, h(doc, 'h2', { text: 'Customize' }), closeCustomize),
+    field('Theme', themeGroup),
+    field('Accent', accentGroup),
+    field('Density', density.group),
+    field('Opacity', h(doc, 'div', { class: 'range-row' }, opacityInput, opacityOutput)),
+    field('Background blur', blur.group, blurNote),
+    field('Size', h(doc, 'div', { class: 'row-flex' }, presetButtons, dockButton)),
+    field('Launcher', launcherSize.group),
+    h(doc, 'div', { class: 'pop-foot' }, h(doc, 'p', { class: 'hint', text: 'Drag the header or the move handle to move the panel, and either bottom corner to resize it. Double-click the header to dock it again.' }), resetLook));
+
   const panel = h(doc, 'aside', { class: 'panel', 'aria-label': 'Discord Toolbox', hidden: true },
-    header, tablist, status, firstRun, gate, body, credit, resize);
+    header, tablist, status, firstRun, gate, body, credit, resizeStart, resizeEnd, popover);
   const root = h(doc, 'div', { class: 'root' }, launcher, panel);
   shadow.append(h(doc, 'style', { text: PANEL_CSS }), root);
 
   let lastFocus = null;
 
+  // ---- layout -----------------------------------------------------------------
   function applyTheme() {
     const preference = app.state.settings.theme;
     host.dataset.theme = preference === 'auto' ? platform.theme() : preference;
   }
 
-  function clamp(value, min, max) {
-    return Math.min(max, Math.max(min, value));
+  function applyLook() {
+    const look = layout.look;
+    host.dataset.density = look.density;
+    host.dataset.accent = look.accent;
+    host.dataset.blur = look.opacity < 1 ? look.blur : 'none';
+    host.dataset.launcherSize = look.launcherSize;
+    host.style.setProperty('--dt-alpha', `${Math.round(look.opacity * 100)}%`);
+    opacityOutput.textContent = `${Math.round(look.opacity * 100)}%`;
+    if (shadow.activeElement !== opacityInput) opacityInput.value = String(Math.round(look.opacity * 100));
+    for (const group of [density, blur, launcherSize]) {
+      for (const button of group.buttons) {
+        const on = button.dataset.value === look[group.key];
+        button.setAttribute('aria-checked', String(on));
+        button.tabIndex = on ? 0 : -1;
+      }
+    }
+    for (const button of accentButtons) {
+      const on = button.dataset.value === look.accent;
+      button.setAttribute('aria-checked', String(on));
+      button.tabIndex = on ? 0 : -1;
+    }
+    blur.group.closest('.pop-field').dataset.muted = String(look.opacity >= 1);
   }
 
   function applyLayout() {
-    panel.style.setProperty('--dt-width', `${clamp(layout.width, WIDTH.min, WIDTH.max)}px`);
-    if (layout.userHeight) panel.style.setProperty('--dt-height', `${clamp(layout.height, HEIGHT.min, HEIGHT.max)}px`);
-    else panel.style.removeProperty('--dt-height');
-    if (layout.panel) {
-      panel.dataset.floating = 'true';
-      panel.style.setProperty('--dt-panel-x', `${clamp(layout.panel.x, 0, win.innerWidth - 120)}px`);
-      panel.style.setProperty('--dt-panel-y', `${clamp(layout.panel.y, 0, win.innerHeight - 80)}px`);
-    } else delete panel.dataset.floating;
+    const view = viewport();
+    if (!narrow()) {
+      const box = panelBox(layout, view);
+      panel.style.setProperty('--dt-panel-x', `${box.x}px`);
+      panel.style.setProperty('--dt-panel-y', `${box.y}px`);
+      panel.style.setProperty('--dt-panel-w', `${box.width}px`);
+      panel.style.setProperty('--dt-panel-h', `${box.height}px`);
+      panel.dataset.docked = String(box.docked);
+    }
     if (layout.launcher) {
+      const size = layout.look.launcherSize === 'large' ? 56 : 48;
+      const position = constrain(layout.launcher, { width: size, height: size }, view);
       launcher.dataset.floating = 'true';
-      launcher.style.setProperty('--dt-launcher-x', `${clamp(layout.launcher.x, 0, win.innerWidth - 48)}px`);
-      launcher.style.setProperty('--dt-launcher-y', `${clamp(layout.launcher.y, 0, win.innerHeight - 48)}px`);
+      launcher.style.setProperty('--dt-launcher-x', `${position.x}px`);
+      launcher.style.setProperty('--dt-launcher-y', `${position.y}px`);
     } else delete launcher.dataset.floating;
+    applyLook();
+  }
+
+  function commit() {
+    layout = normalizeLayout({ ...layout, userHeight: layout.height !== null });
+    applyLayout();
+    saveLayout(structuredClone(layout));
+  }
+
+  function setLook(patch, { save = true } = {}) {
+    layout = { ...layout, look: { ...layout.look, ...patch } };
+    if (save) commit();
+    else applyLayout();
   }
 
   function setOpen(open, { focus = true } = {}) {
-    layout.open = open;
+    layout = { ...layout, open };
     panel.hidden = !open;
     launcher.hidden = open;
     launcher.setAttribute('aria-expanded', String(open));
+    if (!open) setCustomize(false, { focus: false });
     if (open) {
       lastFocus = doc.activeElement;
       panel.classList.remove('opening');
@@ -97,7 +217,15 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     } else if (focus) {
       win.setTimeout(() => launcher.focus(), 0);
     }
-    saveLayout({ ...layout });
+    applyLayout();
+    saveLayout(structuredClone(layout));
+  }
+
+  function setCustomize(open, { focus = true } = {}) {
+    popover.hidden = !open;
+    customizeButton.setAttribute('aria-expanded', String(open));
+    if (open && focus) win.requestAnimationFrame(() => themeButtons.find((button) => button.getAttribute('aria-checked') === 'true')?.focus());
+    else if (!open && focus) customizeButton.focus();
   }
 
   function selectTab(id, { focus = false } = {}) {
@@ -112,6 +240,7 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     views[id].shown?.();
   }
 
+  // ---- events: tabs, buttons, keys ----------------------------------------------
   tablist.addEventListener('click', (event) => {
     const button = event.target.closest('[data-view]');
     if (button) selectTab(button.dataset.view);
@@ -127,87 +256,124 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     event.preventDefault();
     selectTab(tabButtons[next].dataset.view, { focus: true });
   });
-
   collapse.addEventListener('click', () => setOpen(false));
+  customizeButton.addEventListener('click', () => setCustomize(popover.hidden));
+  closeCustomize.addEventListener('click', () => setCustomize(false));
+  popover.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      setCustomize(false);
+    }
+  });
 
-  // Drag: the launcher (click still opens it) and the panel header.
-  function dragger(element, onMove, onEnd) {
-    let start = null;
-    element.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || event.target.closest('button:not(.launcher), a, input')) return;
-      start = { x: event.clientX, y: event.clientY, rect: element.getBoundingClientRect(), moved: false };
-      element.setPointerCapture(event.pointerId);
-    });
-    element.addEventListener('pointermove', (event) => {
-      if (!start) return;
-      const dx = event.clientX - start.x;
-      const dy = event.clientY - start.y;
-      if (!start.moved && Math.hypot(dx, dy) < 5) return;
-      start.moved = true;
-      onMove(start.rect, dx, dy);
-    });
-    element.addEventListener('pointerup', (event) => {
-      if (!start) return;
-      const moved = start.moved;
-      start = null;
-      element.releasePointerCapture?.(event.pointerId);
-      if (moved) {
-        onEnd();
-        event.preventDefault();
-        element.dataset.justDragged = 'true';
-        win.setTimeout(() => { delete element.dataset.justDragged; }, 0);
-      }
-    });
+  // ---- drag and resize (window-level, so a fast drag never drops) --------------
+  let interaction = null;
+  let suppressLauncherClick = false;
+
+  function begin(event, kind) {
+    if (event.button !== 0 || (kind !== 'launcher' && narrow())) return;
+    const box = kind === 'launcher' ? launcher.getBoundingClientRect() : panel.getBoundingClientRect();
+    interaction = { kind, x: event.clientX, y: event.clientY, box, moved: false, pointerId: event.pointerId };
+    host.dataset.interaction = kind;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    if (kind !== 'launcher') event.preventDefault();
   }
-  dragger(launcher, (rect, dx, dy) => { layout.launcher = { x: rect.left + dx, y: rect.top + dy }; applyLayout(); }, () => saveLayout({ ...layout }));
-  dragger(header, (rect, dx, dy) => {
-    if (win.innerWidth <= 600) return;
-    layout.panel = { x: rect.left + dx, y: rect.top + dy };
+
+  function patchFor(event) {
+    const dx = event.clientX - interaction.x;
+    const dy = event.clientY - interaction.y;
+    interaction.moved ||= Math.hypot(dx, dy) >= 4;
+    const view = viewport();
+    const { box } = interaction;
+    if (interaction.kind === 'launcher') {
+      const size = { width: box.width, height: box.height };
+      return { launcher: constrain({ x: box.left + dx, y: box.top + dy }, size, view) };
+    }
+    if (interaction.kind === 'move') {
+      const size = { width: box.width, height: box.height };
+      return { panel: constrain({ x: box.left + dx, y: box.top + dy }, size, view) };
+    }
+    const fromStart = interaction.kind === 'resize-start';
+    const width = Math.round(clamp(box.width + (fromStart ? -dx : dx), WIDTH.min, Math.min(WIDTH.max, view.width - INSET * 2)));
+    const height = Math.round(clamp(box.height + dy, HEIGHT.min, Math.min(HEIGHT.max, view.height - box.top - INSET)));
+    return { width, height, panel: { x: fromStart ? box.right - width : box.left, y: box.top } };
+  }
+
+  function move(event) {
+    if (!interaction || event.pointerId !== interaction.pointerId) return;
+    layout = { ...layout, ...patchFor(event) };
     applyLayout();
-  }, () => saveLayout({ ...layout }));
+    event.preventDefault();
+  }
+
+  function end(event) {
+    if (!interaction || event.pointerId !== interaction.pointerId) return;
+    const patch = patchFor(event);
+    const finished = interaction;
+    interaction = null;
+    delete host.dataset.interaction;
+    if (finished.kind === 'launcher' && !finished.moved) return;
+    if (finished.kind === 'launcher') suppressLauncherClick = true;
+    if (!finished.moved && finished.kind === 'move') return;
+    layout = { ...layout, ...patch };
+    if (finished.kind === 'move') {
+      const box = panel.getBoundingClientRect();
+      layout.panel = snap(layout.panel, { width: box.width, height: box.height }, viewport());
+    }
+    commit();
+  }
+
+  function keyboard(event, kind) {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 40 : 12;
+    const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
+    const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
+    const view = viewport();
+    if (kind === 'launcher') {
+      const box = launcher.getBoundingClientRect();
+      layout = { ...layout, launcher: constrain({ x: box.left + dx, y: box.top + dy }, { width: box.width, height: box.height }, view) };
+    } else if (kind === 'move') {
+      const box = panel.getBoundingClientRect();
+      layout = { ...layout, panel: constrain({ x: box.left + dx, y: box.top + dy }, { width: box.width, height: box.height }, view) };
+    } else {
+      const box = panel.getBoundingClientRect();
+      const fromStart = kind === 'resize-start';
+      const width = Math.round(clamp(box.width + (fromStart ? -dx : dx), WIDTH.min, Math.min(WIDTH.max, view.width - INSET * 2)));
+      const height = Math.round(clamp(box.height + dy, HEIGHT.min, Math.min(HEIGHT.max, view.height - box.top - INSET)));
+      layout = { ...layout, width, height, panel: { x: fromStart ? box.right - width : box.left, y: box.top } };
+    }
+    commit();
+  }
+
+  launcher.addEventListener('pointerdown', (event) => begin(event, 'launcher'));
+  launcher.addEventListener('keydown', (event) => keyboard(event, 'launcher'));
   launcher.addEventListener('click', () => {
-    if (launcher.dataset.justDragged) return;
+    if (suppressLauncherClick) {
+      suppressLauncherClick = false;
+      return;
+    }
     setOpen(true);
   });
-  launcher.addEventListener('keydown', (event) => {
-    const step = event.shiftKey ? 40 : 12;
-    const moves = { ArrowUp: [0, -step], ArrowDown: [0, step], ArrowLeft: [-step, 0], ArrowRight: [step, 0] };
-    if (!moves[event.key]) return;
-    event.preventDefault();
-    const rect = launcher.getBoundingClientRect();
-    layout.launcher = { x: rect.left + moves[event.key][0], y: rect.top + moves[event.key][1] };
-    applyLayout();
-    saveLayout({ ...layout });
+  moveHandle.addEventListener('pointerdown', (event) => begin(event, 'move'));
+  moveHandle.addEventListener('keydown', (event) => keyboard(event, 'move'));
+  header.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('button, a, input, select, label')) return;
+    begin(event, 'move');
   });
-
-  // Resize from the bottom-left corner (the panel docks right by default).
-  let resizing = null;
-  resize.addEventListener('pointerdown', (event) => {
-    resizing = { x: event.clientX, y: event.clientY, width: panel.offsetWidth, height: panel.offsetHeight, rect: panel.getBoundingClientRect() };
-    resize.setPointerCapture(event.pointerId);
+  header.addEventListener('dblclick', (event) => {
+    if (event.target.closest('button, a, input, select, label') || narrow()) return;
+    layout = { ...layout, panel: null };
+    commit();
+    app.setStatus('Docked to the right.', 'ok');
   });
-  resize.addEventListener('pointermove', (event) => {
-    if (!resizing) return;
-    layout.width = clamp(resizing.width - (event.clientX - resizing.x), WIDTH.min, WIDTH.max);
-    layout.height = clamp(resizing.height + (event.clientY - resizing.y), HEIGHT.min, HEIGHT.max);
-    layout.userHeight = true;
-    if (layout.panel) layout.panel = { x: resizing.rect.right - layout.width, y: resizing.rect.top };
-    applyLayout();
-  });
-  resize.addEventListener('pointerup', () => {
-    resizing = null;
-    saveLayout({ ...layout });
-  });
-  resize.addEventListener('keydown', (event) => {
-    const steps = { ArrowLeft: [20, 0], ArrowRight: [-20, 0], ArrowDown: [0, 20], ArrowUp: [0, -20] };
-    if (!steps[event.key]) return;
-    event.preventDefault();
-    layout.width = clamp(layout.width + steps[event.key][0], WIDTH.min, WIDTH.max);
-    layout.height = clamp(layout.height + steps[event.key][1], HEIGHT.min, HEIGHT.max);
-    layout.userHeight = true;
-    applyLayout();
-    saveLayout({ ...layout });
-  });
+  for (const [handle, kind] of [[resizeStart, 'resize-start'], [resizeEnd, 'resize-end']]) {
+    handle.addEventListener('pointerdown', (event) => begin(event, kind));
+    handle.addEventListener('keydown', (event) => keyboard(event, kind));
+  }
+  win.addEventListener('pointermove', move, { passive: false });
+  win.addEventListener('pointerup', end);
+  win.addEventListener('pointercancel', end);
 
   function onShortcut(event) {
     if (!app.state.settings.shortcut) return;
@@ -221,8 +387,14 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   win.addEventListener('resize', applyLayout);
   const stopTheme = platform.watchTheme(() => applyTheme());
 
+  // ---- render -------------------------------------------------------------------
   function render(state, reason) {
     applyTheme();
+    for (const button of themeButtons) {
+      const on = button.dataset.value === state.settings.theme;
+      button.setAttribute('aria-checked', String(on));
+      button.tabIndex = on ? 0 : -1;
+    }
     const phase = state.phase;
     const gated = phase !== 'ready';
     firstRun.hidden = phase !== 'first-run';
@@ -243,7 +415,7 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
       launcher.setAttribute('aria-label', `Open Discord Toolbox. Run ${run.status}.`);
     } else {
       badge.hidden = true;
-      launcher.setAttribute('aria-label', 'Open Discord Toolbox');
+      launcher.setAttribute('aria-label', 'Open Discord Toolbox. Arrow keys move it.');
     }
     for (const key of ['firstRun', 'gate', ...TABS.map((tab) => tab.id)]) views[key].update?.(state, reason);
   }
@@ -258,13 +430,18 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     shadow,
     open: () => setOpen(true),
     close: () => setOpen(false),
+    customize: (open = true) => setCustomize(open, { focus: false }),
     selectTab,
+    layout: () => structuredClone(layout),
     render: () => render(app.state, 'init'),
     destroy() {
       unsubscribe();
       stopTheme();
       win.removeEventListener('keydown', onShortcut, true);
       win.removeEventListener('resize', applyLayout);
+      win.removeEventListener('pointermove', move);
+      win.removeEventListener('pointerup', end);
+      win.removeEventListener('pointercancel', end);
       host.remove();
     },
   };

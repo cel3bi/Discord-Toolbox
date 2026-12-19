@@ -69,13 +69,13 @@ export function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
     const paused = run.status === 'paused';
     setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Working');
     const done = run.tasks.filter((task) => task.after?.status === 'done').length;
-    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}`);
+    const slow = !paused && run.waiting?.reason?.startsWith('rate-limited') ? ` · waiting ${formatDuration(run.waiting.ms)}: Discord asked to slow down` : '';
+    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}${slow}`);
     replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
     parts.pause.className = paused ? 'btn primary' : 'btn';
     let notice = null;
     if (run.need === 'captcha' && paused) notice = 'Do one of these steps by hand in Discord and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
     else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
-    else if (run.waiting?.reason?.startsWith('rate-limited')) notice = `Discord asked to slow down. Waiting ${formatDuration(run.waiting.ms)}.`;
     parts.waiting.hidden = !notice;
     if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
     parts.rows.forEach((row, index) => {

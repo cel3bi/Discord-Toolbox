@@ -262,6 +262,15 @@ async function walkCleaner(page, host) {
     await run(page, "app.setStep('chats');");
   });
 
+  await step('Options opens with nothing ticked', async () => {
+    await run(page, "app.selectVisible('none');");
+    await panel.locator('.action-bar button.options').click();
+    await until(page, "app.state.step === 'scope'");
+    await panel.locator('.footer-bar button', { hasText: 'Chats' }).click();
+    await until(page, "app.state.step === 'chats'");
+    await panel.locator('li.chat').nth(0).locator('.name').click();
+  });
+
   await step('More options: every range, kinds, options, bad pattern, then the after page', async () => {
     await panel.locator('.action-bar button.options').click();
     await until(page, "app.state.step === 'scope'");

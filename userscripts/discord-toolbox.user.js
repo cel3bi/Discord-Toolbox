@@ -3355,6 +3355,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     history: [],
     friendBackups: [],
     status: { text: '', tone: 'info' },
+    waitNote: null,
     view: 'cleaner',
     runTool: null,
     actions: { people: { step: 'pick', review: null, summary: null }, tidy: { step: 'pick', review: null, summary: null }, undo: { step: 'pick', review: null, summary: null } },
@@ -3442,7 +3443,14 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     discovery = createDiscovery({
       client: readClient, pacer: readPacer, meId: me.user.id,
       onUpdate: () => { syncConversations(); emit('discovery'); },
-      onWait: (info) => { if (info.reason !== 'indexing') setStatus(`Discord asked to slow down. Waiting ${formatDuration(info.ms)}.`); },
+      // Background waits show in the progress line, not the status line: the
+      // status line came and went every few seconds, moving the whole list,
+      // and wrote over messages the user needed to see.
+      onWait: (info) => {
+        if (info.reason === 'indexing') return;
+        state.waitNote = { text: `Discord asked to slow down, waiting ${formatDuration(info.ms)}`, until: now() + (info.ms ?? 0) };
+        emit('discovery');
+      },
     });
     try {
       await discovery.loadOpen();
@@ -3702,8 +3710,9 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
   }
 
   function setStep(step) {
-    if (step !== 'chats' && selectedConversations().length === 0) {
-      setStatus('Pick at least one chat first.', 'error');
+    // Options can be set before ticking anything; only the dry run needs chats.
+    if (step === 'review' && selectedConversations().length === 0) {
+      setStatus('Tick at least one chat first.', 'error');
       return;
     }
     if ((step === 'after' || step === 'review') && state.scopeError) {
@@ -6316,6 +6325,7 @@ function createDmCleanerView({ doc, app }) {
     else if (progress.friends === 'running') text = `Looking for closed chats: ${progress.friendsDone} of ${progress.friendsTotal} people`;
     else if (progress.counting === 'running') text = `Counting your messages: ${counted} of ${total} chats`;
     else text = `${formatCount(total)} chats · ${formatCount(counted)} counted`;
+    if (working && state.waitNote && state.waitNote.until > Date.now()) text += ` · ${state.waitNote.text}`;
     setText(parts.progressText, text);
     const percent = progress.scan === 'running' && progress.scanTotal ? Math.min(100, (progress.scanPages * 25 / progress.scanTotal) * 100)
       : progress.friends === 'running' ? (progress.friendsDone / Math.max(1, progress.friendsTotal)) * 100
@@ -6724,14 +6734,15 @@ function createDmCleanerView({ doc, app }) {
       t.alreadyGone ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount(t.alreadyGone) }), ' already gone') : null,
       (t.skipped || t.kept) ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount((t.skipped ?? 0) + (t.kept ?? 0)) }), ' skipped or kept') : null,
       bad ? h(doc, 'span', { class: 'bad' }, h(doc, 'strong', { text: formatCount(bad) }), ' failed or uncertain') : null,
-      h(doc, 'span', { text: paused ? 'paused' : `${run.pace} a minute, ${!known || remaining ? eta : 'nearly done'}` }));
+      h(doc, 'span', { text: paused ? 'paused' : `${run.pace} a minute, ${!known || remaining ? eta : 'nearly done'}` }),
+      // Short slow-downs show here, in the line, so the list below never jumps.
+      !paused && run.waiting?.reason?.startsWith('rate-limited') ? h(doc, 'span', { text: `waiting ${formatDuration(run.waiting.ms)}: Discord asked to slow down` }) : null);
     replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
     parts.pause.className = paused ? 'btn primary' : 'btn';
     let notice = null;
     if (run.need === 'captcha' && paused) notice = 'In Discord, delete one of your messages by hand and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
     else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
     else if (run.waiting?.reason === 'indexing') notice = `Waiting for Discord’s search to index this chat (${formatDuration(run.waiting.ms)}).`;
-    else if (run.waiting?.reason?.startsWith('rate-limited')) notice = `Discord asked to slow down. Waiting ${formatDuration(run.waiting.ms)}.`;
     parts.waiting.hidden = !notice;
     if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
     parts.rows.forEach((row, index) => {
@@ -6900,13 +6911,13 @@ function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
     const paused = run.status === 'paused';
     setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Working');
     const done = run.tasks.filter((task) => task.after?.status === 'done').length;
-    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}`);
+    const slow = !paused && run.waiting?.reason?.startsWith('rate-limited') ? ` · waiting ${formatDuration(run.waiting.ms)}: Discord asked to slow down` : '';
+    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}${slow}`);
     replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
     parts.pause.className = paused ? 'btn primary' : 'btn';
     let notice = null;
     if (run.need === 'captcha' && paused) notice = 'Do one of these steps by hand in Discord and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
     else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
-    else if (run.waiting?.reason?.startsWith('rate-limited')) notice = `Discord asked to slow down. Waiting ${formatDuration(run.waiting.ms)}.`;
     parts.waiting.hidden = !notice;
     if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
     parts.rows.forEach((row, index) => {

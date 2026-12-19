@@ -79,6 +79,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     history: [],
     friendBackups: [],
     status: { text: '', tone: 'info' },
+    waitNote: null,
     view: 'cleaner',
     runTool: null,
     actions: { people: { step: 'pick', review: null, summary: null }, tidy: { step: 'pick', review: null, summary: null }, undo: { step: 'pick', review: null, summary: null } },
@@ -166,7 +167,14 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     discovery = createDiscovery({
       client: readClient, pacer: readPacer, meId: me.user.id,
       onUpdate: () => { syncConversations(); emit('discovery'); },
-      onWait: (info) => { if (info.reason !== 'indexing') setStatus(`Discord asked to slow down. Waiting ${formatDuration(info.ms)}.`); },
+      // Background waits show in the progress line, not the status line: the
+      // status line came and went every few seconds, moving the whole list,
+      // and wrote over messages the user needed to see.
+      onWait: (info) => {
+        if (info.reason === 'indexing') return;
+        state.waitNote = { text: `Discord asked to slow down, waiting ${formatDuration(info.ms)}`, until: now() + (info.ms ?? 0) };
+        emit('discovery');
+      },
     });
     try {
       await discovery.loadOpen();
@@ -426,8 +434,9 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
   }
 
   function setStep(step) {
-    if (step !== 'chats' && selectedConversations().length === 0) {
-      setStatus('Pick at least one chat first.', 'error');
+    // Options can be set before ticking anything; only the dry run needs chats.
+    if (step === 'review' && selectedConversations().length === 0) {
+      setStatus('Tick at least one chat first.', 'error');
       return;
     }
     if ((step === 'after' || step === 'review') && state.scopeError) {

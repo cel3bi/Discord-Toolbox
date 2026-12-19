@@ -50,6 +50,129 @@
 (() => {
 'use strict';
 const localModules = Object.create(null);
+localModules["src/engine/pacer.js"] = (() => {
+
+// Paces requests. Discord's web replies carry no rate-limit budget headers,
+// so the pacer keeps its own spacing and slows down when Discord answers 429.
+
+const PROFILES = Object.freeze({
+  careful: Object.freeze({ read: 800, search: 2000, write: 1500, relationship: 3000 }),
+  normal: Object.freeze({ read: 450, search: 1300, write: 1000, relationship: 2000 }),
+});
+
+const KINDS = Object.freeze(['read', 'search', 'write', 'relationship']);
+const MAX_MULTIPLIER = 4;
+const RECOVER_AFTER = 20;
+
+class AbortedError extends Error {
+  constructor(reason = 'aborted') {
+    super(reason);
+    this.name = 'AbortedError';
+  }
+}
+
+function abortableSleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new AbortedError(String(signal.reason ?? 'aborted')));
+      return;
+    }
+    const timer = setTimeout(done, Math.max(0, ms));
+    function done() {
+      signal?.removeEventListener?.('abort', onAbort);
+      resolve();
+    }
+    function onAbort() {
+      clearTimeout(timer);
+      reject(new AbortedError(String(signal.reason ?? 'aborted')));
+    }
+    signal?.addEventListener?.('abort', onAbort, { once: true });
+  });
+}
+
+function createPacer({ profile = 'careful', now = Date.now, sleep = abortableSleep } = {}) {
+  if (!PROFILES[profile]) throw new RangeError(`Unknown speed: ${profile}`);
+  const base = PROFILES[profile];
+  const nextAt = Object.fromEntries(KINDS.map((kind) => [kind, 0]));
+  let globalUntil = 0;
+  let multiplier = 1;
+  let okStreak = 0;
+  let rateLimits = 0;
+  const writeTimes = [];
+
+  const interval = (kind) => Math.round((base[kind] ?? base.read) * multiplier);
+
+  async function wait(kind, signal) {
+    if (!KINDS.includes(kind)) throw new RangeError(`Unknown request kind: ${kind}`);
+    const target = Math.max(nextAt[kind], globalUntil);
+    const delay = target - now();
+    if (delay > 0) await sleep(delay, signal);
+    nextAt[kind] = now() + interval(kind);
+  }
+
+  // Returns how long the caller should wait before retrying, if at all.
+  function record(kind, outcome) {
+    const at = now();
+    if (outcome?.kind === 'rate-limited') {
+      rateLimits += 1;
+      okStreak = 0;
+      multiplier = Math.min(MAX_MULTIPLIER, multiplier * 1.5);
+      const waitMs = Math.max(0, Number(outcome.retryAfterMs) || 5000) + 250 + Math.round((Number(outcome.retryAfterMs) || 0) * 0.1);
+      const until = at + waitMs;
+      if (outcome.global) globalUntil = Math.max(globalUntil, until);
+      else nextAt[kind] = Math.max(nextAt[kind], until);
+      return { retry: true, waitMs };
+    }
+    if (outcome?.kind === 'ok' || outcome?.kind === 'unknown-message') {
+      okStreak += 1;
+      if (okStreak >= RECOVER_AFTER && multiplier > 1) {
+        multiplier = Math.max(1, multiplier * 0.9);
+        okStreak = 0;
+      }
+      if (kind === 'write') {
+        writeTimes.push(at);
+        while (writeTimes.length && writeTimes[0] < at - 60_000) writeTimes.shift();
+      }
+    }
+    return { retry: false, waitMs: 0 };
+  }
+
+  function estimateMs(counts = {}) {
+    let total = 0;
+    for (const kind of KINDS) total += Math.max(0, Number(counts[kind]) || 0) * interval(kind);
+    return total;
+  }
+
+  return Object.freeze({
+    profile,
+    sleep,
+    wait,
+    record,
+    estimateMs,
+    interval,
+    get multiplier() { return multiplier; },
+    get rateLimits() { return rateLimits; },
+    // Deletes in the last minute.
+    pacePerMinute() {
+      const at = now();
+      while (writeTimes.length && writeTimes[0] < at - 60_000) writeTimes.shift();
+      return writeTimes.length;
+    },
+  });
+}
+
+function formatDuration(ms) {
+  const totalSeconds = Math.max(0, Math.round(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+  if (hours) return `${hours} h ${minutes} min`;
+  if (minutes) return `${minutes} min${secs && minutes < 10 ? ` ${secs} s` : ''}`;
+  return `${secs} s`;
+}
+
+return Object.freeze({ PROFILES, KINDS, AbortedError, abortableSleep, createPacer, formatDuration });
+})();
 localModules["src/platform/tampermonkey.js"] = (() => {
 
 // Everything that touches the browser or Tampermonkey. The engine never does.
@@ -912,129 +1035,6 @@ const STATUS_LABELS = Object.freeze({
 });
 
 return Object.freeze({ RELATIONSHIP, isDeletedUser, displayName, normalizeUser, indexRelationships, relationshipName, normalizeChannel, mergeConversation, conversationLabel, STATUS_LABELS });
-})();
-localModules["src/engine/pacer.js"] = (() => {
-
-// Paces requests. Discord's web replies carry no rate-limit budget headers,
-// so the pacer keeps its own spacing and slows down when Discord answers 429.
-
-const PROFILES = Object.freeze({
-  careful: Object.freeze({ read: 800, search: 2000, write: 1500, relationship: 3000 }),
-  normal: Object.freeze({ read: 450, search: 1300, write: 1000, relationship: 2000 }),
-});
-
-const KINDS = Object.freeze(['read', 'search', 'write', 'relationship']);
-const MAX_MULTIPLIER = 4;
-const RECOVER_AFTER = 20;
-
-class AbortedError extends Error {
-  constructor(reason = 'aborted') {
-    super(reason);
-    this.name = 'AbortedError';
-  }
-}
-
-function abortableSleep(ms, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new AbortedError(String(signal.reason ?? 'aborted')));
-      return;
-    }
-    const timer = setTimeout(done, Math.max(0, ms));
-    function done() {
-      signal?.removeEventListener?.('abort', onAbort);
-      resolve();
-    }
-    function onAbort() {
-      clearTimeout(timer);
-      reject(new AbortedError(String(signal.reason ?? 'aborted')));
-    }
-    signal?.addEventListener?.('abort', onAbort, { once: true });
-  });
-}
-
-function createPacer({ profile = 'careful', now = Date.now, sleep = abortableSleep } = {}) {
-  if (!PROFILES[profile]) throw new RangeError(`Unknown speed: ${profile}`);
-  const base = PROFILES[profile];
-  const nextAt = Object.fromEntries(KINDS.map((kind) => [kind, 0]));
-  let globalUntil = 0;
-  let multiplier = 1;
-  let okStreak = 0;
-  let rateLimits = 0;
-  const writeTimes = [];
-
-  const interval = (kind) => Math.round((base[kind] ?? base.read) * multiplier);
-
-  async function wait(kind, signal) {
-    if (!KINDS.includes(kind)) throw new RangeError(`Unknown request kind: ${kind}`);
-    const target = Math.max(nextAt[kind], globalUntil);
-    const delay = target - now();
-    if (delay > 0) await sleep(delay, signal);
-    nextAt[kind] = now() + interval(kind);
-  }
-
-  // Returns how long the caller should wait before retrying, if at all.
-  function record(kind, outcome) {
-    const at = now();
-    if (outcome?.kind === 'rate-limited') {
-      rateLimits += 1;
-      okStreak = 0;
-      multiplier = Math.min(MAX_MULTIPLIER, multiplier * 1.5);
-      const waitMs = Math.max(0, Number(outcome.retryAfterMs) || 5000) + 250 + Math.round((Number(outcome.retryAfterMs) || 0) * 0.1);
-      const until = at + waitMs;
-      if (outcome.global) globalUntil = Math.max(globalUntil, until);
-      else nextAt[kind] = Math.max(nextAt[kind], until);
-      return { retry: true, waitMs };
-    }
-    if (outcome?.kind === 'ok' || outcome?.kind === 'unknown-message') {
-      okStreak += 1;
-      if (okStreak >= RECOVER_AFTER && multiplier > 1) {
-        multiplier = Math.max(1, multiplier * 0.9);
-        okStreak = 0;
-      }
-      if (kind === 'write') {
-        writeTimes.push(at);
-        while (writeTimes.length && writeTimes[0] < at - 60_000) writeTimes.shift();
-      }
-    }
-    return { retry: false, waitMs: 0 };
-  }
-
-  function estimateMs(counts = {}) {
-    let total = 0;
-    for (const kind of KINDS) total += Math.max(0, Number(counts[kind]) || 0) * interval(kind);
-    return total;
-  }
-
-  return Object.freeze({
-    profile,
-    sleep,
-    wait,
-    record,
-    estimateMs,
-    interval,
-    get multiplier() { return multiplier; },
-    get rateLimits() { return rateLimits; },
-    // Deletes in the last minute.
-    pacePerMinute() {
-      const at = now();
-      while (writeTimes.length && writeTimes[0] < at - 60_000) writeTimes.shift();
-      return writeTimes.length;
-    },
-  });
-}
-
-function formatDuration(ms) {
-  const totalSeconds = Math.max(0, Math.round(ms / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const secs = totalSeconds % 60;
-  if (hours) return `${hours} h ${minutes} min`;
-  if (minutes) return `${minutes} min${secs && minutes < 10 ? ` ${secs} s` : ''}`;
-  return `${secs} s`;
-}
-
-return Object.freeze({ PROFILES, KINDS, AbortedError, abortableSleep, createPacer, formatDuration });
 })();
 localModules["src/engine/requests.js"] = (() => {
 const { AbortedError, abortableSleep } = localModules["src/engine/pacer.js"];
@@ -2697,7 +2697,8 @@ function createRunController({
       try {
         outcome = await paced(pacer, kind, call, { signal: signalFor(), onWait });
       } catch (error) {
-        if (error instanceof AbortedError) {
+        // Any abort counts, whatever made it: a skip moves on, a stop stops.
+        if (error instanceof AbortedError || error?.name === 'AbortedError' || error?.name === 'AbortError') {
           if (stopController.signal.aborted) throw new StopRun(state.reason ?? 'user-stop');
           throw new SkipTask();
         }
@@ -6236,20 +6237,27 @@ function createDmCleanerView({ doc, app }) {
 
   function buildRow(conversation) {
     const checkbox = h(doc, 'input', { type: 'checkbox' });
+    // No preventDefault: a cancelled click makes the browser put the old tick
+    // back after the handler, so the box showed the opposite of the selection.
+    // The render below sets the box to the real state instead.
     checkbox.addEventListener('click', (event) => {
-      event.preventDefault();
       app.toggleSelect(conversation.id, { range: event.shiftKey });
     });
     const name = h(doc, 'span', { class: 'name' });
     const meta = h(doc, 'span', { class: 'meta' });
     const mine = h(doc, 'span', { class: 'mine num' });
     const star = h(doc, 'button', { class: 'icon-btn star', type: 'button' }, icon(doc, 'star'));
-    star.addEventListener('click', () => app.toggleStar(conversation.id));
+    star.addEventListener('click', (event) => {
+      event.stopPropagation();
+      app.toggleStar(conversation.id);
+    });
     const li = h(doc, 'li', { class: 'chat', dataset: { id: conversation.id } },
       h(doc, 'label', { class: 'pick' }, checkbox), avatarFor(doc, conversation), h(doc, 'div', { class: 'main' }, name, meta), mine, star);
     // The whole row toggles, not just the small box.
+    // The path is fixed when the click starts: the star's icon is redrawn
+    // during the click, and a redrawn target no longer knows it was a star.
     li.addEventListener('click', (event) => {
-      if (event.target.closest('.star, .pick')) return;
+      if (event.composedPath().some((node) => node.classList?.contains('star') || node.classList?.contains('pick'))) return;
       if (doc.defaultView?.getSelection?.()?.toString()) return;
       app.toggleSelect(conversation.id, { range: event.shiftKey });
     });
@@ -7341,8 +7349,9 @@ function createPeopleView({ doc, app }) {
 
   function buildRow(row) {
     const checkbox = h(doc, 'input', { type: 'checkbox' });
-    checkbox.addEventListener('click', (event) => {
-      event.preventDefault();
+    // No preventDefault (it made the browser restore the old tick after the
+    // render); the render sets the box to the real selection.
+    const toggle = (event) => {
       const rows = visibleRows(app.state);
       const on = !local.selection.has(row.userId);
       if (event.shiftKey && local.last) {
@@ -7353,17 +7362,24 @@ function createPeopleView({ doc, app }) {
       else local.selection.delete(row.userId);
       local.last = row.userId;
       render(app.state);
-    });
+    };
+    checkbox.addEventListener('click', toggle);
     const name = h(doc, 'span', { class: 'name' });
     const meta = h(doc, 'span', { class: 'meta' });
     const figure = h(doc, 'span', { class: 'mine num' });
     const star = h(doc, 'button', { class: 'icon-btn star', type: 'button' });
-    star.addEventListener('click', () => app.toggleStarUser(row.userId, row.name));
+    star.addEventListener('click', (event) => {
+      event.stopPropagation();
+      app.toggleStarUser(row.userId, row.name);
+    });
     const li = h(doc, 'li', { class: 'chat' }, h(doc, 'label', { class: 'pick' }, checkbox),
       avatarFor(doc, { kind: 'dm', userId: row.userId, id: row.userId, name: row.name, recipients: [] }), h(doc, 'div', { class: 'main' }, name, meta), figure, star);
+    // The path is fixed when the click starts: the star's icon is redrawn
+    // during the click, and a redrawn target no longer knows it was a star.
     li.addEventListener('click', (event) => {
-      if (event.target.closest('.star, .pick') || checkbox.disabled) return;
-      checkbox.dispatchEvent(new (doc.defaultView?.MouseEvent ?? Event)('click', { bubbles: false, cancelable: true, shiftKey: event.shiftKey }));
+      if (event.composedPath().some((node) => node.classList?.contains('star') || node.classList?.contains('pick')) || checkbox.disabled) return;
+      if (doc.defaultView?.getSelection?.()?.toString()) return;
+      toggle(event);
     });
     return { li, checkbox, name, meta, figure, star };
   }
@@ -7420,7 +7436,8 @@ function createPeopleView({ doc, app }) {
       syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
       order = keys;
     }
-    for (const key of [...local.selection]) if (!keys.includes(key)) local.selection.delete(key);
+    // People who are gone from the list, or starred, drop out of the selection.
+    for (const key of [...local.selection]) if (!keys.includes(key) || byKey.get(key)?.protected) local.selection.delete(key);
     const selectable = rows.filter((row) => !row.protected).length;
     selectBar.update({ selected: local.selection.size, selectable, label: `Select all ${formatCount(selectable)}`, countText: `${formatCount(local.selection.size)} ticked` });
     // The button names what it does: "Unfriend 3", "Block 1".
@@ -7568,7 +7585,7 @@ function createTidyView({ doc, app }) {
     const li = h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: '44px minmax(0, 1fr) auto' } },
       h(doc, 'label', { class: 'pick' }, box), h(doc, 'div', { class: 'main' }, name, meta), action);
     li.addEventListener('click', (event) => {
-      if (event.target.closest('.pick')) return;
+      if (event.composedPath().some((node) => node.classList?.contains('pick'))) return;
       box.checked = !box.checked;
       box.dispatchEvent(new Event('change'));
     });
@@ -7656,6 +7673,7 @@ function createTidyView({ doc, app }) {
 return Object.freeze({ createTidyView });
 })();
 localModules["src/main.js"] = (() => {
+const { AbortedError } = localModules["src/engine/pacer.js"];
 const { createPlatform, STORAGE_KEYS } = localModules["src/platform/tampermonkey.js"];
 const { createApp } = localModules["src/ui/app.js"];
 const { ROOT_ID, createShell } = localModules["src/ui/shell.js"];
@@ -7664,6 +7682,7 @@ const { createFirstRunView, createGateView, createHistoryView, createSettingsVie
 const { createPeopleView } = localModules["src/ui/views/people.js"];
 const { createTidyView } = localModules["src/ui/views/tidy.js"];
 // Entry point: mounts the toolbox once per tab.
+
 
 
 
@@ -7687,7 +7706,7 @@ async function main(global = globalThis) {
   const qa = global.__DT_QA__ && global.location?.hostname === '127.0.0.1' ? global.__DT_QA__ : null;
   const sleep = qa?.timeScale ? (ms, signal) => new Promise((resolve, reject) => {
     const timer = global.setTimeout(resolve, Math.max(0, ms * qa.timeScale));
-    signal?.addEventListener?.('abort', () => { global.clearTimeout(timer); reject(Object.assign(new Error('aborted'), { name: 'AbortedError' })); }, { once: true });
+    signal?.addEventListener?.('abort', () => { global.clearTimeout(timer); reject(new AbortedError(String(signal.reason ?? 'aborted'))); }, { once: true });
   }) : undefined;
   const app = createApp({ platform, ...(sleep ? { sleep } : {}) });
   const context = { doc, app, platform };

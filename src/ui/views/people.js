@@ -146,8 +146,9 @@ export function createPeopleView({ doc, app }) {
 
   function buildRow(row) {
     const checkbox = h(doc, 'input', { type: 'checkbox' });
-    checkbox.addEventListener('click', (event) => {
-      event.preventDefault();
+    // No preventDefault (it made the browser restore the old tick after the
+    // render); the render sets the box to the real selection.
+    const toggle = (event) => {
       const rows = visibleRows(app.state);
       const on = !local.selection.has(row.userId);
       if (event.shiftKey && local.last) {
@@ -158,17 +159,24 @@ export function createPeopleView({ doc, app }) {
       else local.selection.delete(row.userId);
       local.last = row.userId;
       render(app.state);
-    });
+    };
+    checkbox.addEventListener('click', toggle);
     const name = h(doc, 'span', { class: 'name' });
     const meta = h(doc, 'span', { class: 'meta' });
     const figure = h(doc, 'span', { class: 'mine num' });
     const star = h(doc, 'button', { class: 'icon-btn star', type: 'button' });
-    star.addEventListener('click', () => app.toggleStarUser(row.userId, row.name));
+    star.addEventListener('click', (event) => {
+      event.stopPropagation();
+      app.toggleStarUser(row.userId, row.name);
+    });
     const li = h(doc, 'li', { class: 'chat' }, h(doc, 'label', { class: 'pick' }, checkbox),
       avatarFor(doc, { kind: 'dm', userId: row.userId, id: row.userId, name: row.name, recipients: [] }), h(doc, 'div', { class: 'main' }, name, meta), figure, star);
+    // The path is fixed when the click starts: the star's icon is redrawn
+    // during the click, and a redrawn target no longer knows it was a star.
     li.addEventListener('click', (event) => {
-      if (event.target.closest('.star, .pick') || checkbox.disabled) return;
-      checkbox.dispatchEvent(new (doc.defaultView?.MouseEvent ?? Event)('click', { bubbles: false, cancelable: true, shiftKey: event.shiftKey }));
+      if (event.composedPath().some((node) => node.classList?.contains('star') || node.classList?.contains('pick')) || checkbox.disabled) return;
+      if (doc.defaultView?.getSelection?.()?.toString()) return;
+      toggle(event);
     });
     return { li, checkbox, name, meta, figure, star };
   }
@@ -225,7 +233,8 @@ export function createPeopleView({ doc, app }) {
       syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
       order = keys;
     }
-    for (const key of [...local.selection]) if (!keys.includes(key)) local.selection.delete(key);
+    // People who are gone from the list, or starred, drop out of the selection.
+    for (const key of [...local.selection]) if (!keys.includes(key) || byKey.get(key)?.protected) local.selection.delete(key);
     const selectable = rows.filter((row) => !row.protected).length;
     selectBar.update({ selected: local.selection.size, selectable, label: `Select all ${formatCount(selectable)}`, countText: `${formatCount(local.selection.size)} ticked` });
     // The button names what it does: "Unfriend 3", "Block 1".

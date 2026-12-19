@@ -21,7 +21,8 @@
     "qa:serve": "node scripts/serve-qa.mjs",
     "qa:panel:capture": "node scripts/build-userscript.mjs && node scripts/panel-qa.mjs --capture",
     "qa:panel:check": "node scripts/build-userscript.mjs --check && node scripts/panel-qa.mjs --check",
-    "qa:panel:update": "node scripts/build-userscript.mjs && node scripts/panel-qa.mjs --update"
+    "qa:panel:update": "node scripts/build-userscript.mjs && node scripts/panel-qa.mjs --update",
+    "qa:walk": "node scripts/build-userscript.mjs && node scripts/panel-walk.mjs"
   },
   "engines": {
     "node": ">=24.0.0"

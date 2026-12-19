@@ -198,7 +198,8 @@ export function createRunController({
       try {
         outcome = await paced(pacer, kind, call, { signal: signalFor(), onWait });
       } catch (error) {
-        if (error instanceof AbortedError) {
+        // Any abort counts, whatever made it: a skip moves on, a stop stops.
+        if (error instanceof AbortedError || error?.name === 'AbortedError' || error?.name === 'AbortError') {
           if (stopController.signal.aborted) throw new StopRun(state.reason ?? 'user-stop');
           throw new SkipTask();
         }

@@ -1,5 +1,6 @@
 // Entry point: mounts the toolbox once per tab.
 
+import { AbortedError } from './engine/pacer.js';
 import { createPlatform, STORAGE_KEYS } from './platform/tampermonkey.js';
 import { createApp } from './ui/app.js';
 import { ROOT_ID, createShell } from './ui/shell.js';
@@ -23,7 +24,7 @@ export async function main(global = globalThis) {
   const qa = global.__DT_QA__ && global.location?.hostname === '127.0.0.1' ? global.__DT_QA__ : null;
   const sleep = qa?.timeScale ? (ms, signal) => new Promise((resolve, reject) => {
     const timer = global.setTimeout(resolve, Math.max(0, ms * qa.timeScale));
-    signal?.addEventListener?.('abort', () => { global.clearTimeout(timer); reject(Object.assign(new Error('aborted'), { name: 'AbortedError' })); }, { once: true });
+    signal?.addEventListener?.('abort', () => { global.clearTimeout(timer); reject(new AbortedError(String(signal.reason ?? 'aborted'))); }, { once: true });
   }) : undefined;
   const app = createApp({ platform, ...(sleep ? { sleep } : {}) });
   const context = { doc, app, platform };

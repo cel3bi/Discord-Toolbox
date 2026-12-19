@@ -111,7 +111,7 @@ export function createTidyView({ doc, app }) {
     const li = h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: '44px minmax(0, 1fr) auto' } },
       h(doc, 'label', { class: 'pick' }, box), h(doc, 'div', { class: 'main' }, name, meta), action);
     li.addEventListener('click', (event) => {
-      if (event.target.closest('.pick')) return;
+      if (event.composedPath().some((node) => node.classList?.contains('pick'))) return;
       box.checked = !box.checked;
       box.dispatchEvent(new Event('change'));
     });

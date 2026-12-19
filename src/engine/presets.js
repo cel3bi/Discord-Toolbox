@@ -1,12 +1,6 @@
-// Quick picks: one click sets the selection, what goes and what happens
-// after. They only fill in the form: nothing runs until the user presses
-// Delete and confirms it once. Starred people are never selected.
-
 const DAY = 86_400_000;
 const NOT_FRIENDS = new Set(['none', 'blocked', 'deleted', 'incoming', 'outgoing']);
 
-// Each pick: { id, label, summary, group, select(c, ctx), scope?, after, extras?, needs? }
-// needs: 'theirs' when the pick needs the other person's message count.
 export const QUICK_PICKS = Object.freeze([
   {
     id: 'not-friends-block',
@@ -148,7 +142,6 @@ export function quickPick(id) {
   return QUICK_PICKS.find((pick) => pick.id === id) ?? null;
 }
 
-// Returns the IDs a pick selects, never including protected (starred) chats.
 export function applyQuickPick(pick, conversations, { isProtected = () => false, now = Date.now() } = {}) {
   const ctx = { now };
   const selected = [];
@@ -157,7 +150,6 @@ export function applyQuickPick(pick, conversations, { isProtected = () => false,
   for (const conversation of conversations) {
     const theirsUnknown = pick.needs === 'theirs' && (conversation.counts?.theirs === null || conversation.counts?.theirs === undefined);
     if (theirsUnknown) {
-      // Would it match once counted? Then it needs counting first.
       if (pick.select({ ...conversation, counts: { ...conversation.counts, theirs: 0 } }, ctx) && !isProtected(conversation)) unknown += 1;
       continue;
     }
@@ -171,11 +163,3 @@ export function applyQuickPick(pick, conversations, { isProtected = () => false,
   return { selected, protectedCount, unknown };
 }
 
-// "Exit plan" for one person: wipe, clear the note, unfriend, block and close.
-export function exitPlanFor(conversation) {
-  return {
-    selected: [conversation.id],
-    after: 'block-close',
-    extras: { clearNote: true, clearNickname: true },
-  };
-}

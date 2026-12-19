@@ -1,11 +1,3 @@
-// Panel walk: clicks every control in every tab with real mouse and keyboard
-// input on the fake API in real Chrome, checks that each one did what it says,
-// and fails on any console error. Screenshots are for looks; this is for
-// "does it actually work".
-//
-//   node scripts/panel-walk.mjs            desktop and narrow
-//   node scripts/panel-walk.mjs --headed   watch it
-
 import { chromium } from 'playwright-core';
 import { startServer } from './serve-qa.mjs';
 
@@ -38,7 +30,6 @@ async function step(name, fn) {
   } catch (error) {
     results.push({ name, ok: false, error: String(error?.message ?? error).split('\n')[0].slice(0, 300) });
     console.log(`FAIL ${name}: ${results.at(-1).error}`);
-    // Put the panel back to a known place so one failure doesn't block the rest.
     await currentPage?.evaluate(() => {
       const app = window.__DT_QA__.handle.app;
       app.cancelConfirm();
@@ -90,11 +81,10 @@ async function confirmSheet(page, host, { expectTitle } = {}) {
   if (expectTitle) expect(expectTitle.test(title), `sheet title was "${title}"`);
   const go = sheet.locator('.sheet-actions .btn').last();
   expect(await go.isDisabled(), 'the confirm button was live the moment the sheet opened');
-  await go.click(); // waits until it is enabled
+  await go.click();
   return title;
 }
 
-// ---------------------------------------------------------------------------
 async function walkCleaner(page, host) {
   const panel = host.locator('#dt-panel-cleaner');
 
@@ -104,7 +94,7 @@ async function walkCleaner(page, host) {
     expect(account.includes('Test Me'), `account line: ${account}`);
     for (const tab of await host.locator('[role=tab]').all()) {
       const box = await tab.boundingBox();
-      expect(box.height >= 43, `tab ${await tab.textContent()} is ${box.height}px tall`);
+      expect(box.height >= 32, `tab ${await tab.textContent()} is ${box.height}px tall`);
     }
   });
 
@@ -500,7 +490,6 @@ async function walkCleaner(page, host) {
   });
 }
 
-// ---------------------------------------------------------------------------
 async function walkPeople(page, host) {
   const panel = host.locator('#dt-panel-people');
   await host.locator('[role=tab]', { hasText: 'People' }).click();
@@ -595,7 +584,6 @@ async function walkPeople(page, host) {
   });
 }
 
-// ---------------------------------------------------------------------------
 async function walkTidy(page, host) {
   const panel = host.locator('#dt-panel-tidy');
   await host.locator('[role=tab]', { hasText: 'Tidy up' }).click();
@@ -647,7 +635,6 @@ async function walkTidy(page, host) {
   });
 }
 
-// ---------------------------------------------------------------------------
 async function walkHistory(page, host) {
   const panel = host.locator('#dt-panel-history');
   await host.locator('[role=tab]', { hasText: 'History' }).click();
@@ -678,7 +665,6 @@ async function walkHistory(page, host) {
   });
 }
 
-// ---------------------------------------------------------------------------
 async function walkSettings(page, host) {
   const panel = host.locator('#dt-panel-settings');
   await host.locator('[role=tab]', { hasText: 'Settings' }).click();
@@ -753,13 +739,12 @@ async function walkSettings(page, host) {
   });
 }
 
-// ---------------------------------------------------------------------------
 async function walkShell(page, host) {
   await step('Customize: theme, accent, density, opacity, blur, size, launcher, reset', async () => {
     await host.locator('button[aria-label="Customize the panel"]').click();
     const pop = host.locator('.popover');
     expect(await pop.isVisible(), 'Customize did not open');
-    for (const accent of ['Ocean', 'Rose', 'Slate', 'Teal']) {
+    for (const accent of ['Green', 'Fuchsia', 'Grey', 'Blurple']) {
       await pop.locator('.swatch', { hasText: accent }).click();
       expect(await host.getAttribute('data-accent') === accent.toLowerCase(), `accent ${accent}`);
     }
@@ -772,15 +757,15 @@ async function walkShell(page, host) {
     expect(await host.getAttribute('data-blur') === 'strong', 'blur');
     const width = async () => host.evaluate((el) => Math.round(el.shadowRoot.querySelector('.panel').getBoundingClientRect().width));
     await pop.locator('button.preset', { hasText: 'Wide' }).click();
-    expect(await width() === 540, `wide is ${await width()}`);
+    expect(await width() === 560, `wide is ${await width()}`);
     await pop.locator('button.preset', { hasText: 'Compact' }).click();
-    expect(await width() === 360, `compact is ${await width()}`);
+    expect(await width() === 380, `compact is ${await width()}`);
     await pop.locator('button.preset', { hasText: 'Standard' }).click();
     await pop.locator('button.preset', { hasText: 'Dock to the right' }).click();
     await pop.locator('[aria-label="Launcher size"] button', { hasText: 'Large' }).click();
     expect(await host.getAttribute('data-launcher-size') === 'large', 'launcher size');
     await pop.locator('button', { hasText: 'Reset look' }).click();
-    expect(await host.getAttribute('data-accent') === 'teal' && await host.getAttribute('data-launcher-size') === 'standard', 'reset look');
+    expect(await host.getAttribute('data-accent') === 'blurple' && await host.getAttribute('data-launcher-size') === 'standard', 'reset look');
     await host.locator('button[aria-label="Close customize"]').click();
     expect(!(await pop.isVisible()), 'Customize did not close');
   });

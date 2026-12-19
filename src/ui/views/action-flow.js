@@ -1,10 +1,7 @@
-// The run and summary shared by People, Tidy up and History undo. The one
-// confirm before the run is the panel's confirm sheet.
-
 import { h, replace, setText } from '../dom.js';
 import { icon } from '../icons.js';
 import { formatDuration } from '../../engine/pacer.js';
-import { formatCount } from '../../engine/review.js';
+import { formatCount, plural } from '../../engine/review.js';
 import { REASON_TEXT } from '../app.js';
 
 export const ACTION_LABELS = Object.freeze({
@@ -27,6 +24,29 @@ export const ACTION_LABELS = Object.freeze({
   'mark-read': 'Mark read',
 });
 
+export function runTitle(run, busy) {
+  if (run.status !== 'paused') return busy;
+  if (run.need === 'captcha') return 'Paused: Discord wants a captcha';
+  if (run.need === 'verification') return 'Paused: verify your account';
+  return 'Paused';
+}
+
+export function runNotice(run, handStep) {
+  if (run.status !== 'paused') return null;
+  if (run.need === 'captcha') return `${handStep} and finish the captcha it shows, then press Resume. The toolbox never solves captchas.`;
+  if (run.need === 'verification') return 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
+  return null;
+}
+
+export function slowNote(run) {
+  if (run.status === 'paused' || !run.waiting?.reason?.startsWith('rate-limited')) return null;
+  return `waiting ${formatDuration(run.waiting.ms)}: Discord asked to slow down`;
+}
+
+export function setPause(doc, button, paused) {
+  replace(button, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
+  button.className = paused ? 'btn primary' : 'btn';
+}
 
 function resultFor(task) {
   if (task.status === 'running') return { text: 'Working…', tone: 'info' };
@@ -67,15 +87,11 @@ export function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
   function updateRun(run) {
     if (!run) return;
     const paused = run.status === 'paused';
-    setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Working');
+    setText(parts.title, runTitle(run, 'Working'));
     const done = run.tasks.filter((task) => task.after?.status === 'done').length;
-    const slow = !paused && run.waiting?.reason?.startsWith('rate-limited') ? ` · waiting ${formatDuration(run.waiting.ms)}: Discord asked to slow down` : '';
-    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}${slow}`);
-    replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
-    parts.pause.className = paused ? 'btn primary' : 'btn';
-    let notice = null;
-    if (run.need === 'captcha' && paused) notice = 'Do one of these steps by hand in Discord and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
-    else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
+    setText(parts.line, [`${formatCount(done)} of ${formatCount(run.tasks.length)} done`, paused ? 'paused' : null, slowNote(run)].filter(Boolean).join(' · '));
+    setPause(doc, parts.pause, paused);
+    const notice = runNotice(run, 'Do one of these steps by hand in Discord');
     parts.waiting.hidden = !notice;
     if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
     parts.rows.forEach((row, index) => {
@@ -91,7 +107,7 @@ export function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
   function buildSummary(review, summary) {
     const done = summary.tasks.filter((task) => task.afterStatus === 'done').length;
     const ok = summary.status === 'completed' && done === summary.tasks.length;
-    const sentence = `${formatCount(done)} of ${formatCount(summary.tasks.length)} change${summary.tasks.length === 1 ? '' : 's'} done.${ok ? '' : ` ${REASON_TEXT[summary.reason] ?? ''}`}`;
+    const sentence = `${formatCount(done)} of ${plural(summary.tasks.length, 'change')} done.${ok ? '' : ` ${REASON_TEXT[summary.reason] ?? ''}`}`;
     const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Results' }, summary.tasks.map((task, index) => {
       const result = resultFor({ ...task, after: { status: task.afterStatus } });
       return h(doc, 'li', { class: 'plan-item' },

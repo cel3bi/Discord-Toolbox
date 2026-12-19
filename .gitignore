@@ -11,14 +11,7 @@ test-results/
 .env.*
 !.env.example
 *.local
-
-# Discord data packages and exports never go in the repo
 package.zip
 *-discord-package*/
 discord-toolbox-backup-*.json
 discord-toolbox-backup-*.html
-
-# Local tooling
-.claude/
-.impeccable/mocks/
-.impeccable/review/

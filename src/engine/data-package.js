@@ -1,7 +1,3 @@
-// Reads the channel index from a Discord data package, locally. Only
-// messages/index.json and each chat's channel.json are read; message files
-// are never opened, and nothing is uploaded anywhere.
-
 import { isSnowflake } from './snowflake.js';
 
 const EOCD = 0x06054b50;
@@ -11,8 +7,8 @@ const CENTRAL = 0x02014b50;
 const LOCAL = 0x04034b50;
 const MAX_JSON_BYTES = 32 * 1024 * 1024;
 
-export const INDEX_PATH = /(^|\/)messages\/index\.json$/i;
-export const CHANNEL_PATH = /(^|\/)messages\/c?(\d{15,20})\/channel\.json$/i;
+const INDEX_PATH = /(^|\/)messages\/index\.json$/i;
+const CHANNEL_PATH = /(^|\/)messages\/c?(\d{15,20})\/channel\.json$/i;
 
 async function bytes(blob, start, end) {
   return new DataView(await blob.slice(start, end).arrayBuffer());
@@ -82,7 +78,7 @@ export async function listZipEntries(blob) {
   return entries;
 }
 
-export async function readZipEntry(blob, entry) {
+async function readZipEntry(blob, entry) {
   if (entry.size > MAX_JSON_BYTES) throw new Error('package-entry-too-large');
   const header = await bytes(blob, entry.localOffset, entry.localOffset + 30);
   if (header.getUint32(0, true) !== LOCAL) throw new Error('package-unreadable');
@@ -100,7 +96,6 @@ function channelKind(type) {
   return null;
 }
 
-// index: { "<channelId>": "<name>" | null }, channels: [{ id, type, recipients }]
 export function parsePackageChannels(index, channels) {
   const names = index && typeof index === 'object' ? index : {};
   const out = [];
@@ -120,7 +115,6 @@ export function parsePackageChannels(index, channels) {
   return out;
 }
 
-// Reads a package File/Blob and returns its DM and group DM channels.
 export async function readPackageChannels(blob, { onProgress } = {}) {
   const entries = await listZipEntries(blob);
   const indexEntry = entries.find((entry) => INDEX_PATH.test(entry.name));
@@ -140,7 +134,6 @@ export async function readPackageChannels(blob, { onProgress } = {}) {
     try {
       channels.push(JSON.parse(await readZipEntry(blob, entry)));
     } catch {
-      // A damaged channel file is skipped.
     }
     done += 1;
     if (done % 50 === 0) onProgress?.({ done, total: channelEntries.length });

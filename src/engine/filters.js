@@ -1,14 +1,8 @@
-// Conversation filters (which chats show) and message scope (what goes).
-
 import { snowflakeFromTime, snowflakeTime } from './snowflake.js';
 
 const DAY = 86_400_000;
 const MONTH = 30 * DAY;
 
-export const STATUS_FILTERS = Object.freeze(['friend', 'none', 'blocked', 'group', 'deleted', 'incoming', 'outgoing']);
-
-// filter: { statuses?: string[], quietMonths?: number, minMine?: number, maxMine?: number,
-//           nameContains?: string, onlyITalked?: boolean }
 export function matchesConversationFilter(conversation, filter = {}, now = Date.now()) {
   if (!conversation) return false;
   const statuses = Array.isArray(filter.statuses) ? filter.statuses.filter(Boolean) : [];
@@ -37,11 +31,8 @@ export function matchesConversationFilter(conversation, filter = {}, now = Date.
   return true;
 }
 
-// ---------------------------------------------------------------------------
-// Message scope
-
-export const RANGE_MODES = Object.freeze(['all', 'before', 'after', 'between', 'keep-last', 'older-than']);
-export const KIND_KEYS = Object.freeze(['text', 'regex', 'attachments', 'images', 'files', 'links', 'voice']);
+const RANGE_MODES = Object.freeze(['all', 'before', 'after', 'between', 'keep-last', 'older-than']);
+const KIND_KEYS = Object.freeze(['text', 'regex', 'attachments', 'images', 'files', 'links', 'voice']);
 
 export const DEFAULT_SCOPE = Object.freeze({
   range: Object.freeze({ mode: 'all' }),
@@ -110,7 +101,6 @@ export function compileRegex(source) {
   }
 }
 
-// Server-side bounds for search: max_id/min_id snowflakes.
 export function searchBounds(scope, now = Date.now()) {
   const range = scope.range;
   const bounds = {};
@@ -124,7 +114,7 @@ export function hasKindFilter(scope) {
   return Object.keys(scope.kinds).length > 0;
 }
 
-export function isVoiceMessage(message) {
+function isVoiceMessage(message) {
   return (Number(message?.flags) & VOICE_FLAG) === VOICE_FLAG;
 }
 
@@ -132,7 +122,6 @@ function attachments(message) {
   return Array.isArray(message?.attachments) ? message.attachments : [];
 }
 
-// True when the message matches the chosen kinds (any of them). No kinds = all.
 export function matchesKinds(message, scope, regex = scope.kinds.regex ? compileRegex(scope.kinds.regex) : null) {
   const kinds = scope.kinds;
   if (!hasKindFilter(scope)) return true;
@@ -148,9 +137,7 @@ export function matchesKinds(message, scope, regex = scope.kinds.regex ? compile
   return false;
 }
 
-// The date part of the scope, applied to one message (search bounds already
-// do this server-side; this keeps history walks honest).
-export function inDateRange(message, scope, now = Date.now()) {
+function inDateRange(message, scope, now = Date.now()) {
   const at = Date.parse(message?.timestamp ?? '') || snowflakeTime(message?.id) || 0;
   const range = scope.range;
   if ((range.mode === 'before' || range.mode === 'between') && !(at < range.before)) return false;
@@ -159,7 +146,6 @@ export function inDateRange(message, scope, now = Date.now()) {
   return true;
 }
 
-// One message: is it in scope, given it is the user's own?
 export function messageInScope(message, scope, { regex, now = Date.now() } = {}) {
   if (scope.skipPinned && message?.pinned === true) return { inScope: false, reason: 'pinned' };
   if (!inDateRange(message, scope, now)) return { inScope: false, reason: 'out-of-range' };

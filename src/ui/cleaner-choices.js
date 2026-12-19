@@ -1,7 +1,3 @@
-// The DM Cleaner's everyday choices: which chats to show, how much of your
-// side goes, and what happens to each chat afterwards. Pure, so they can be
-// tested without a browser.
-
 import { resolveAfterAction } from '../engine/review.js';
 
 export const SHOW = Object.freeze([
@@ -13,7 +9,6 @@ export const SHOW = Object.freeze([
 
 const sameSet = (a, b) => a.length === b.length && a.every((value) => b.includes(value));
 
-// The chip that matches the filter's statuses, or null for a custom mix.
 export function showFor(statuses = []) {
   return SHOW.find((entry) => sameSet(entry.statuses, statuses))?.id ?? null;
 }
@@ -30,8 +25,6 @@ export const DELETE_CHOICES = Object.freeze([
   { id: 'keep-50', label: 'All but my newest 50', range: { mode: 'keep-last', keepLast: 50 } },
 ]);
 
-// Which everyday choice the scope matches; anything else is 'custom', set on
-// the options page.
 export function deleteChoice(scope) {
   if (scope.deleteMessages === false) return 'custom';
   if (Object.values(scope.kinds ?? {}).some(Boolean)) return 'custom';
@@ -63,8 +56,6 @@ const DONE = Object.freeze({
   'leave-silent': 'left quietly',
 });
 
-// One plain line on what happens to the picked chats afterwards, per kind,
-// e.g. "2 chats blocked and closed, 1 group left".
 export function afterSummary(conversations, after) {
   const groups = new Map();
   for (const conversation of conversations) {

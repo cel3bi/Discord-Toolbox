@@ -1,7 +1,3 @@
-// "Save a copy first": exports a whole conversation, both sides, as the user
-// can see it, to a JSON file and a readable HTML file. Only the user downloads
-// it; nothing is stored or sent anywhere else.
-
 import { paced } from './requests.js';
 
 export async function collectConversation({ client, pacer, channelId, signal, onProgress, onWait, cap = 200_000 }) {

@@ -1,7 +1,3 @@
-// The review freezes a run: the account, the exact conversations, the scope and
-// the after-actions. A run can only start from a review the user confirmed
-// once, in the panel. Nothing here is ever stored as permission.
-
 import { isSnowflake } from './snowflake.js';
 
 export const AFTER_ACTIONS = Object.freeze({
@@ -15,9 +11,8 @@ export const AFTER_ACTIONS = Object.freeze({
   'leave-silent': { label: 'Leave the group silently', kinds: ['group'] },
 });
 
-export const REVIEW_TTL_MS = 30 * 60_000;
+const REVIEW_TTL_MS = 30 * 60_000;
 
-// The after-action that applies to one conversation, after the row override.
 export function resolveAfterAction(item, fallback = 'keep') {
   const wanted = item.after ?? fallback;
   const spec = AFTER_ACTIONS[wanted];
@@ -25,13 +20,16 @@ export function resolveAfterAction(item, fallback = 'keep') {
     if (wanted === 'unfriend-close' && item.status !== 'friend') return 'close';
     return wanted;
   }
-  // A DM default applied to a group (or the reverse) falls back safely.
   if (item.kind === 'group') return wanted === 'close' || wanted.endsWith('-close') ? 'leave' : 'keep';
   return wanted === 'leave' || wanted === 'leave-silent' ? 'close' : 'keep';
 }
 
 export function formatCount(value) {
   return Math.max(0, Math.round(Number(value) || 0)).toLocaleString('en-US');
+}
+
+export function plural(count, one, many = `${one}s`) {
+  return `${formatCount(count)} ${count === 1 ? one : many}`;
 }
 
 function fnv1a(text) {
@@ -51,7 +49,7 @@ function deepFreeze(value) {
   return value;
 }
 
-export function reviewTotals(items) {
+function reviewTotals(items) {
   const totals = {
     conversations: items.length, messages: 0, reactions: 0, closes: 0, unfriends: 0,
     blocks: 0, ignores: 0, mutes: 0, leaves: 0, notes: 0, nicknames: 0, people: 0,
@@ -84,13 +82,6 @@ export function reviewTotals(items) {
   return totals;
 }
 
-// One confirm in the panel is the confirmation, as in Insta Toolbox: no run
-// needs a typed phrase. Kept as a field so saved checkpoints still read.
-export function confirmationFor() {
-  return { required: false, phrase: null };
-}
-
-// plan: { accountId, accountName, tool, scope, defaultAfter, allowPartialAfter, items: [...] }
 export function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, estimateMs = 0 } = {}) {
   if (!plan || !isSnowflake(plan.accountId)) throw new Error('review-account-required');
   if (!Array.isArray(plan.items) || plan.items.length === 0) throw new Error('review-empty');
@@ -110,8 +101,6 @@ export function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, es
       expected: {
         messages: Math.max(0, Number(item.expected?.messages) || 0),
         exact: item.expected?.exact !== false,
-        // False when the count is not known yet (a run started without a dry
-        // run, on a chat that was not counted): the run counts as it goes.
         known: item.expected?.known !== false,
         kept: Math.max(0, Number(item.expected?.kept) || 0),
         reactions: Math.max(0, Number(item.expected?.reactions) || 0),
@@ -141,7 +130,6 @@ export function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, es
     id: fnv1a(JSON.stringify(body)),
     ...body,
     totals,
-    confirmation: confirmationFor(),
     estimateMs: Math.max(0, Math.round(estimateMs)),
     reviewedAt: now,
     expiresAt: now + ttlMs,
@@ -149,8 +137,6 @@ export function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, es
   return deepFreeze(review);
 }
 
-// Turns a confirmed review into a one-time grant to run it. Grants live in
-// memory only.
 export function authorizeRun(review, { accountId, now = Date.now() } = {}) {
   if (!review || review.version !== 1) throw new Error('review-required');
   if (now >= review.expiresAt) throw new Error('review-expired');

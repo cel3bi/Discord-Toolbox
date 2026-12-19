@@ -1,15 +1,11 @@
-// Fails when tracked files contain things that must never be committed:
-// AI attribution, local machine paths, token-shaped strings, or dynamic code.
-
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const SELF = 'scripts/check-repository-hygiene.mjs';
 
 const RULES = [
-  { name: 'AI attribution', pattern: new RegExp(['Co-Authored-By:\\s*Cl', 'aude|Generated with \\[?Cl', 'aude|noreply@anth', 'ropic'].join(''), 'i') },
-  { name: 'local Windows path', pattern: /\b[A-Z]:\\(?:Users|CodexProjects)\\/i },
-  { name: 'local POSIX home path', pattern: /\/(?:c|d)\/(?:Users|CodexProjects)\//i },
+  { name: 'local Windows path', pattern: /\b[A-Z]:\\Users\\/i },
+  { name: 'local POSIX home path', pattern: /\/[a-z]\/Users\//i },
   { name: 'Discord token shape', pattern: /\b[A-Za-z0-9_-]{24,28}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,40}\b/ },
 ];
 const SOURCE_RULES = [

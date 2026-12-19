@@ -1,28 +1,22 @@
-// Turns Discord's channel and relationship objects into the rows the tool shows.
-
 import { isSnowflake, snowflakeTime } from './snowflake.js';
-
-export const RELATIONSHIP = Object.freeze({
-  NONE: 0, FRIEND: 1, BLOCKED: 2, INCOMING: 3, OUTGOING: 4, IMPLICIT: 5, SUGGESTION: 6,
-});
 
 const RELATIONSHIP_NAMES = Object.freeze({
   1: 'friend', 2: 'blocked', 3: 'incoming', 4: 'outgoing',
 });
 
-export function isDeletedUser(user) {
+function isDeletedUser(user) {
   if (!user) return false;
   const name = String(user.username ?? '');
   return /^deleted_user_/i.test(name) || (name === 'Deleted User' && String(user.discriminator ?? '') === '0000');
 }
 
-export function displayName(user) {
+function displayName(user) {
   if (!user) return 'Unknown user';
   if (isDeletedUser(user)) return 'Deleted account';
   return String(user.global_name || user.globalName || user.username || 'Unknown user');
 }
 
-export function normalizeUser(user) {
+function normalizeUser(user) {
   if (!user || !isSnowflake(user.id)) return null;
   return Object.freeze({
     id: user.id,
@@ -50,11 +44,10 @@ export function indexRelationships(relationships) {
   return map;
 }
 
-export function relationshipName(relationship) {
+function relationshipName(relationship) {
   return RELATIONSHIP_NAMES[relationship?.type] ?? 'none';
 }
 
-// kind: 'dm' (type 1) or 'group' (type 3). Anything else is not a DM.
 export function normalizeChannel(raw, { relationships = new Map(), open = false, source = 'open', meId = null } = {}) {
   if (!raw || !isSnowflake(raw.id)) return null;
   const type = Number(raw.type);
@@ -91,7 +84,6 @@ export function normalizeChannel(raw, { relationships = new Map(), open = false,
   };
 }
 
-// Merges a newly found channel into the list without losing what is known.
 export function mergeConversation(existing, incoming) {
   if (!existing) return incoming;
   const sources = [...new Set([...existing.sources, ...incoming.sources])];
@@ -103,12 +95,6 @@ export function mergeConversation(existing, incoming) {
     lastMessageId: existing.lastMessageId ?? incoming.lastMessageId,
     lastActivityAt: existing.lastActivityAt ?? incoming.lastActivityAt,
   };
-}
-
-export function conversationLabel(conversation) {
-  if (!conversation) return '';
-  if (conversation.kind === 'group') return `Group: ${conversation.name}`;
-  return conversation.name;
 }
 
 export const STATUS_LABELS = Object.freeze({

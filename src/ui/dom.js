@@ -1,5 +1,3 @@
-// Tiny DOM helpers. Text always goes in through textContent, never HTML.
-
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export function h(doc, tag, props, ...children) {
@@ -36,6 +34,20 @@ export function append(element, children) {
   return element;
 }
 
+export function arrowSelect(group, buttons) {
+  group.addEventListener('keydown', (event) => {
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const list = typeof buttons === 'function' ? buttons() : buttons;
+    const index = Math.max(0, list.findIndex((button) => button.getAttribute('aria-checked') === 'true'));
+    const next = list[(index + step + list.length) % list.length];
+    next.click();
+    next.focus();
+  });
+  return group;
+}
+
 export function replace(element, ...children) {
   element.replaceChildren();
   return append(element, children);
@@ -57,10 +69,4 @@ export function svgNode(doc, tag, attributes) {
   const element = doc.createElementNS(SVG_NS, tag);
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
   return element;
-}
-
-let uid = 0;
-export function nextId(prefix = 'dt') {
-  uid += 1;
-  return `${prefix}-${uid}`;
 }

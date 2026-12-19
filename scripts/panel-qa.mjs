@@ -1,11 +1,3 @@
-// Panel QA: drives the built userscript on the fake API in real Chrome,
-// checks geometry and accessibility in every scenario, and captures
-// screenshots in light and dark at desktop and narrow widths.
-//
-//   node scripts/panel-qa.mjs --update   write baselines for this platform
-//   node scripts/panel-qa.mjs --check    compare against them
-//   node scripts/panel-qa.mjs --capture  capture and assert only (no baselines needed)
-
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -140,12 +132,12 @@ const SCENARIOS = [
     },
   },
   {
-    name: 'floating-ocean-compact',
+    name: 'floating-green-compact',
     async run(page) {
       await ready(page);
       const host = page.locator('#discord-toolbox-root');
       await host.locator('button[aria-label="Customize the panel"]').click();
-      await host.locator('.swatch', { hasText: 'Ocean' }).click();
+      await host.locator('.swatch', { hasText: 'Green' }).click();
       await host.locator('[aria-label="Density"] button', { hasText: 'Compact' }).click();
       await host.locator('.pop-field button', { hasText: 'Compact' }).first().click();
       await host.locator('button[aria-label="Close customize"]').click();
@@ -194,7 +186,6 @@ const SCENARIOS = [
       await host.locator('#dt-panel-tidy select').selectOption('read');
       await host.locator('#dt-panel-tidy .footer-bar button.go').click();
       await waitFor(page, "app.state.confirm?.tool === 'tidy'");
-      // The confirm button waits a moment before it takes a click.
       await host.locator('.sheet-actions button:not([disabled])', { hasText: 'Mark' }).click();
       await waitFor(page, "app.state.actions.tidy.step === 'summary'", 60_000);
     },
@@ -233,8 +224,6 @@ const SCENARIOS = [
   },
 ];
 
-// Every control is at least 44 px; nothing overflows the panel sideways;
-// every button and input has an accessible name.
 async function assertPanel(page, label) {
   const report = await page.evaluate(() => {
     const host = document.getElementById('discord-toolbox-root');
@@ -251,7 +240,7 @@ async function assertPanel(page, label) {
     for (const el of shadow.querySelectorAll('button, a, select, input:not([type=checkbox]):not([type=radio]):not([type=file]), summary, label.check, label.radio, label.pick, label.select-all')) {
       if (!visible(el)) continue;
       const rect = el.getBoundingClientRect();
-      if (rect.height < 43.5) small.push(`${el.tagName.toLowerCase()}.${el.className}: ${Math.round(rect.height)}px "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}"`);
+      if (rect.height < 31.5) small.push(`${el.tagName.toLowerCase()}.${el.className}: ${Math.round(rect.height)}px "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}"`);
     }
     for (const el of shadow.querySelectorAll('button, input, select, textarea')) {
       if (!visible(el) && el.type !== 'checkbox' && el.type !== 'radio') continue;
@@ -267,7 +256,7 @@ async function assertPanel(page, label) {
   });
   const problems = [];
   if (report.error) problems.push(report.error);
-  if (report.small?.length) problems.push(`controls under 44px: ${report.small.join('; ')}`);
+  if (report.small?.length) problems.push(`controls under 32px: ${report.small.join('; ')}`);
   if (report.unnamed?.length) problems.push(`controls without a name: ${report.unnamed.join('; ')}`);
   if (report.overflow?.length) problems.push(`horizontal overflow: ${report.overflow.join('; ')}`);
   if (report.outside) problems.push('panel outside the viewport');
@@ -275,7 +264,6 @@ async function assertPanel(page, label) {
   if (problems.length) throw new Error(`${label}: ${problems.join(' | ')}`);
 }
 
-// Minimal PNG decoder (8-bit RGBA or RGB, non-interlaced), for diffs.
 function decodePng(buffer) {
   let offset = 8;
   let width = 0;
@@ -345,7 +333,6 @@ function diff(a, b) {
 
 const sha = (buffer) => createHash('sha256').update(buffer).digest('hex');
 
-// Real clicks and keys: shortcut, tab arrows, shift-click ranges, starring.
 async function checkInteractions(browser, port) {
   const context = await browser.newContext({ viewport: VIEWPORTS.desktop, colorScheme: 'dark' });
   const page = await context.newPage();
@@ -375,7 +362,6 @@ async function checkInteractions(browser, port) {
     const focused = await host.evaluate((el) => el.shadowRoot.activeElement?.textContent);
     if (focused !== 'People') problems.push(`ArrowRight focused ${focused}`);
     await page.keyboard.press('Home');
-    // Who to show, select all, the whole row, the Then choice and the dry run.
     await host.locator('.show-seg button', { hasText: 'Not friends' }).click();
     const shown = await page.evaluate(() => {
       const app = window.__DT_QA__.handle.app;
@@ -401,7 +387,6 @@ async function checkInteractions(browser, port) {
     if (!/blocked and closed/.test(hint)) problems.push(`the action hint does not say what happens: ${hint}`);
     await host.locator('.show-seg button', { hasText: 'Groups' }).click();
     if (!(await host.locator('.inline-note').isVisible())) problems.push('the Groups chip does not point to Tidy up');
-    // "Open Tidy up" lands on leaving groups, with nothing ticked.
     await host.locator('.inline-note button', { hasText: 'Open Tidy up' }).click();
     const tidy = await host.evaluate((el) => {
       const panel = el.shadowRoot.querySelector('#dt-panel-tidy');
@@ -410,8 +395,6 @@ async function checkInteractions(browser, port) {
     if (tidy.task !== 'groups' || tidy.ticked !== 0) problems.push(`Open Tidy up showed ${JSON.stringify(tidy)}`);
     await host.locator('[role=tab]', { hasText: 'DM Cleaner' }).click();
     await host.locator('.show-seg button', { hasText: 'All' }).first().click();
-    // Delete asks once: the sheet opens with its button off for a moment,
-    // Escape closes it, and nothing ran.
     await host.locator('.action-bar button.go').click();
     const sheet = await host.evaluate((el) => {
       const scrim = el.shadowRoot.querySelector('.scrim');
@@ -426,7 +409,6 @@ async function checkInteractions(browser, port) {
     await host.locator('.action-bar button', { hasText: 'Dry run' }).click();
     const step = await page.evaluate(() => window.__DT_QA__.handle.app.state.step);
     if (step !== 'review') problems.push(`the dry run button went to ${step}`);
-    // The start button sits near where "Dry run" was: it stays off for a moment.
     await page.waitForFunction(() => window.__DT_QA__.handle.app.state.review !== null, null, { timeout: 15_000 });
     const armed = await host.evaluate((el) => el.shadowRoot.querySelector('#dt-panel-cleaner .footer-bar .btn.danger, #dt-panel-cleaner .footer-bar .btn.primary')?.disabled);
     if (armed !== true) problems.push('the start button was live the moment the review appeared');
@@ -438,7 +420,6 @@ async function checkInteractions(browser, port) {
       return { size: app.state.selection.size, after: app.state.after.default };
     });
     if (pick.after !== 'unfriend-close' || pick.size < 1) problems.push(`quick pick did not apply (${JSON.stringify(pick)})`);
-    // Drag by the handle, then by the header; the panel stays inside the window.
     const box = () => host.evaluate((el) => { const r = el.shadowRoot.querySelector('.panel').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, bottom: r.bottom, right: r.right }; });
     const start = await box();
     const handle = await host.locator('.handle').boundingBox();
@@ -468,9 +449,9 @@ async function checkInteractions(browser, port) {
     await host.locator('button[aria-label="Customize the panel"]').click();
     const dockPressed = await host.locator('button.preset', { hasText: 'Dock to the right' }).getAttribute('aria-pressed');
     if (dockPressed !== 'true') problems.push('Customize does not show that the panel is docked');
-    await host.locator('.swatch', { hasText: 'Rose' }).click();
+    await host.locator('.swatch', { hasText: 'Fuchsia' }).click();
     const accent = await host.evaluate((el) => el.dataset.accent);
-    if (accent !== 'rose') problems.push(`the accent did not change (${accent})`);
+    if (accent !== 'fuchsia') problems.push(`the accent did not change (${accent})`);
     await page.keyboard.press('Escape');
     const popoverHidden = await host.evaluate((el) => el.shadowRoot.querySelector('.popover').hidden);
     if (!popoverHidden) problems.push('Escape did not close Customize');

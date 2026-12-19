@@ -1,5 +1,3 @@
-// One authored icon set: 24 px grid, 1.75 px round strokes.
-
 import { svg, svgNode } from './dom.js';
 
 const PATHS = Object.freeze({
@@ -28,8 +26,6 @@ const PATHS = Object.freeze({
   move: ['M12 3v18', 'M3 12h18', 'M12 3l-3 3', 'M12 3l3 3', 'M12 21l-3-3', 'M12 21l3-3', 'M3 12l3-3', 'M3 12l3 3', 'M21 12l-3-3', 'M21 12l-3 3'],
 });
 
-export const ICON_NAMES = Object.freeze(Object.keys(PATHS));
-
 export function icon(doc, name, { size = 20, filled = false } = {}) {
   const paths = PATHS[name];
   if (!paths) throw new Error(`Unknown icon: ${name}`);
@@ -41,18 +37,16 @@ export function icon(doc, name, { size = 20, filled = false } = {}) {
   return element;
 }
 
-// The pixel-block "DT" mark: a 7 x 5 grid per letter, one gap column.
 const D = ['111100', '100010', '100001', '100001', '100001', '100010', '111100'];
 const T = ['11111', '00100', '00100', '00100', '00100', '00100', '00100'];
 
-export function markCells() {
+function markCells() {
   const cells = [];
   D.forEach((row, y) => [...row].forEach((on, x) => { if (on === '1') cells.push({ x, y, part: 'd' }); }));
   T.forEach((row, y) => [...row].forEach((on, x) => { if (on === '1') cells.push({ x: x + 7, y, part: 't' }); }));
   return cells;
 }
 
-// cell: CSS pixels per block (whole numbers keep the blocks crisp).
 export function logoMark(doc, { cell = 2 } = {}) {
   const element = svg(doc, {
     viewBox: '0 0 12 7', width: 12 * cell, height: 7 * cell, 'aria-hidden': 'true', focusable: 'false',
@@ -64,8 +58,7 @@ export function logoMark(doc, { cell = 2 } = {}) {
   return element;
 }
 
-// The same mark as a data URI for the userscript @icon.
-export function markDataUri(background = '#17191c', d = '#52c2cb', t = '#eceef0') {
+export function markDataUri(background = '#2c2d32', d = '#5865f2', t = '#f2f2f3') {
   const rects = markCells().map((cell) => `<rect x="${cell.x + 2}" y="${cell.y + 5}" width="1" height="1" fill="${cell.part === 'd' ? d : t}"/>`).join('');
   const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" rx="3" fill="${background}"/>${rects}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(body)}`;

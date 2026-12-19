@@ -1,15 +1,3 @@
-// A local install of the current build that keeps itself up to date.
-//
-// It is the committed userscript with two header changes:
-// - @version gains a build stamp (1.0.0.YYYYMMDDHHMM), so every local build
-//   counts as newer than the last one;
-// - @updateURL and @downloadURL point at the QA server on 127.0.0.1:4317.
-//
-// Install it once from http://127.0.0.1:4317/dist/local/discord-toolbox.user.js.
-// After that, Tampermonkey's own update check picks up each new local build
-// while `npm run serve` is running, with no reinstall. Release builds keep
-// the GitHub address; this file is never committed (dist/ is ignored).
-
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

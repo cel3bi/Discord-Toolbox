@@ -2,13 +2,13 @@
 // @name         Discord Toolbox
 // @namespace    https://github.com/cel3bi/Discord-Toolbox
 // @version      1.0.0
-// @description  Clean up your own Discord DMs: delete your messages in the chats you pick, then close, unfriend, block, ignore or leave. Every run starts as a dry run.
+// @description  Clean up your own Discord DMs: delete your messages in the chats you pick, then close, unfriend, block, ignore or leave. Delete shows what goes and asks once.
 // @author       @cel3bi
 // @homepageURL  https://github.com/cel3bi/Discord-Toolbox
 // @supportURL   https://github.com/cel3bi/Discord-Toolbox/issues
 // @downloadURL  https://github.com/cel3bi/Discord-Toolbox/releases/latest/download/discord-toolbox.user.js
 // @updateURL    https://github.com/cel3bi/Discord-Toolbox/releases/latest/download/discord-toolbox.user.js
-// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%223%22%20fill%3D%22%2317191c%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%228%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%229%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%229%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%2352c2cb%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%228%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%229%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23eceef0%22%2F%3E%3C%2Fsvg%3E
+// @icon         data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20rx%3D%223%22%20fill%3D%22%232c2d32%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%228%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%228%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%229%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%229%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%235865f2%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2212%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%225%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%226%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%227%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%228%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%229%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2210%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2211%22%20width%3D%221%22%20height%3D%221%22%20fill%3D%22%23f2f2f3%22%2F%3E%3C%2Fsvg%3E
 // @license      MIT
 // @match        https://discord.com/*
 // @match        https://ptb.discord.com/*
@@ -23,37 +23,10 @@
 // @noframes
 // ==/UserScript==
 
-// Generated file. Do not edit: run `npm run build` after changing src/.
-/*
- * MIT License
- *
- * Copyright (c) 2026 cel3bi (https://github.com/cel3bi)
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- */
 (() => {
 'use strict';
 const localModules = Object.create(null);
 localModules["src/engine/pacer.js"] = (() => {
-
-// Paces requests. Discord's web replies carry no rate-limit budget headers,
-// so the pacer keeps its own spacing and slows down when Discord answers 429.
 
 const PROFILES = Object.freeze({
   careful: Object.freeze({ read: 800, search: 2000, write: 1500, relationship: 3000 }),
@@ -110,7 +83,6 @@ function createPacer({ profile = 'careful', now = Date.now, sleep = abortableSle
     nextAt[kind] = now() + interval(kind);
   }
 
-  // Returns how long the caller should wait before retrying, if at all.
   function record(kind, outcome) {
     const at = now();
     if (outcome?.kind === 'rate-limited') {
@@ -152,7 +124,6 @@ function createPacer({ profile = 'careful', now = Date.now, sleep = abortableSle
     interval,
     get multiplier() { return multiplier; },
     get rateLimits() { return rateLimits; },
-    // Deletes in the last minute.
     pacePerMinute() {
       const at = now();
       while (writeTimes.length && writeTimes[0] < at - 60_000) writeTimes.shift();
@@ -171,11 +142,9 @@ function formatDuration(ms) {
   return `${secs} s`;
 }
 
-return Object.freeze({ PROFILES, KINDS, AbortedError, abortableSleep, createPacer, formatDuration });
+return Object.freeze({ PROFILES, AbortedError, abortableSleep, createPacer, formatDuration });
 })();
 localModules["src/platform/tampermonkey.js"] = (() => {
-
-// Everything that touches the browser or Tampermonkey. The engine never does.
 
 const STORAGE_KEYS = Object.freeze({
   settings: 'discordToolbox.settings.v1',
@@ -208,14 +177,6 @@ function gm(global) {
   };
 }
 
-// The signed-in session's authorization. Discord keeps it in its token
-// module and deliberately removes it from localStorage while the tab is
-// visible (hideToken/showToken), so the module is the primary source:
-// every webpack runtime sharing Discord's chunk array is asked once, and the
-// already-loaded module whose exports have getToken, hideToken and showToken
-// is read from the cache (nothing is re-instantiated). localStorage, read
-// through a hidden same-origin frame, is the fallback. The value stays in
-// this closure: never stored, logged or sent anywhere but Discord.
 function findTokenModule(page) {
   const chunks = page?.webpackChunkdiscord_app;
   if (!chunks || typeof chunks.push !== 'function') return null;
@@ -238,7 +199,6 @@ function findTokenModule(page) {
         if (isTokenModule(exports)) return exports;
         if (isTokenModule(exports.default)) return exports.default;
       } catch {
-        // A getter that throws is not the token module.
       }
     }
   }
@@ -319,7 +279,6 @@ function createPlatform({ global = globalThis, doc = global.document } = {}) {
         if (global.GM?.notification) global.GM.notification({ title, text, silent: false });
         else if (typeof global.GM_notification === 'function') global.GM_notification({ title, text });
       } catch {
-        // A blocked notification is not an error worth showing.
       }
     },
     download(name, text, type = 'application/json') {
@@ -334,8 +293,6 @@ function createPlatform({ global = globalThis, doc = global.document } = {}) {
       link.remove();
       global.setTimeout(() => global.URL.revokeObjectURL(url), 30_000);
     },
-    // Progress in the tab title, restored afterwards. Discord rewrites the
-    // title on navigation, so the prefix is re-applied when that happens.
     titleProgress() {
       let prefix = '';
       let observer = null;
@@ -363,11 +320,10 @@ function createPlatform({ global = globalThis, doc = global.document } = {}) {
   };
 }
 
-return Object.freeze({ STORAGE_KEYS, findTokenModule, createTokenReader, discordTheme, createPlatform });
+return Object.freeze({ STORAGE_KEYS, findTokenModule, createTokenReader, createPlatform });
 })();
 localModules["src/engine/snowflake.js"] = (() => {
 
-// Discord IDs are snowflakes: a millisecond timestamp in the top bits.
 const DISCORD_EPOCH = 1420070400000n;
 
 const SNOWFLAKE = /^\d{1,20}$/;
@@ -393,27 +349,11 @@ function compareSnowflakes(a, b) {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function minSnowflake(ids) {
-  let best = null;
-  for (const id of ids) if (best === null || compareSnowflakes(id, best) < 0) best = id;
-  return best;
-}
 
-function maxSnowflake(ids) {
-  let best = null;
-  for (const id of ids) if (best === null || compareSnowflakes(id, best) > 0) best = id;
-  return best;
-}
-
-return Object.freeze({ DISCORD_EPOCH, isSnowflake, snowflakeTime, snowflakeFromTime, compareSnowflakes, minSnowflake, maxSnowflake });
+return Object.freeze({ DISCORD_EPOCH, isSnowflake, snowflakeTime, snowflakeFromTime, compareSnowflakes });
 })();
 localModules["src/engine/checkpoint-store.js"] = (() => {
 const { isSnowflake } = localModules["src/engine/snowflake.js"];
-// Saves run progress after each verified batch so a reload loses nothing.
-// A restored run always comes back paused and must be reviewed again: stored
-// state never restores permission. It keeps counts and IDs, never message text
-// or the sign-in token.
-
 
 const CHECKPOINT_VERSION = 1;
 const MAX_JOBS = 20;
@@ -510,7 +450,6 @@ function withTimeout(promise, ms, label) {
   ]).finally(() => clearTimeout(timer));
 }
 
-// storage: { read(): Promise<record|null>, write(record): Promise<void> }
 function createCheckpointStore({ storage, now = Date.now, timeoutMs = 10_000 }) {
   let fenced = false;
   let queue = Promise.resolve();
@@ -523,7 +462,6 @@ function createCheckpointStore({ storage, now = Date.now, timeoutMs = 10_000 }) 
       try {
         jobs.push(sanitizeJob(job));
       } catch {
-        // A damaged entry is dropped, never repaired into permission.
       }
     }
     return { version: CHECKPOINT_VERSION, jobs };
@@ -548,8 +486,6 @@ function createCheckpointStore({ storage, now = Date.now, timeoutMs = 10_000 }) 
     return queue;
   }
 
-  // The newest unfinished run for this account, made safe: paused, review
-  // required, and any write that may have been sent marked uncertain.
   async function loadInterrupted(accountId) {
     const record = await readRecord();
     const job = record.jobs.find((entry) => entry.review.accountId === accountId
@@ -583,11 +519,9 @@ function createCheckpointStore({ storage, now = Date.now, timeoutMs = 10_000 }) 
   return Object.freeze({ save, loadInterrupted, history, discard, get fenced() { return fenced; } });
 }
 
-return Object.freeze({ CHECKPOINT_VERSION, MAX_JOBS, REASONS, sanitizeJob, createCheckpointStore });
+return Object.freeze({ MAX_JOBS, sanitizeJob, createCheckpointStore });
 })();
 localModules["src/engine/redact.js"] = (() => {
-
-// Keeps the sign-in token and other secrets out of errors, logs and reports.
 
 const TOKEN_SHAPES = [
   /\b(?:mfa\.)?[\w-]{24,28}\.[\w-]{6}\.[\w-]{27,40}\b/g,
@@ -603,7 +537,6 @@ function redact(value, secrets = []) {
   return text;
 }
 
-// A plain, safe description of an error for the UI or the History log.
 function safeErrorText(error, secrets = []) {
   const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? 'Unknown error');
   return redact(raw, secrets).slice(0, 300);
@@ -614,15 +547,10 @@ return Object.freeze({ redact, safeErrorText });
 localModules["src/engine/discord-client.js"] = (() => {
 const { safeErrorText } = localModules["src/engine/redact.js"];
 const { isSnowflake } = localModules["src/engine/snowflake.js"];
-// The only module that talks to the network. Every request goes to Discord's
-// own API on the same origin, with the signed-in session's Authorization and
-// nothing else. See docs/DISCORD_API_NOTES.md for where each request comes from.
-
 
 
 const API_BASE = '/api/v9';
 
-// Discord error codes the engine acts on (from the client's error table).
 const CODES = Object.freeze({
   UNKNOWN_CHANNEL: 10003,
   UNKNOWN_MESSAGE: 10008,
@@ -658,7 +586,6 @@ function seconds(value) {
   return Number.isFinite(number) && number > 0 ? number : null;
 }
 
-// Turns a reply into one outcome kind the engine can act on.
 function classifyResponse(status, body, headers) {
   const code = body && typeof body === 'object' && Number.isInteger(body.code) ? body.code : null;
   if (status === 200 || status === 201 || status === 204) return { kind: 'ok', status, code };
@@ -713,7 +640,6 @@ function emojiPath(emoji) {
   return encodeURIComponent(emoji.id ? `${emoji.name}:${emoji.id}` : emoji.name);
 }
 
-// Search hits come as arrays of one message; keep only the hits.
 function flattenHits(messages) {
   if (!Array.isArray(messages)) return [];
   const out = [];
@@ -777,7 +703,6 @@ function createDiscordClient({
     get readOnly() { return readOnly; },
     get requestCount() { return requestCount; },
 
-    // Reads ---------------------------------------------------------------
     async me() {
       const result = await get('/users/@me');
       if (result.kind !== 'ok' || !isSnowflake(result.data?.id)) return { ...result, user: null };
@@ -806,7 +731,6 @@ function createDiscordClient({
       return get(`/channels/${id(channelId, 'channelId')}/messages/pins`, { limit, before });
     },
 
-    // One chat. Sorted newest first unless sortOrder is 'asc'.
     async searchChannel(channelId, {
       authorId, maxId, minId, has, pinned, content, sortOrder = 'desc', offset = 0,
     } = {}) {
@@ -826,7 +750,6 @@ function createDiscordClient({
       return { ...result, total, messages: flattenHits(result.data?.messages) };
     },
 
-    // Every DM and group DM at once, paged by cursor.
     async searchAllDms({
       authorId, cursor, maxId, minId, has, channelIds, limit = 25,
     } = {}) {
@@ -853,7 +776,6 @@ function createDiscordClient({
       };
     },
 
-    // Writes (refused by a read-only client) ---------------------------------
     deleteMessage: (channelId, messageId) => write('DELETE',
       `/channels/${id(channelId, 'channelId')}/messages/${id(messageId, 'messageId')}`),
 
@@ -874,7 +796,6 @@ function createDiscordClient({
     openDm: (userId) => write('POST', '/users/@me/channels', { body: { recipients: [id(userId, 'userId')] } }),
 
     removeRelationship: (userId) => write('DELETE', `/users/@me/relationships/${id(userId, 'userId')}`),
-    // Sends the person a friend request (only ever from a reviewed run).
     sendFriendRequest: (userId) => write('PUT', `/users/@me/relationships/${id(userId, 'userId')}`, { body: {} }),
     block: (userId) => write('PUT', `/users/@me/relationships/${id(userId, 'userId')}`, { body: { type: 2 } }),
     ignore: (userId) => write('PUT', `/users/@me/relationships/${id(userId, 'userId')}/ignore`),
@@ -908,16 +829,10 @@ function createDiscordClient({
   });
 }
 
-return Object.freeze({ API_BASE, CODES, ReadOnlyError, classifyResponse, emojiPath, createDiscordClient });
+return Object.freeze({ ReadOnlyError, classifyResponse, emojiPath, createDiscordClient });
 })();
 localModules["src/engine/conversations.js"] = (() => {
 const { isSnowflake, snowflakeTime } = localModules["src/engine/snowflake.js"];
-// Turns Discord's channel and relationship objects into the rows the tool shows.
-
-
-const RELATIONSHIP = Object.freeze({
-  NONE: 0, FRIEND: 1, BLOCKED: 2, INCOMING: 3, OUTGOING: 4, IMPLICIT: 5, SUGGESTION: 6,
-});
 
 const RELATIONSHIP_NAMES = Object.freeze({
   1: 'friend', 2: 'blocked', 3: 'incoming', 4: 'outgoing',
@@ -967,7 +882,6 @@ function relationshipName(relationship) {
   return RELATIONSHIP_NAMES[relationship?.type] ?? 'none';
 }
 
-// kind: 'dm' (type 1) or 'group' (type 3). Anything else is not a DM.
 function normalizeChannel(raw, { relationships = new Map(), open = false, source = 'open', meId = null } = {}) {
   if (!raw || !isSnowflake(raw.id)) return null;
   const type = Number(raw.type);
@@ -1004,7 +918,6 @@ function normalizeChannel(raw, { relationships = new Map(), open = false, source
   };
 }
 
-// Merges a newly found channel into the list without losing what is known.
 function mergeConversation(existing, incoming) {
   if (!existing) return incoming;
   const sources = [...new Set([...existing.sources, ...incoming.sources])];
@@ -1018,12 +931,6 @@ function mergeConversation(existing, incoming) {
   };
 }
 
-function conversationLabel(conversation) {
-  if (!conversation) return '';
-  if (conversation.kind === 'group') return `Group: ${conversation.name}`;
-  return conversation.name;
-}
-
 const STATUS_LABELS = Object.freeze({
   friend: 'Friend',
   none: 'Not a friend',
@@ -1034,19 +941,11 @@ const STATUS_LABELS = Object.freeze({
   group: 'Group',
 });
 
-return Object.freeze({ RELATIONSHIP, isDeletedUser, displayName, normalizeUser, indexRelationships, relationshipName, normalizeChannel, mergeConversation, conversationLabel, STATUS_LABELS });
+return Object.freeze({ indexRelationships, normalizeChannel, mergeConversation, STATUS_LABELS });
 })();
 localModules["src/engine/requests.js"] = (() => {
 const { AbortedError, abortableSleep } = localModules["src/engine/pacer.js"];
-// Runs one Discord request under the pacer: waits its turn, honours 429
-// retry_after, and waits for the search index when Discord asks.
 
-
-const STOP_KINDS = Object.freeze(['signed-out']);
-const PAUSE_KINDS = Object.freeze(['captcha', 'verification']);
-
-// call: () => Promise<outcome>. Returns the final outcome (never throws for
-// Discord replies; throws AbortedError when the signal aborts).
 async function paced(pacer, kind, call, {
   signal,
   maxRateRetries = 6,
@@ -1068,7 +967,6 @@ async function paced(pacer, kind, call, {
       if (rateRetries >= maxRateRetries) return outcome;
       rateRetries += 1;
       onWait?.({ reason: outcome.global ? 'rate-limited-global' : 'rate-limited', ms: verdict.waitMs });
-      // pacer.wait already holds this kind until the retry time.
       continue;
     }
     if (outcome.kind === 'indexing') {
@@ -1089,15 +987,12 @@ async function paced(pacer, kind, call, {
   }
 }
 
-return Object.freeze({ STOP_KINDS, PAUSE_KINDS, paced });
+return Object.freeze({ paced });
 })();
 localModules["src/engine/discovery.js"] = (() => {
 const { indexRelationships, mergeConversation, normalizeChannel } = localModules["src/engine/conversations.js"];
 const { paced } = localModules["src/engine/requests.js"];
 const { compareSnowflakes, isSnowflake, snowflakeTime } = localModules["src/engine/snowflake.js"];
-// Finds conversations and counts the user's own messages in them. Every
-// request here is a read: nothing is reopened, acked or changed.
-
 
 
 
@@ -1148,9 +1043,6 @@ function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWait } = 
     return list();
   }
 
-  // Friends, blocked people and requests whose DM is closed. People already
-  // checked are skipped, so a search cut short by a dry run or a run picks up
-  // where it stopped instead of starting over.
   const checkedPeople = new Set();
   async function findClosedWithPeople({ signal } = {}) {
     const openWith = new Set([...conversations.values()].filter((c) => c.kind === 'dm' && !checkedPeople.has(c.userId)).map((c) => c.userId));
@@ -1179,7 +1071,6 @@ function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWait } = 
     return list();
   }
 
-  // Every chat the user wrote in, open or closed, from the DM-wide search.
   async function scanAllMyChats({ signal, maxPages = Infinity } = {}) {
     progress.scan = 'running';
     progress.scanPages = 0;
@@ -1213,7 +1104,6 @@ function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWait } = 
     return { found, pages: progress.scanPages, total: progress.scanTotal };
   }
 
-  // Channels from the data package index. Details are read during counting.
   function addFromPackage(entries) {
     let added = 0;
     for (const entry of entries) {
@@ -1259,8 +1149,6 @@ function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWait } = 
 
   const timeOf = (message) => Date.parse(message?.timestamp ?? '') || snowflakeTime(message?.id);
 
-  // Two searches: newest first gives the total and the last date; oldest
-  // first gives the first date.
   async function count(id, { signal } = {}) {
     let conversation = conversations.get(id);
     if (!conversation) return null;
@@ -1296,7 +1184,6 @@ function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWait } = 
     return conversations.get(id);
   }
 
-  // "Only I talked": count the other person's messages (DMs only).
   async function countTheirs(id, { signal } = {}) {
     const conversation = conversations.get(id);
     if (!conversation || conversation.kind !== 'dm' || !conversation.userId) return null;
@@ -1307,7 +1194,6 @@ function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWait } = 
   }
 
   async function countAll(ids, { signal, theirs = false } = {}) {
-    // A count cut short (state 'counting') is picked up again too.
     const queue = ids ?? list().filter((c) => ['pending', 'indexing', 'counting'].includes(c.counts.state)).map((c) => c.id);
     progress.counting = 'running';
     progress.countTotal = queue.length;
@@ -1343,10 +1229,6 @@ return Object.freeze({ createDiscovery });
 })();
 localModules["src/engine/data-package.js"] = (() => {
 const { isSnowflake } = localModules["src/engine/snowflake.js"];
-// Reads the channel index from a Discord data package, locally. Only
-// messages/index.json and each chat's channel.json are read; message files
-// are never opened, and nothing is uploaded anywhere.
-
 
 const EOCD = 0x06054b50;
 const ZIP64_LOCATOR = 0x07064b50;
@@ -1444,7 +1326,6 @@ function channelKind(type) {
   return null;
 }
 
-// index: { "<channelId>": "<name>" | null }, channels: [{ id, type, recipients }]
 function parsePackageChannels(index, channels) {
   const names = index && typeof index === 'object' ? index : {};
   const out = [];
@@ -1464,7 +1345,6 @@ function parsePackageChannels(index, channels) {
   return out;
 }
 
-// Reads a package File/Blob and returns its DM and group DM channels.
 async function readPackageChannels(blob, { onProgress } = {}) {
   const entries = await listZipEntries(blob);
   const indexEntry = entries.find((entry) => INDEX_PATH.test(entry.name));
@@ -1484,7 +1364,6 @@ async function readPackageChannels(blob, { onProgress } = {}) {
     try {
       channels.push(JSON.parse(await readZipEntry(blob, entry)));
     } catch {
-      // A damaged channel file is skipped.
     }
     done += 1;
     if (done % 50 === 0) onProgress?.({ done, total: channelEntries.length });
@@ -1493,14 +1372,10 @@ async function readPackageChannels(blob, { onProgress } = {}) {
   return parsePackageChannels(index, channels);
 }
 
-return Object.freeze({ INDEX_PATH, CHANNEL_PATH, listZipEntries, readZipEntry, parsePackageChannels, readPackageChannels });
+return Object.freeze({ listZipEntries, parsePackageChannels, readPackageChannels });
 })();
 localModules["src/engine/exporter.js"] = (() => {
 const { paced } = localModules["src/engine/requests.js"];
-// "Save a copy first": exports a whole conversation, both sides, as the user
-// can see it, to a JSON file and a readable HTML file. Only the user downloads
-// it; nothing is stored or sent anywhere else.
-
 
 async function collectConversation({ client, pacer, channelId, signal, onProgress, onWait, cap = 200_000 }) {
   const messages = [];
@@ -1588,16 +1463,10 @@ return Object.freeze({ collectConversation, toBackupJson, toBackupHtml, backupFi
 })();
 localModules["src/engine/filters.js"] = (() => {
 const { snowflakeFromTime, snowflakeTime } = localModules["src/engine/snowflake.js"];
-// Conversation filters (which chats show) and message scope (what goes).
-
 
 const DAY = 86_400_000;
 const MONTH = 30 * DAY;
 
-const STATUS_FILTERS = Object.freeze(['friend', 'none', 'blocked', 'group', 'deleted', 'incoming', 'outgoing']);
-
-// filter: { statuses?: string[], quietMonths?: number, minMine?: number, maxMine?: number,
-//           nameContains?: string, onlyITalked?: boolean }
 function matchesConversationFilter(conversation, filter = {}, now = Date.now()) {
   if (!conversation) return false;
   const statuses = Array.isArray(filter.statuses) ? filter.statuses.filter(Boolean) : [];
@@ -1625,9 +1494,6 @@ function matchesConversationFilter(conversation, filter = {}, now = Date.now()) 
   }
   return true;
 }
-
-// ---------------------------------------------------------------------------
-// Message scope
 
 const RANGE_MODES = Object.freeze(['all', 'before', 'after', 'between', 'keep-last', 'older-than']);
 const KIND_KEYS = Object.freeze(['text', 'regex', 'attachments', 'images', 'files', 'links', 'voice']);
@@ -1699,7 +1565,6 @@ function compileRegex(source) {
   }
 }
 
-// Server-side bounds for search: max_id/min_id snowflakes.
 function searchBounds(scope, now = Date.now()) {
   const range = scope.range;
   const bounds = {};
@@ -1721,7 +1586,6 @@ function attachments(message) {
   return Array.isArray(message?.attachments) ? message.attachments : [];
 }
 
-// True when the message matches the chosen kinds (any of them). No kinds = all.
 function matchesKinds(message, scope, regex = scope.kinds.regex ? compileRegex(scope.kinds.regex) : null) {
   const kinds = scope.kinds;
   if (!hasKindFilter(scope)) return true;
@@ -1737,8 +1601,6 @@ function matchesKinds(message, scope, regex = scope.kinds.regex ? compileRegex(s
   return false;
 }
 
-// The date part of the scope, applied to one message (search bounds already
-// do this server-side; this keeps history walks honest).
 function inDateRange(message, scope, now = Date.now()) {
   const at = Date.parse(message?.timestamp ?? '') || snowflakeTime(message?.id) || 0;
   const range = scope.range;
@@ -1748,7 +1610,6 @@ function inDateRange(message, scope, now = Date.now()) {
   return true;
 }
 
-// One message: is it in scope, given it is the user's own?
 function messageInScope(message, scope, { regex, now = Date.now() } = {}) {
   if (scope.skipPinned && message?.pinned === true) return { inScope: false, reason: 'pinned' };
   if (!inDateRange(message, scope, now)) return { inScope: false, reason: 'out-of-range' };
@@ -1787,13 +1648,10 @@ function describeScope(scope) {
   return `${text}.`;
 }
 
-return Object.freeze({ STATUS_FILTERS, matchesConversationFilter, RANGE_MODES, KIND_KEYS, DEFAULT_SCOPE, normalizeScope, compileRegex, searchBounds, hasKindFilter, isVoiceMessage, matchesKinds, inDateRange, messageInScope, describeScope });
+return Object.freeze({ matchesConversationFilter, DEFAULT_SCOPE, normalizeScope, compileRegex, searchBounds, hasKindFilter, matchesKinds, messageInScope, describeScope });
 })();
 localModules["src/engine/history-log.js"] = (() => {
 const { isSnowflake } = localModules["src/engine/snowflake.js"];
-// History: what each run reviewed, what it verified, and why it ended.
-// It never stores message text or the sign-in token.
-
 
 const HISTORY_VERSION = 1;
 const MAX_RUNS = 300;
@@ -1865,7 +1723,6 @@ function sanitizeRecord(raw) {
     try {
       runs.push(sanitizeRun(run));
     } catch {
-      // Drop damaged entries.
     }
   }
   const friendBackups = (Array.isArray(raw.friendBackups) ? raw.friendBackups : [])
@@ -1927,7 +1784,6 @@ function createHistoryLog({ storage, now = Date.now }) {
 
 function csvCell(value) {
   const raw = String(value ?? '');
-  // Keep spreadsheet apps from treating a cell as a formula.
   const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
@@ -1968,14 +1824,12 @@ function friendsToCsv(backup) {
   ]);
 }
 
-return Object.freeze({ HISTORY_VERSION, sanitizeRun, createHistoryLog, toCsv, runsToCsv, friendsToCsv });
+return Object.freeze({ createHistoryLog, runsToCsv, friendsToCsv });
 })();
 localModules["src/engine/planner.js"] = (() => {
 const { hasKindFilter, messageInScope, compileRegex, searchBounds } = localModules["src/engine/filters.js"];
 const { paced } = localModules["src/engine/requests.js"];
 const { compareSnowflakes, isSnowflake } = localModules["src/engine/snowflake.js"];
-// The dry run: counts what a run would do, using reads only.
-
 
 
 
@@ -1994,7 +1848,6 @@ function previousId(id) {
   return value > 0n ? value.toString() : null;
 }
 
-// The user's pinned messages in the chat that fall inside the date scope.
 async function countMyPinned({ client, pacer, channelId, meId, scope, now, signal, onWait }) {
   let before;
   let count = 0;
@@ -2015,7 +1868,6 @@ async function countMyPinned({ client, pacer, channelId, meId, scope, now, signa
   return { count, exact: false };
 }
 
-// Walks the history and counts the user's reactions on other people's messages.
 async function countMyReactions({ client, pacer, channelId, meId, cap = 2000, signal, onWait }) {
   let before;
   let walked = 0;
@@ -2040,7 +1892,6 @@ async function countMyReactions({ client, pacer, channelId, meId, cap = 2000, si
   return { reactions, exact: false };
 }
 
-// Counts the user's messages a run would delete in one chat.
 async function planConversation({
   client, pacer, meId, conversation, scope, now = Date.now(), signal, onWait, enumerateCap = 2000, reactionCap = 2000,
 }) {
@@ -2051,7 +1902,6 @@ async function planConversation({
   const result = { messages: 0, exact: true, kept: 0, reactions: 0, reactionsExact: true, state: 'planned' };
 
   if (scope.deleteMessages === false) {
-    // Messages stay; only reactions or pins are counted below.
   } else if (!hasKindFilter(scope)) {
     const rangeBounds = scope.range.mode === 'keep-last' ? {} : bounds;
     const first = await search(rangeBounds);
@@ -2072,7 +1922,6 @@ async function planConversation({
     }
     result.kept = total - result.messages;
   } else {
-    // Content filters: page through the user's messages and test each one.
     const regex = scope.kinds.regex ? compileRegex(scope.kinds.regex) : null;
     let maxId = bounds.maxId;
     let seen = 0;
@@ -2137,19 +1986,13 @@ function estimateRunMs(pacer, items, scope) {
   return pacer.estimateMs({ write, search, read, relationship });
 }
 
-return Object.freeze({ countMyPinned, countMyReactions, planConversation, estimateRunMs });
+return Object.freeze({ planConversation, estimateRunMs });
 })();
 localModules["src/engine/presets.js"] = (() => {
-
-// Quick picks: one click sets the selection, what goes and what happens
-// after. They only fill in the form: nothing runs until the user presses
-// Delete and confirms it once. Starred people are never selected.
 
 const DAY = 86_400_000;
 const NOT_FRIENDS = new Set(['none', 'blocked', 'deleted', 'incoming', 'outgoing']);
 
-// Each pick: { id, label, summary, group, select(c, ctx), scope?, after, extras?, needs? }
-// needs: 'theirs' when the pick needs the other person's message count.
 const QUICK_PICKS = Object.freeze([
   {
     id: 'not-friends-block',
@@ -2291,7 +2134,6 @@ function quickPick(id) {
   return QUICK_PICKS.find((pick) => pick.id === id) ?? null;
 }
 
-// Returns the IDs a pick selects, never including protected (starred) chats.
 function applyQuickPick(pick, conversations, { isProtected = () => false, now = Date.now() } = {}) {
   const ctx = { now };
   const selected = [];
@@ -2300,7 +2142,6 @@ function applyQuickPick(pick, conversations, { isProtected = () => false, now = 
   for (const conversation of conversations) {
     const theirsUnknown = pick.needs === 'theirs' && (conversation.counts?.theirs === null || conversation.counts?.theirs === undefined);
     if (theirsUnknown) {
-      // Would it match once counted? Then it needs counting first.
       if (pick.select({ ...conversation, counts: { ...conversation.counts, theirs: 0 } }, ctx) && !isProtected(conversation)) unknown += 1;
       continue;
     }
@@ -2314,23 +2155,11 @@ function applyQuickPick(pick, conversations, { isProtected = () => false, now = 
   return { selected, protectedCount, unknown };
 }
 
-// "Exit plan" for one person: wipe, clear the note, unfriend, block and close.
-function exitPlanFor(conversation) {
-  return {
-    selected: [conversation.id],
-    after: 'block-close',
-    extras: { clearNote: true, clearNickname: true },
-  };
-}
 
-return Object.freeze({ QUICK_PICKS, quickPick, applyQuickPick, exitPlanFor });
+return Object.freeze({ QUICK_PICKS, quickPick, applyQuickPick });
 })();
 localModules["src/engine/review.js"] = (() => {
 const { isSnowflake } = localModules["src/engine/snowflake.js"];
-// The review freezes a run: the account, the exact conversations, the scope and
-// the after-actions. A run can only start from a review the user confirmed
-// once, in the panel. Nothing here is ever stored as permission.
-
 
 const AFTER_ACTIONS = Object.freeze({
   keep: { label: 'Keep the DM open', kinds: ['dm', 'group'] },
@@ -2345,7 +2174,6 @@ const AFTER_ACTIONS = Object.freeze({
 
 const REVIEW_TTL_MS = 30 * 60_000;
 
-// The after-action that applies to one conversation, after the row override.
 function resolveAfterAction(item, fallback = 'keep') {
   const wanted = item.after ?? fallback;
   const spec = AFTER_ACTIONS[wanted];
@@ -2353,13 +2181,16 @@ function resolveAfterAction(item, fallback = 'keep') {
     if (wanted === 'unfriend-close' && item.status !== 'friend') return 'close';
     return wanted;
   }
-  // A DM default applied to a group (or the reverse) falls back safely.
   if (item.kind === 'group') return wanted === 'close' || wanted.endsWith('-close') ? 'leave' : 'keep';
   return wanted === 'leave' || wanted === 'leave-silent' ? 'close' : 'keep';
 }
 
 function formatCount(value) {
   return Math.max(0, Math.round(Number(value) || 0)).toLocaleString('en-US');
+}
+
+function plural(count, one, many = `${one}s`) {
+  return `${formatCount(count)} ${count === 1 ? one : many}`;
 }
 
 function fnv1a(text) {
@@ -2412,13 +2243,6 @@ function reviewTotals(items) {
   return totals;
 }
 
-// One confirm in the panel is the confirmation, as in Insta Toolbox: no run
-// needs a typed phrase. Kept as a field so saved checkpoints still read.
-function confirmationFor() {
-  return { required: false, phrase: null };
-}
-
-// plan: { accountId, accountName, tool, scope, defaultAfter, allowPartialAfter, items: [...] }
 function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, estimateMs = 0 } = {}) {
   if (!plan || !isSnowflake(plan.accountId)) throw new Error('review-account-required');
   if (!Array.isArray(plan.items) || plan.items.length === 0) throw new Error('review-empty');
@@ -2438,8 +2262,6 @@ function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, estimateM
       expected: {
         messages: Math.max(0, Number(item.expected?.messages) || 0),
         exact: item.expected?.exact !== false,
-        // False when the count is not known yet (a run started without a dry
-        // run, on a chat that was not counted): the run counts as it goes.
         known: item.expected?.known !== false,
         kept: Math.max(0, Number(item.expected?.kept) || 0),
         reactions: Math.max(0, Number(item.expected?.reactions) || 0),
@@ -2469,7 +2291,6 @@ function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, estimateM
     id: fnv1a(JSON.stringify(body)),
     ...body,
     totals,
-    confirmation: confirmationFor(),
     estimateMs: Math.max(0, Math.round(estimateMs)),
     reviewedAt: now,
     expiresAt: now + ttlMs,
@@ -2477,8 +2298,6 @@ function createReview(plan, { now = Date.now(), ttlMs = REVIEW_TTL_MS, estimateM
   return deepFreeze(review);
 }
 
-// Turns a confirmed review into a one-time grant to run it. Grants live in
-// memory only.
 function authorizeRun(review, { accountId, now = Date.now() } = {}) {
   if (!review || review.version !== 1) throw new Error('review-required');
   if (now >= review.expiresAt) throw new Error('review-expired');
@@ -2490,7 +2309,7 @@ function grantMatches(grant, review) {
   return Boolean(grant && review && grant.reviewId === review.id && grant.accountId === review.accountId);
 }
 
-return Object.freeze({ AFTER_ACTIONS, REVIEW_TTL_MS, resolveAfterAction, formatCount, reviewTotals, confirmationFor, createReview, authorizeRun, grantMatches });
+return Object.freeze({ AFTER_ACTIONS, resolveAfterAction, formatCount, plural, createReview, authorizeRun, grantMatches });
 })();
 localModules["src/engine/run-controller.js"] = (() => {
 const { compileRegex, messageInScope, searchBounds } = localModules["src/engine/filters.js"];
@@ -2498,11 +2317,6 @@ const { AbortedError } = localModules["src/engine/pacer.js"];
 const { paced } = localModules["src/engine/requests.js"];
 const { grantMatches } = localModules["src/engine/review.js"];
 const { compareSnowflakes } = localModules["src/engine/snowflake.js"];
-// Runs one frozen review. It deletes only the user's own messages, verifies
-// every reply, runs after-actions only after a verified wipe, and saves a
-// checkpoint after each batch. It never solves a captcha or works around a
-// block: it pauses and hands the step back to the user.
-
 
 
 
@@ -2644,7 +2458,6 @@ function createRunController({
     try {
       await checkpoints.save(snapshot());
     } catch {
-      // A storage failure must not lose the run's honesty: pause it.
       throw new StopRun('storage-failed');
     }
   }
@@ -2689,7 +2502,6 @@ function createRunController({
     emit('waiting');
   };
 
-  // One request with pacing; turns hard replies into pauses or stops.
   async function request(kind, call) {
     for (;;) {
       await gate();
@@ -2697,7 +2509,6 @@ function createRunController({
       try {
         outcome = await paced(pacer, kind, call, { signal: signalFor(), onWait });
       } catch (error) {
-        // Any abort counts, whatever made it: a skip moves on, a stop stops.
         if (error instanceof AbortedError || error?.name === 'AbortedError' || error?.name === 'AbortError') {
           if (stopController.signal.aborted) throw new StopRun(state.reason ?? 'user-stop');
           throw new SkipTask();
@@ -2726,7 +2537,6 @@ function createRunController({
     return outcome;
   }
 
-  // Deletes one of the user's own messages and records the verified result.
   let deletesThisRun = 0;
   async function deleteOne(task, message, seen) {
     if (message.author?.id !== me) return;
@@ -2762,7 +2572,6 @@ function createRunController({
     return 'delete';
   }
 
-  // Pages the user's messages newest first and deletes the ones in scope.
   async function searchPass(task, seen, regex, { pageLimit = Infinity } = {}) {
     const bounds = searchBounds(scope, review.reviewedAt);
     let maxId = bounds.maxId;
@@ -2789,7 +2598,6 @@ function createRunController({
     return { attempted, problem: null };
   }
 
-  // Thorough mode and reactions: walk the whole history once.
   async function historyPass(task, seen, regex) {
     let before;
     for (;;) {
@@ -3005,7 +2813,6 @@ function createRunController({
         try {
           await checkpoints.save(snapshot());
         } catch {
-          // Already reported through the run's reason when it mattered.
         }
       }
       emit('finished');
@@ -3074,13 +2881,10 @@ function createRunController({
   });
 }
 
-return Object.freeze({ afterSteps, createRunController });
+return Object.freeze({ createRunController });
 })();
 localModules["src/engine/whitelist.js"] = (() => {
 const { isSnowflake } = localModules["src/engine/snowflake.js"];
-// Starred people and groups are never touched by any tool and can't be
-// selected. The whitelist is kept per Discord account.
-
 
 const VERSION = 1;
 const MAX_ENTRIES = 5000;
@@ -3109,7 +2913,6 @@ function sanitizeWhitelistRecord(record) {
   return { version: VERSION, accounts };
 }
 
-// storage: { read(): Promise<record|null>, write(record): Promise<void> }
 function createWhitelist({ storage, accountId, now = Date.now }) {
   if (!isSnowflake(accountId)) throw new TypeError('The whitelist needs the signed-in account ID.');
   let record = emptyRecord();
@@ -3147,8 +2950,6 @@ function createWhitelist({ storage, accountId, now = Date.now }) {
     return Boolean(record.accounts[accountId]?.channels?.[channelId]);
   }
 
-  // A DM is protected when its person is starred; a group when the group is
-  // starred or any starred person is in it.
   function protects(conversation) {
     if (!conversation) return false;
     if (isChannelStarred(conversation.id)) return true;
@@ -3225,8 +3026,6 @@ function createWhitelist({ storage, accountId, now = Date.now }) {
   });
 }
 
-// Pasted text: one entry per line or comma. IDs match directly; usernames
-// match known people (friends and DM recipients), case-insensitively.
 function resolvePastedPeople(text, knownUsers) {
   const tokens = String(text ?? '')
     .split(/[\s,;]+/)
@@ -3256,7 +3055,7 @@ function resolvePastedPeople(text, knownUsers) {
   return { matched, unknown };
 }
 
-return Object.freeze({ sanitizeWhitelistRecord, createWhitelist, resolvePastedPeople });
+return Object.freeze({ createWhitelist, resolvePastedPeople });
 })();
 localModules["src/ui/app.js"] = (() => {
 const { createCheckpointStore } = localModules["src/engine/checkpoint-store.js"];
@@ -3270,14 +3069,11 @@ const { createPacer, formatDuration } = localModules["src/engine/pacer.js"];
 const { estimateRunMs, planConversation } = localModules["src/engine/planner.js"];
 const { paced } = localModules["src/engine/requests.js"];
 const { applyQuickPick, quickPick } = localModules["src/engine/presets.js"];
-const { authorizeRun, createReview, resolveAfterAction } = localModules["src/engine/review.js"];
+const { authorizeRun, createReview, formatCount, plural, resolveAfterAction } = localModules["src/engine/review.js"];
 const { createRunController } = localModules["src/engine/run-controller.js"];
 const { safeErrorText } = localModules["src/engine/redact.js"];
 const { createWhitelist, resolvePastedPeople } = localModules["src/engine/whitelist.js"];
 const { STORAGE_KEYS } = localModules["src/platform/tampermonkey.js"];
-// The app layer: state, actions and wiring between the engine, storage and
-// the panel. Views read state and call actions; only this file starts runs.
-
 
 
 
@@ -3347,7 +3143,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     pickNote: null,
     dryRun: { status: 'idle', done: 0, total: 0, results: {}, error: null },
     review: null,
-    // The one confirm before a run, as in Insta Toolbox: { tool, review }.
     confirm: null,
     run: null,
     summary: null,
@@ -3383,7 +3178,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
       try {
         listener(state, reason);
       } catch (error) {
-        // A view bug must not break the run.
         platform.doc?.defaultView?.console?.error?.('[Discord Toolbox] view error', error);
       }
     }
@@ -3401,7 +3195,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     state.progress = discovery ? discovery.progress() : {};
   }
 
-  // ---- start-up ---------------------------------------------------------
   async function start() {
     const saved = await platform.get(STORAGE_KEYS.settings, null);
     if (saved && typeof saved === 'object') state.settings = { ...DEFAULT_SETTINGS, ...saved };
@@ -3443,9 +3236,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     discovery = createDiscovery({
       client: readClient, pacer: readPacer, meId: me.user.id,
       onUpdate: () => { syncConversations(); emit('discovery'); },
-      // Background waits show in the progress line, not the status line: the
-      // status line came and went every few seconds, moving the whole list,
-      // and wrote over messages the user needed to see.
       onWait: (info) => {
         if (info.reason === 'indexing') return;
         state.waitNote = { text: `Discord asked to slow down, waiting ${formatDuration(info.ms)}`, until: now() + (info.ms ?? 0) };
@@ -3477,10 +3267,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     const { signal } = background;
     (async () => {
       try {
-        // Counting (search requests) runs beside the closed-chat search (DM
-        // reads): they are paced apart, so counts show from the start instead
-        // of after the whole friend list is checked. A last pass counts the
-        // closed chats found meanwhile.
         await Promise.all([
           discovery.findClosedWithPeople({ signal }),
           discovery.countAll(undefined, { signal }),
@@ -3498,7 +3284,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     state.friendBackups = await history.friendBackups(state.account.id);
   }
 
-  // ---- finding --------------------------------------------------------------
   function isProtected(conversation) {
     return whitelist ? whitelist.protects(conversation) : false;
   }
@@ -3557,7 +3342,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     }
   }
 
-  // ---- selection ------------------------------------------------------------
   function toggleSelect(id, { range = false } = {}) {
     const visible = visibleConversations();
     const target = state.conversations.find((c) => c.id === id);
@@ -3610,8 +3394,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('whitelist');
   }
 
-  // Exit plan for one person: wipe your side of the DM, clear the note and
-  // nickname, block and close. Without a DM, it is a reviewed block.
   function exitPlan(userId) {
     const conversation = state.conversations.find((c) => c.kind === 'dm' && c.userId === userId);
     const row = peopleRows().find((entry) => entry.userId === userId);
@@ -3673,7 +3455,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     state.scope = { ...structuredClone(DEFAULT_SCOPE), skipPinned: state.settings.skipPinned, ...structuredClone(pick.scope ?? {}) };
     state.scopeError = null;
     state.after = { ...state.after, default: pick.after, overrides: {} };
-    const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
     const parts = [`Picked ${plural(result.selected.length, 'chat')} for “${pick.label}”`];
     if (result.protectedCount) parts.push(`${plural(result.protectedCount, 'starred chat')} left out`);
     if (result.unknown) parts.push(`${plural(result.unknown, 'chat')} still need their side counted`);
@@ -3681,7 +3462,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('selection');
   }
 
-  // ---- what goes / after ----------------------------------------------------
   function setScope(patch) {
     state.scope = { ...state.scope, ...patch };
     try {
@@ -3710,7 +3490,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
   }
 
   function setStep(step) {
-    // Options can be set before ticking anything; only the dry run needs chats.
     if (step === 'review' && selectedConversations().length === 0) {
       setStatus('Tick at least one chat first.', 'error');
       return;
@@ -3724,10 +3503,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     if (step === 'review') startDryRun();
   }
 
-  // ---- dry run and review ---------------------------------------------------
-  // Background finding and counting continue after a dry run, a run or any
-  // other read that paused them, never alongside it. The closed-chat search
-  // skips people it already checked, so it picks up where it stopped.
   function resumeCounting() {
     if (!discovery || controller) return;
     findInBackground();
@@ -3803,10 +3578,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     return now() < review.expiresAt;
   }
 
-  // ---- Delete: one confirm, then the run ------------------------------------
-  // The everyday path. It freezes the picked chats into a review straight
-  // away, with the counts already found; chats not counted yet are counted as
-  // the run goes. The dry run stays available as an extra look first.
   function askToDelete() {
     if (controller) {
       setStatus('Another run is going. Let it finish or stop it first.', 'error');
@@ -3824,8 +3595,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
       setStatus(error.message, 'error');
       return null;
     }
-    // Background counts are "all my messages": they only stand in for the
-    // run's count when that is what goes.
     const plain = scope.deleteMessages !== false && scope.range.mode === 'all' && !Object.values(scope.kinds ?? {}).some(Boolean);
     const items = chats.map((conversation) => {
       const counted = plain && conversation.counts.state === 'counted';
@@ -3886,7 +3655,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     return runReview(pending.review, pending.tool);
   }
 
-  // ---- runs: DM Cleaner, People, Tidy up, undo and auto-clean --------------------
   const RUN_ERRORS = {
     'review-expired': 'This was ready too long ago. Press it again. Nothing was changed.',
     'account-changed': 'The Discord account changed. Nothing was changed.',
@@ -3978,14 +3746,13 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     });
     if (event.type === 'needs-user') run.need = event.need;
     if (event.type === 'resumed') run.need = null;
-    // By messages when every count is known, otherwise by chats.
     const messages = activeReview.totals.known ? activeReview.totals.messages : 0;
     const done = messages
       ? ((event.totals.deleted ?? 0) + (event.totals.alreadyGone ?? 0)) / messages
       : event.tasks.filter((task) => ['verified', 'partial', 'skipped', 'failed'].includes(task.status)).length / Math.max(1, event.tasks.length);
     run.percent = Math.min(99, Math.floor(done * 100));
     title.set(event.status === 'paused' ? 'paused' : `${run.percent}%`);
-    if (run.auto) setStatus(`Auto-clean: ${formatCountText(event.totals.deleted ?? 0)} deleted so far.`);
+    if (run.auto) setStatus(`Auto-clean: ${formatCount(event.totals.deleted ?? 0)} deleted so far.`);
     if (state.settings.watch && event.type === 'task-start' && run.tool === 'dm-cleaner') {
       const id = activeReview.items[event.currentIndex]?.channelId;
       if (id && id !== lastWatched) {
@@ -3996,7 +3763,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('run');
   }
 
-  const formatCountText = (value) => Math.max(0, Math.round(Number(value) || 0)).toLocaleString('en-US');
 
   async function finishRun(summary, review, tool, { auto }) {
     controller = null;
@@ -4025,7 +3791,7 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     await refreshHistory();
     const doneCount = summary.tasks.filter((task) => task.status === 'verified' && task.afterStatus !== 'failed').length;
     const line = review.tool === 'dm-cleaner' || review.tool === 'auto-clean'
-      ? `${REASON_TEXT[summary.reason] ?? 'Run ended.'} Deleted ${formatCountText(summary.totals.deleted)} messages.`
+      ? `${REASON_TEXT[summary.reason] ?? 'Run ended.'} Deleted ${formatCount(summary.totals.deleted)} messages.`
       : `${REASON_TEXT[summary.reason] ?? 'Run ended.'} ${doneCount} of ${summary.tasks.length} done.`;
     if (state.settings.notifications) platform.notify(auto ? 'Discord Toolbox auto-clean' : 'Discord Toolbox', line);
     if (auto) setStatus(`Auto-clean: ${line}`, summary.status === 'completed' ? 'ok' : 'error');
@@ -4056,7 +3822,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('step');
   }
 
-  // People, Tidy up and undo: a reviewed list of per-item actions.
   function prepareActionReview(tool, items) {
     if (!state.account || items.length === 0) return;
     const pacer = pacerFor(state.settings.speed);
@@ -4090,8 +3855,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('actions');
   }
 
-  // Undo where Discord allows: unblock, unignore, reopen a closed DM. Taking
-  // back an unfriend sends a friend request, so it is a reviewed action too.
   function undoItems(run) {
     const items = [];
     const seen = new Set();
@@ -4121,7 +3884,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     prepareActionReview('undo', items);
   }
 
-  // ---- People data ------------------------------------------------------------
   function peopleRows() {
     if (!discovery) return [];
     const byUser = new Map();
@@ -4172,7 +3934,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     }
   }
 
-  // ---- rolling auto-clean -------------------------------------------------------
   async function loadAutoClean() {
     const record = (await platform.get(STORAGE_KEYS.autoClean, null)) ?? {};
     state.autoClean = record?.accounts?.[state.account.id]?.chats ?? {};
@@ -4210,13 +3971,11 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
             expected: { messages: plan.messages, exact: plan.exact, kept: plan.kept, reactions: 0 }, after: 'keep', days: entry.days });
         }
       } catch {
-        // Try again tomorrow.
       }
     }
     for (const [channelId] of due) state.autoClean[channelId] = { ...state.autoClean[channelId], lastRunAt: now() };
     await saveAutoClean();
     if (!items.length) return;
-    // One run per distinct day count, so every chat keeps its own window.
     const groups = new Map();
     for (const item of items) groups.set(item.days, [...(groups.get(item.days) ?? []), item]);
     for (const [days, group] of groups) {
@@ -4236,8 +3995,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('interrupted');
   }
 
-  // Rebuilds the selection from the interrupted run's unfinished chats and
-  // asks once again before anything runs.
   function reviewInterrupted() {
     const job = state.interrupted;
     if (!job) return;
@@ -4255,7 +4012,6 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
     askToDelete();
   }
 
-  // ---- settings and history -----------------------------------------------------
   async function setSetting(key, value) {
     state.settings = { ...state.settings, [key]: value };
     await platform.set(STORAGE_KEYS.settings, state.settings);
@@ -4366,11 +4122,9 @@ function createApp({ platform, now = Date.now, sleep } = {}) {
   return api;
 }
 
-return Object.freeze({ DEFAULT_SETTINGS, REASON_TEXT, createApp });
+return Object.freeze({ REASON_TEXT, createApp });
 })();
 localModules["src/ui/dom.js"] = (() => {
-
-// Tiny DOM helpers. Text always goes in through textContent, never HTML.
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -4408,6 +4162,20 @@ function append(element, children) {
   return element;
 }
 
+function arrowSelect(group, buttons) {
+  group.addEventListener('keydown', (event) => {
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const list = typeof buttons === 'function' ? buttons() : buttons;
+    const index = Math.max(0, list.findIndex((button) => button.getAttribute('aria-checked') === 'true'));
+    const next = list[(index + step + list.length) % list.length];
+    next.click();
+    next.focus();
+  });
+  return group;
+}
+
 function replace(element, ...children) {
   element.replaceChildren();
   return append(element, children);
@@ -4431,32 +4199,19 @@ function svgNode(doc, tag, attributes) {
   return element;
 }
 
-let uid = 0;
-function nextId(prefix = 'dt') {
-  uid += 1;
-  return `${prefix}-${uid}`;
-}
-
-return Object.freeze({ h, append, replace, setText, svg, svgNode, nextId });
+return Object.freeze({ h, append, arrowSelect, replace, setText, svg, svgNode });
 })();
 localModules["src/ui/confirm-sheet.js"] = (() => {
 const { h, replace } = localModules["src/ui/dom.js"];
 const { describeScope } = localModules["src/engine/filters.js"];
 const { formatDuration } = localModules["src/engine/pacer.js"];
-const { formatCount } = localModules["src/engine/review.js"];
-// The one confirm before anything changes, as in Insta Toolbox's "Unsend
-// DMs?": what goes, where, what happens after and on which account. It sits
-// over the panel, so nothing behind it can be clicked while it is open.
+const { formatCount, plural } = localModules["src/engine/review.js"];
 
 
 
 
-
-// The confirm button stays off for a moment after the sheet opens, so a
-// double click on the button that opened it can't land on it.
 const ARM_DELAY_MS = 700;
 
-const plural = (count, one, many = `${one}s`) => `${formatCount(count)} ${count === 1 ? one : many}`;
 
 const ACTION_TITLES = Object.freeze({
   unfriend: (n) => `Unfriend ${plural(n, 'person', 'people')}`,
@@ -4477,9 +4232,21 @@ const ACTION_TITLES = Object.freeze({
   'reject-request': (n) => `Clear ${plural(n, 'message request')}`,
   'mark-read': (n) => `Mark ${plural(n, 'chat')} read`,
 });
+const ACTION_BUTTONS = Object.freeze({
+  unfriend: 'Unfriend', block: 'Block', unblock: 'Unblock', ignore: 'Ignore', unignore: 'Unignore',
+  'cancel-request': 'Cancel', 'decline-request': 'Decline', 'cancel-or-decline': 'Cancel or decline',
+  'clear-note': 'Clear note', 'clear-nickname': 'Remove nickname', close: 'Close', leave: 'Leave', 'leave-silent': 'Leave',
+  mute: 'Mute', reopen: 'Reopen', refriend: 'Send friend request', 'reject-request': 'Clear', 'mark-read': 'Mark read',
+});
+
+function actionButtonLabel(action, count) {
+  const verb = ACTION_BUTTONS[action] ?? 'Apply';
+  if (!count) return verb;
+  return action === 'mark-read' ? `Mark ${formatCount(count)} read` : `${verb} ${formatCount(count)}`;
+}
+
 const RISKY = new Set(['unfriend', 'block', 'leave', 'leave-silent', 'refriend']);
 
-// "Ada, Ben, Big Chat and 4 more"
 function nameList(items, shown = 3) {
   const names = items.map((item) => item.name || 'Unknown');
   if (names.length <= shown) return names.length === 2 ? names.join(' and ') : names.join(', ');
@@ -4497,7 +4264,6 @@ function afterLine(totals) {
   ].filter(Boolean).join(', ') || 'Nothing else';
 }
 
-// Words for the sheet. Pure, so it can be tested without a browser.
 function confirmCopy(review) {
   const totals = review.totals;
   if (review.tool === 'dm-cleaner') {
@@ -4561,7 +4327,6 @@ function createConfirmSheet({ doc, app }) {
       return;
     }
     if (event.key !== 'Tab' || !parts) return;
-    // Focus stays in the sheet while it is open.
     const stops = [parts.cancel, parts.go].filter((button) => !button.disabled);
     const index = stops.indexOf(element.getRootNode().activeElement);
     event.preventDefault();
@@ -4587,7 +4352,6 @@ function createConfirmSheet({ doc, app }) {
       h(doc, 'div', { class: 'sheet-actions' }, cancel, go));
     replace(element, sheet);
     parts = { cancel, go };
-    // Focus starts on Cancel: Enter never deletes by accident.
     cancel.focus();
   }
 
@@ -4608,12 +4372,10 @@ function createConfirmSheet({ doc, app }) {
   };
 }
 
-return Object.freeze({ ARM_DELAY_MS, nameList, afterLine, confirmCopy, createConfirmSheet });
+return Object.freeze({ ARM_DELAY_MS, actionButtonLabel, nameList, afterLine, confirmCopy, createConfirmSheet });
 })();
 localModules["src/ui/icons.js"] = (() => {
 const { svg, svgNode } = localModules["src/ui/dom.js"];
-// One authored icon set: 24 px grid, 1.75 px round strokes.
-
 
 const PATHS = Object.freeze({
   close: ['M6 6l12 12', 'M18 6L6 18'],
@@ -4641,8 +4403,6 @@ const PATHS = Object.freeze({
   move: ['M12 3v18', 'M3 12h18', 'M12 3l-3 3', 'M12 3l3 3', 'M12 21l-3-3', 'M12 21l3-3', 'M3 12l3-3', 'M3 12l3 3', 'M21 12l-3-3', 'M21 12l-3 3'],
 });
 
-const ICON_NAMES = Object.freeze(Object.keys(PATHS));
-
 function icon(doc, name, { size = 20, filled = false } = {}) {
   const paths = PATHS[name];
   if (!paths) throw new Error(`Unknown icon: ${name}`);
@@ -4654,7 +4414,6 @@ function icon(doc, name, { size = 20, filled = false } = {}) {
   return element;
 }
 
-// The pixel-block "DT" mark: a 7 x 5 grid per letter, one gap column.
 const D = ['111100', '100010', '100001', '100001', '100001', '100010', '111100'];
 const T = ['11111', '00100', '00100', '00100', '00100', '00100', '00100'];
 
@@ -4665,7 +4424,6 @@ function markCells() {
   return cells;
 }
 
-// cell: CSS pixels per block (whole numbers keep the blocks crisp).
 function logoMark(doc, { cell = 2 } = {}) {
   const element = svg(doc, {
     viewBox: '0 0 12 7', width: 12 * cell, height: 7 * cell, 'aria-hidden': 'true', focusable: 'false',
@@ -4677,44 +4435,48 @@ function logoMark(doc, { cell = 2 } = {}) {
   return element;
 }
 
-// The same mark as a data URI for the userscript @icon.
-function markDataUri(background = '#17191c', d = '#52c2cb', t = '#eceef0') {
+function markDataUri(background = '#2c2d32', d = '#5865f2', t = '#f2f2f3') {
   const rects = markCells().map((cell) => `<rect x="${cell.x + 2}" y="${cell.y + 5}" width="1" height="1" fill="${cell.part === 'd' ? d : t}"/>`).join('');
   const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" rx="3" fill="${background}"/>${rects}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(body)}`;
 }
 
-return Object.freeze({ ICON_NAMES, icon, markCells, logoMark, markDataUri });
+return Object.freeze({ icon, logoMark, markDataUri });
 })();
 localModules["src/ui/layout.js"] = (() => {
 
-// Panel and launcher layout: where they sit, how big the panel is, and the
-// look choices. Pure functions so they can be tested without a browser.
-
 const INSET = 8;
 const SNAP = 18;
-const WIDTH = Object.freeze({ min: 340, max: 680 });
+const WIDTH = Object.freeze({ min: 360, max: 680 });
 const HEIGHT = Object.freeze({ min: 360, max: 1200 });
 const DOCK = Object.freeze({ right: 16, top: 48, bottom: 16 });
 
 const LOOK_OPTIONS = Object.freeze({
   density: ['comfortable', 'compact'],
-  accent: ['teal', 'ocean', 'rose', 'slate'],
+  accent: ['blurple', 'green', 'fuchsia', 'grey'],
   blur: ['none', 'soft', 'strong'],
   launcherSize: ['standard', 'large'],
 });
 
 const SIZE_PRESETS = Object.freeze({
-  compact: { width: 360, height: 560 },
-  standard: { width: 420, height: null },
-  wide: { width: 540, height: null },
+  compact: { width: 380, height: 600 },
+  standard: { width: 460, height: null },
+  wide: { width: 560, height: null },
 });
 
-const DEFAULT_LOOK = Object.freeze({ density: 'comfortable', accent: 'teal', blur: 'soft', launcherSize: 'standard', opacity: 1 });
+const DEFAULT_LOOK = Object.freeze({ density: 'comfortable', accent: 'blurple', blur: 'soft', launcherSize: 'standard', opacity: 1 });
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const point = (value) => (value && Number.isFinite(Number(value.x)) && Number.isFinite(Number(value.y))
   ? { x: Math.round(Number(value.x)), y: Math.round(Number(value.y)) } : null);
+
+const OLD_STANDARD_WIDTH = 420;
+
+function savedWidth(source) {
+  const width = Number(source.width);
+  if (!width) return SIZE_PRESETS.standard.width;
+  return source.version !== 3 && width === OLD_STANDARD_WIDTH ? SIZE_PRESETS.standard.width : width;
+}
 
 function normalizeLayout(saved = {}) {
   const source = saved && typeof saved === 'object' ? saved : {};
@@ -4724,15 +4486,13 @@ function normalizeLayout(saved = {}) {
   }
   const opacity = Number(source.look?.opacity);
   look.opacity = Number.isFinite(opacity) ? Math.round(clamp(opacity, 0.7, 1) * 100) / 100 : 1;
-  // Version 2 stores a height only when the user resized. Older layouts always
-  // stored one, so theirs counts only when they say the user set it.
-  const keepHeight = source.userHeight === true || (source.version === 2 && source.userHeight !== false);
+  const keepHeight = source.userHeight === true || (source.version >= 2 && source.userHeight !== false);
   const rawHeight = source.height === null || source.height === undefined ? NaN : Number(source.height);
   const height = keepHeight && Number.isFinite(rawHeight) ? rawHeight : null;
   return {
-    version: 2,
+    version: 3,
     open: source.open === true,
-    width: Math.round(clamp(Number(source.width) || 420, WIDTH.min, WIDTH.max)),
+    width: Math.round(clamp(savedWidth(source), WIDTH.min, WIDTH.max)),
     height: height === null ? null : Math.round(clamp(Number(height), HEIGHT.min, HEIGHT.max)),
     panel: point(source.panel),
     launcher: point(source.launcher),
@@ -4740,13 +4500,10 @@ function normalizeLayout(saved = {}) {
   };
 }
 
-// The panel's width for this viewport.
 function panelWidth(layout, viewport) {
   return Math.round(Math.min(layout.width, viewport.width - INSET * 2));
 }
 
-// Docked: the full height under Discord's title bar, or the user's height.
-// Floating: the same, but never past the bottom of the window.
 function panelHeight(layout, viewport, top = null) {
   const fit = viewport.height - DOCK.top - DOCK.bottom;
   let height = layout.height === null ? fit : Math.min(layout.height, viewport.height - INSET * 2);
@@ -4754,7 +4511,6 @@ function panelHeight(layout, viewport, top = null) {
   return Math.round(Math.max(Math.min(HEIGHT.min, viewport.height - INSET * 2), height));
 }
 
-// Keeps a box inside the viewport.
 function constrain(position, size, viewport) {
   return {
     x: Math.round(clamp(position.x, INSET, Math.max(INSET, viewport.width - size.width - INSET))),
@@ -4762,7 +4518,6 @@ function constrain(position, size, viewport) {
   };
 }
 
-// Pulls a box onto the nearest viewport edge when it ends close to one.
 function snap(position, size, viewport) {
   let { x, y } = position;
   if (Math.abs(x - INSET) <= SNAP) x = INSET;
@@ -4772,7 +4527,6 @@ function snap(position, size, viewport) {
   return { x: Math.round(x), y: Math.round(y) };
 }
 
-// The panel's box for this layout and viewport (docked when panel is null).
 function panelBox(layout, viewport) {
   const width = panelWidth(layout, viewport);
   if (!layout.panel) {
@@ -4790,7 +4544,6 @@ function applyPreset(layout, name) {
   return { ...layout, width: preset.width, height: preset.height };
 }
 
-// The preset the layout's size matches, or null after a free resize.
 function currentPreset(layout) {
   for (const [name, preset] of Object.entries(SIZE_PRESETS)) {
     if (layout.width === preset.width && layout.height === preset.height) return name;
@@ -4798,82 +4551,144 @@ function currentPreset(layout) {
   return null;
 }
 
-// Back on the right at full height. The width the user chose is kept.
 function dock(layout) {
   return { ...layout, panel: null, height: null };
 }
 
-return Object.freeze({ INSET, SNAP, WIDTH, HEIGHT, DOCK, LOOK_OPTIONS, SIZE_PRESETS, DEFAULT_LOOK, normalizeLayout, panelWidth, panelHeight, constrain, snap, panelBox, applyPreset, currentPreset, dock });
+return Object.freeze({ INSET, WIDTH, HEIGHT, DOCK, LOOK_OPTIONS, DEFAULT_LOOK, normalizeLayout, panelHeight, constrain, snap, panelBox, applyPreset, currentPreset, dock });
 })();
 localModules["src/ui/styles.js"] = (() => {
-
-// The panel's stylesheet, scoped to its shadow root.
 
 const PANEL_CSS = `
 :host {
   all: initial;
-  --dt-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --dt-bg: #fbfbfa;
+  --dt-font: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --dt-bg: #fbfbfb;
   --dt-raised: #ffffff;
-  --dt-sunken: #f1f2f1;
-  --dt-line: #dcdfe2;
-  --dt-line-strong: #8a9199;
-  --dt-text: #16181b;
-  --dt-muted: #59606a;
-  --dt-accent: #0d7480;
-  --dt-accent-strong: #0a5e68;
+  --dt-sunken: #f3f3f4;
+  --dt-hover: rgba(151, 151, 159, .12);
+  --dt-selected: rgba(151, 151, 159, .16);
+  --dt-active: rgba(151, 151, 159, .24);
+  --dt-secondary: rgba(151, 151, 159, .12);
+  --dt-secondary-hover: rgba(151, 151, 159, .24);
+  --dt-line: rgba(151, 151, 159, .28);
+  --dt-line-strong: rgba(151, 151, 159, .4);
+  --dt-check-edge: #84858d;
+  --dt-input: rgba(0, 0, 0, .02);
+  --dt-input-edge: rgba(151, 151, 159, .4);
+  --dt-text: #2e2e34;
+  --dt-strong: #28282d;
+  --dt-muted: #6c6d76;
+  --dt-subtle: #595a63;
+  --dt-accent: #5865f2;
+  --dt-accent-hover: #4752c4;
   --dt-on-accent: #ffffff;
-  --dt-accent-soft: #e2f1f2;
-  --dt-danger: #b42d34;
-  --dt-danger-fill: #b42d34;
-  --dt-on-danger: #ffffff;
-  --dt-danger-soft: #fbe9ea;
-  --dt-warning: #865700;
-  --dt-warning-soft: #fbf1dc;
-  --dt-success: #1d7a45;
-  --dt-success-soft: #e3f2e9;
-  --dt-uncertain: #6b4fb8;
-  --dt-uncertain-soft: #eee9fb;
-  --dt-focus: #0d7480;
-  --dt-shadow: 0 14px 36px rgba(18, 24, 30, .16), 0 2px 6px rgba(18, 24, 30, .08);
-  --dt-selection: rgba(13, 116, 128, .22);
-  --dt-r-sm: 6px;
-  --dt-r-md: 8px;
-  --dt-r-lg: 14px;
-  --dt-ease: cubic-bezier(.2, .7, .3, 1);
-  --dt-width: 420px;
+  --dt-accent-soft: rgba(88, 101, 242, .12);
+  --dt-danger: #d6363f;
+  --dt-danger-fill: #d22d39;
+  --dt-danger-hover: #a12828;
+  --dt-danger-soft: rgba(214, 54, 63, .1);
+  --dt-warning: #9a5f00;
+  --dt-warning-soft: rgba(187, 115, 0, .12);
+  --dt-success: #1f7a45;
+  --dt-success-soft: rgba(38, 145, 83, .12);
+  --dt-uncertain: #6a4fc9;
+  --dt-uncertain-soft: rgba(122, 92, 214, .12);
+  --dt-focus: #00a8fc;
+  --dt-scroll: #8b8c94;
+  --dt-shadow: 0 12px 24px rgba(0, 0, 0, .16), 0 0 0 1px rgba(6, 6, 7, .08);
+  --dt-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%236c6d76' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --dt-r-xs: 4px;
+  --dt-r-sm: 8px;
+  --dt-r-md: 12px;
+  --dt-r-lg: 16px;
   color-scheme: light;
 }
 :host([data-theme="dark"]) {
-  --dt-bg: #17191c;
-  --dt-raised: #1f2226;
-  --dt-sunken: #121416;
-  --dt-line: #30343a;
-  --dt-line-strong: #6f767f;
-  --dt-text: #eceef0;
-  --dt-muted: #a6adb5;
-  --dt-accent: #52c2cb;
-  --dt-accent-strong: #79d4da;
-  --dt-on-accent: #062a2e;
-  --dt-accent-soft: #15363a;
-  --dt-danger: #f08085;
-  --dt-danger-fill: #c43c43;
-  --dt-on-danger: #ffffff;
-  --dt-danger-soft: #3a1c1e;
-  --dt-warning: #e7b450;
-  --dt-warning-soft: #352a12;
-  --dt-success: #55c487;
-  --dt-success-soft: #163126;
-  --dt-uncertain: #b6a0f5;
-  --dt-uncertain-soft: #2b2442;
-  --dt-focus: #79d4da;
-  --dt-shadow: 0 16px 40px rgba(0, 0, 0, .42), 0 2px 8px rgba(0, 0, 0, .3);
-  --dt-selection: rgba(82, 194, 203, .3);
+  --dt-bg: #323339;
+  --dt-raised: #393a41;
+  --dt-sunken: #2c2d32;
+  --dt-hover: rgba(151, 151, 159, .12);
+  --dt-selected: rgba(151, 151, 159, .16);
+  --dt-active: rgba(151, 151, 159, .2);
+  --dt-secondary: rgba(151, 151, 159, .12);
+  --dt-secondary-hover: rgba(151, 151, 159, .2);
+  --dt-line: rgba(151, 151, 159, .12);
+  --dt-line-strong: rgba(151, 151, 159, .2);
+  --dt-check-edge: rgba(151, 151, 159, .64);
+  --dt-input: rgba(0, 0, 0, .08);
+  --dt-input-edge: rgba(151, 151, 159, .2);
+  --dt-text: #f2f2f3;
+  --dt-strong: #ffffff;
+  --dt-muted: #abacb2;
+  --dt-subtle: #c4c5cb;
+  --dt-accent: #5865f2;
+  --dt-accent-hover: #4654c0;
+  --dt-accent-soft: rgba(88, 101, 242, .24);
+  --dt-danger: #f57976;
+  --dt-danger-fill: #d22d39;
+  --dt-danger-hover: #a12828;
+  --dt-danger-soft: rgba(218, 62, 68, .16);
+  --dt-warning: #fdb833;
+  --dt-warning-soft: rgba(253, 184, 51, .12);
+  --dt-success: #4cc27a;
+  --dt-success-soft: rgba(61, 158, 96, .16);
+  --dt-uncertain: #b39dfa;
+  --dt-uncertain-soft: rgba(167, 139, 250, .16);
+  --dt-scroll: #75777f;
+  --dt-shadow: 0 12px 24px rgba(0, 0, 0, .32), 0 0 0 1px rgba(6, 6, 7, .2);
+  --dt-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%23abacb2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
+:host([data-follow="true"]) {
+  --dt-font: var(--font-primary, "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif);
+}
+:host([data-follow="true"][data-theme="dark"]) {
+  --dt-bg: var(--background-base-lower, #323339);
+  --dt-raised: var(--background-surface-high, #393a41);
+  --dt-sunken: var(--background-base-lowest, #2c2d32);
+  --dt-hover: var(--background-mod-subtle, rgba(151, 151, 159, .12));
+  --dt-selected: var(--background-mod-normal, rgba(151, 151, 159, .16));
+  --dt-active: var(--background-mod-strong, rgba(151, 151, 159, .2));
+  --dt-line: var(--border-subtle, rgba(151, 151, 159, .12));
+  --dt-line-strong: var(--border-normal, rgba(151, 151, 159, .2));
+  --dt-check-edge: var(--checkbox-border-default, rgba(151, 151, 159, .64));
+  --dt-input: var(--input-background-default, rgba(0, 0, 0, .08));
+  --dt-input-edge: var(--input-border-default, rgba(151, 151, 159, .2));
+  --dt-text: var(--text-default, #f2f2f3);
+  --dt-strong: var(--text-strong, #ffffff);
+  --dt-muted: var(--text-muted, #abacb2);
+  --dt-subtle: var(--text-subtle, #c4c5cb);
+  --dt-danger-fill: var(--control-critical-primary-background-default, #d22d39);
+}
+:host([data-follow="true"][data-theme="light"]) {
+  --dt-bg: var(--background-base-lower, #fbfbfb);
+  --dt-raised: var(--background-surface-high, #ffffff);
+  --dt-sunken: var(--background-base-lowest, #f3f3f4);
+  --dt-hover: var(--background-mod-subtle, rgba(151, 151, 159, .12));
+  --dt-selected: var(--background-mod-normal, rgba(151, 151, 159, .16));
+  --dt-active: var(--background-mod-strong, rgba(151, 151, 159, .24));
+  --dt-line: var(--border-subtle, rgba(151, 151, 159, .28));
+  --dt-line-strong: var(--border-normal, rgba(151, 151, 159, .4));
+  --dt-check-edge: var(--checkbox-border-default, #84858d);
+  --dt-input: var(--input-background-default, rgba(0, 0, 0, .02));
+  --dt-input-edge: var(--input-border-default, rgba(151, 151, 159, .4));
+  --dt-text: var(--text-default, #2e2e34);
+  --dt-strong: var(--text-strong, #28282d);
+  --dt-muted: var(--text-muted, #6c6d76);
+  --dt-subtle: var(--text-subtle, #595a63);
+  --dt-danger-fill: var(--control-critical-primary-background-default, #d22d39);
+}
+:host([data-follow="true"][data-accent="blurple"]) { --dt-accent: var(--brand-500, #5865f2); }
+:host([data-accent="green"]) { --dt-accent: #248046; --dt-accent-hover: #1a6334; --dt-accent-soft: rgba(36, 128, 70, .16); }
+:host([data-accent="fuchsia"]) { --dt-accent: #c93b88; --dt-accent-hover: #a52e6f; --dt-accent-soft: rgba(201, 59, 136, .16); }
+:host([data-accent="grey"]) { --dt-accent: #4e5058; --dt-accent-hover: #3c3e45; --dt-accent-soft: rgba(78, 80, 88, .2); }
+:host([data-theme="dark"][data-accent="grey"]) { --dt-accent: #6d6f78; --dt-accent-hover: #80848e; }
+
 * { box-sizing: border-box; }
-.root { font: 400 14px/20px var(--dt-font); color: var(--dt-text); -webkit-font-smoothing: antialiased; }
-::selection { background: var(--dt-selection); }
+.body-wrap { display: contents; }
+.root { font: 400 14px/18px var(--dt-font); color: var(--dt-text); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--dt-accent-soft); }
 [hidden] { display: none !important; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--dt-muted); }
@@ -4881,382 +4696,326 @@ const PANEL_CSS = `
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :focus-visible { outline: 2px solid var(--dt-focus); outline-offset: 2px; }
 
-/* Launcher */
 .launcher {
   position: fixed; right: 16px; bottom: 96px; z-index: 2147482900;
   width: 48px; height: 48px; display: grid; place-items: center; padding: 0;
-  border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-bg); color: var(--dt-text);
+  border: 0; border-radius: 50%; background: var(--dt-raised); color: var(--dt-text);
   box-shadow: var(--dt-shadow); cursor: pointer; touch-action: none;
-  transition: transform 120ms var(--dt-ease), border-color 120ms var(--dt-ease);
+  transition: border-radius 160ms ease-out, background 160ms ease-out;
 }
-.launcher:hover { border-color: var(--dt-line-strong); }
-.launcher:active { transform: scale(.96); }
+.launcher:hover { border-radius: var(--dt-r-lg); background: var(--dt-accent); color: var(--dt-on-accent); }
+.launcher:hover .mark .mark-d { fill: currentColor; }
+.launcher:active { transform: translateY(1px); }
 .launcher[data-floating="true"] { right: auto; bottom: auto; left: var(--dt-launcher-x); top: var(--dt-launcher-y); }
 .launcher .badge {
-  position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center;
-  background: var(--dt-accent); color: var(--dt-on-accent); font: 600 11px/20px var(--dt-font);
+  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--dt-danger-fill); color: #ffffff; font: 700 11px/20px var(--dt-font); box-shadow: 0 0 0 3px var(--dt-sunken);
 }
 .mark { flex: none; display: block; }
 .mark .mark-d { fill: var(--dt-accent); }
 .mark .mark-t { fill: currentColor; }
 
-/* Panel */
 .panel {
   position: fixed; z-index: 2147482901;
-  left: var(--dt-panel-x, calc(100vw - 436px)); top: var(--dt-panel-y, 48px);
-  width: var(--dt-panel-w, 420px); height: var(--dt-panel-h, calc(100dvh - 64px));
+  left: var(--dt-panel-x, calc(100vw - 476px)); top: var(--dt-panel-y, 48px);
+  width: var(--dt-panel-w, 460px); height: var(--dt-panel-h, calc(100dvh - 64px));
   display: flex; flex-direction: column; overflow: hidden;
   background: color-mix(in srgb, var(--dt-bg) var(--dt-alpha, 100%), transparent);
-  border: 1px solid var(--dt-line); border-radius: var(--dt-r-lg); box-shadow: var(--dt-shadow);
+  border-radius: var(--dt-r-md); box-shadow: var(--dt-shadow);
   container-type: inline-size;
 }
-:host([data-blur="soft"]) .panel { backdrop-filter: blur(10px) saturate(.95); }
-:host([data-blur="strong"]) .panel { backdrop-filter: blur(18px) saturate(.9); }
+:host([data-blur="soft"]) .panel { backdrop-filter: blur(10px); }
+:host([data-blur="strong"]) .panel { backdrop-filter: blur(18px); }
 :host([data-interaction]) .panel, :host([data-interaction]) .launcher { user-select: none; transition: none; }
 :host([data-interaction="move"]) .header, :host([data-interaction="move"]) .handle { cursor: grabbing; }
-.panel.opening { animation: dt-in 180ms var(--dt-ease); }
-@keyframes dt-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.panel.opening { animation: dt-in 160ms ease-out; }
+@keyframes dt-in { from { opacity: 0; transform: translateY(-4px) scale(.99); } to { opacity: 1; transform: none; } }
 .header {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px 44px; align-items: center; gap: 2px;
-  min-height: 56px; padding: 0 4px; border-bottom: 1px solid var(--dt-line); cursor: grab; user-select: none; touch-action: none;
+  flex: none; display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px 32px; align-items: center; gap: 4px;
+  min-height: 56px; padding: 0 12px; border-bottom: 1px solid var(--dt-line); cursor: grab; user-select: none; touch-action: none;
 }
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 2px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; padding-left: 4px; }
 .brand-text { min-width: 0; }
 .handle { cursor: grab; touch-action: none; }
-.header h1 { margin: 0; font: 600 15px/20px var(--dt-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header h1 { margin: 0; font: 600 16px/20px var(--dt-font); color: var(--dt-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .header .account { display: block; font: 400 12px/16px var(--dt-font); color: var(--dt-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tabs { flex: none; display: flex; padding: 0 8px; border-bottom: 1px solid var(--dt-line); background: var(--dt-sunken); overflow-x: auto; scrollbar-width: none; }
+.tabs { flex: none; display: flex; gap: 4px; padding: 10px 12px; border-bottom: 1px solid var(--dt-line); overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
-  flex: 1 0 auto; min-height: 44px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent;
-  color: var(--dt-muted); font: 600 13px/18px var(--dt-font); cursor: pointer; white-space: nowrap;
-  transition: color 120ms var(--dt-ease), border-color 180ms var(--dt-ease);
+  flex: 1 0 auto; height: 32px; padding: 0 10px; border: 0; border-radius: var(--dt-r-sm); background: transparent;
+  color: var(--dt-muted); font: 500 15px/20px var(--dt-font); cursor: pointer; white-space: nowrap;
+  transition: background 120ms ease-out, color 120ms ease-out;
 }
-.tab:hover { color: var(--dt-text); }
-.tab[aria-selected="true"] { color: var(--dt-text); border-bottom-color: var(--dt-accent); background: var(--dt-bg); }
-.tab:focus-visible { outline-offset: -3px; }
-.status { min-height: 0; padding: 0 16px; font-size: 13px; line-height: 18px; color: var(--dt-muted); }
-.status:not(:empty) { padding: 8px 16px; border-bottom: 1px solid var(--dt-line); }
+.tab:hover { color: var(--dt-text); background: var(--dt-hover); }
+.tab[aria-selected="true"] { color: var(--dt-strong); background: var(--dt-active); }
+.status { flex: none; min-height: 0; padding: 0 16px; font-size: 13px; line-height: 18px; color: var(--dt-muted); }
+.status:not(:empty) { padding: 10px 16px; border-bottom: 1px solid var(--dt-line); }
 .status[data-tone="error"] { color: var(--dt-danger); }
 .status[data-tone="ok"] { color: var(--dt-success); }
-.scroll { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--dt-line-strong) transparent; display: flex; flex-direction: column; }
+.scroll { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: var(--dt-scroll) transparent; }
+.scroll::-webkit-scrollbar { width: 8px; }
+.scroll::-webkit-scrollbar-thumb { background: var(--dt-scroll); border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
 .scroll > * { flex: 1 0 auto; }
-.stage, .view.flush { display: flex; flex-direction: column; flex: 1 0 auto; }
-.footer-bar { margin-top: auto; }
-.seg-full { display: grid; grid-auto-flow: unset; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.seg-full button { padding: 2px 4px; font-size: 12px; line-height: 14px; white-space: normal; text-wrap: balance; }
-.seg-full .seg-count { display: inline-block; margin-left: 4px; }
-.seg-full .seg-count { opacity: .8; }
-.task-hint { margin-top: -2px; }
-.view { padding: 16px; display: grid; gap: 12px; align-content: start; }
-.view.flush { padding: 0; gap: 0; }
+.stage { display: flex; flex-direction: column; flex: 1 0 auto; }
+.view { padding: 16px; display: grid; gap: 16px; align-content: start; }
+.view.flush { display: flex; flex-direction: column; flex: 1 0 auto; padding: 0; gap: 0; }
+.view.tight { gap: 12px; padding: 16px 16px 12px; }
 .view p:empty, .view ul:empty { display: none; }
-.footer-bar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--dt-line); background: var(--dt-bg); }
+.footer-bar {
+  position: sticky; bottom: 0; z-index: 1; margin-top: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center;
+  padding: 12px 16px 16px; border-top: 1px solid var(--dt-line); background: var(--dt-bg);
+}
 .footer-bar .grow { flex: 1 1 0; min-width: 0; }
 .footer-bar .reason { flex: 1 1 100%; font-size: 12px; line-height: 16px; color: var(--dt-muted); text-align: right; }
-.credit { display: flex; justify-content: center; padding: 0 48px; border-top: 1px solid var(--dt-line); background: var(--dt-sunken); }
-.credit a { display: inline-flex; align-items: center; min-height: 44px; color: var(--dt-muted); font-size: 12px; line-height: 16px; text-decoration: none; padding: 0 8px; border-radius: var(--dt-r-sm); }
+.credit { flex: none; display: flex; justify-content: center; padding: 0 40px; border-top: 1px solid var(--dt-line); background: var(--dt-sunken); }
+.credit a { display: inline-flex; align-items: center; min-height: 32px; color: var(--dt-muted); font-size: 12px; line-height: 16px; text-decoration: none; padding: 0 8px; border-radius: var(--dt-r-xs); }
 .credit a:hover { color: var(--dt-text); text-decoration: underline; text-underline-offset: 3px; }
-.resize { position: absolute; bottom: 0; width: 44px; height: 44px; border: 0; padding: 0; background: transparent; color: var(--dt-muted); display: grid; place-items: center; touch-action: none; }
+.resize { position: absolute; bottom: 0; width: 32px; height: 32px; border: 0; padding: 0; background: transparent; color: var(--dt-muted); display: grid; place-items: center; touch-action: none; }
 .resize.start { left: 0; cursor: nesw-resize; }
 .resize.end { right: 0; cursor: nwse-resize; }
 .resize.end .icon { transform: scaleX(-1); }
 .resize:hover { color: var(--dt-text); }
 
-/* Accents (all hold 4.5:1 in both themes) */
-:host([data-accent="ocean"]) { --dt-accent: #1f63a6; --dt-accent-strong: #184f86; --dt-accent-soft: #e3edf7; --dt-on-accent: #ffffff; --dt-focus: #1f63a6; --dt-selection: rgba(31, 99, 166, .22); }
-:host([data-accent="rose"]) { --dt-accent: #ad3560; --dt-accent-strong: #8e2b4e; --dt-accent-soft: #f8e6ec; --dt-on-accent: #ffffff; --dt-focus: #ad3560; --dt-selection: rgba(173, 53, 96, .2); }
-:host([data-accent="slate"]) { --dt-accent: #4a5563; --dt-accent-strong: #374151; --dt-accent-soft: #e8ebef; --dt-on-accent: #ffffff; --dt-focus: #4a5563; --dt-selection: rgba(74, 85, 99, .22); }
-:host([data-theme="dark"][data-accent="ocean"]) { --dt-accent: #6fa9e6; --dt-accent-strong: #92bdec; --dt-accent-soft: #172a3d; --dt-on-accent: #0a2238; --dt-focus: #92bdec; --dt-selection: rgba(111, 169, 230, .3); }
-:host([data-theme="dark"][data-accent="rose"]) { --dt-accent: #ef8aab; --dt-accent-strong: #f4a8c0; --dt-accent-soft: #3a1a26; --dt-on-accent: #3a0a1c; --dt-focus: #f4a8c0; --dt-selection: rgba(239, 138, 171, .28); }
-:host([data-theme="dark"][data-accent="slate"]) { --dt-accent: #b4bdc8; --dt-accent-strong: #cfd6de; --dt-accent-soft: #262b31; --dt-on-accent: #14181d; --dt-focus: #cfd6de; --dt-selection: rgba(180, 189, 200, .28); }
-
-/* Compact density trims padding, never targets (44 px stays). */
-:host([data-density="compact"]) .header { min-height: 50px; }
+:host([data-density="compact"]) .header { min-height: 48px; }
+:host([data-density="compact"]) .tabs { padding: 6px 12px; }
 :host([data-density="compact"]) .view { padding: 12px; gap: 12px; }
-:host([data-density="compact"]) .view.tight { gap: 6px; padding: 10px 12px; }
-:host([data-density="compact"]) .chat { min-height: 48px; padding-top: 2px; padding-bottom: 2px; }
-:host([data-density="compact"]) .select-bar { padding-right: 12px; }
-:host([data-density="compact"]) .plan-item { padding: 8px 16px; gap: 6px; }
-:host([data-density="compact"]) .footer-bar { padding: 8px 12px; }
-:host([data-density="compact"]) .steps { padding: 8px 12px 0; }
+:host([data-density="compact"]) .view.tight { gap: 8px; padding: 12px; }
+:host([data-density="compact"]) .chat { min-height: 40px; }
+:host([data-density="compact"]) .plan-item { padding: 8px 0; gap: 4px; }
+:host([data-density="compact"]) .footer-bar { padding: 10px 12px 12px; }
 
-/* Large launcher */
-:host([data-launcher-size="large"]) .launcher { width: 56px; height: 56px; border-radius: 14px; }
+:host([data-launcher-size="large"]) .launcher { width: 56px; height: 56px; }
 :host([data-launcher-size="large"]) .launcher .mark { width: 48px; height: 28px; }
 
-/* Customize popover */
 .popover {
   position: absolute; top: 60px; right: 8px; left: 8px; z-index: 3; max-height: calc(100% - 68px); overflow: auto;
-  display: grid; gap: 14px; padding: 4px 16px 16px; border: 1px solid var(--dt-line); border-radius: var(--dt-r-md);
+  display: grid; gap: 16px; padding: 8px 16px 16px; border-radius: var(--dt-r-md);
   background: var(--dt-raised); box-shadow: var(--dt-shadow);
 }
-.pop-head { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-right: -12px; }
-.pop-head h2 { font-size: 15px; line-height: 20px; }
-.pop-field { display: grid; gap: 6px; }
+.pop-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-right: -8px; }
+.pop-head h2 { font-size: 16px; line-height: 20px; }
+.pop-field { display: grid; gap: 8px; }
 .pop-field[data-muted="true"] .seg { opacity: .6; }
 .pop-note { display: none; margin: 0; color: var(--dt-muted); font-size: 12px; line-height: 16px; }
 .pop-field[data-muted="true"] .pop-note { display: block; }
-.pop-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--dt-muted); }
-.pop-foot { display: grid; gap: 8px; justify-items: start; padding-top: 4px; border-top: 1px solid var(--dt-line); }
-.pop-foot .hint { padding-top: 8px; }
-.seg-fill { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
-.seg-fill button { padding: 0 6px; white-space: normal; line-height: 15px; }
-.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pop-label, .field-label { font: 700 12px/16px var(--dt-font); letter-spacing: .02em; text-transform: uppercase; color: var(--dt-muted); }
+.pop-foot { display: grid; gap: 8px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--dt-line); }
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .swatch {
-  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 6px;
-  border: 1px solid var(--dt-line-strong); border-radius: var(--dt-r-md); background: var(--dt-raised); color: var(--dt-text);
-  font: 600 12px/16px var(--dt-font); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 8px;
+  border: 0; border-radius: var(--dt-r-sm); background: var(--dt-secondary); color: var(--dt-text);
+  font: 500 13px/16px var(--dt-font); cursor: pointer;
 }
-.swatch[aria-checked="true"] { border-color: var(--dt-text); box-shadow: inset 0 0 0 1px var(--dt-text); }
-.btn.preset[aria-pressed="true"] { border-color: var(--dt-text); box-shadow: inset 0 0 0 1px var(--dt-text); }
+.swatch:hover { background: var(--dt-secondary-hover); }
+.swatch[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--dt-accent); }
+.btn.preset[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--dt-accent); }
 .swatch-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
-.swatch[data-accent="teal"] .swatch-dot { background: #0d7480; }
-.swatch[data-accent="ocean"] .swatch-dot { background: #1f63a6; }
-.swatch[data-accent="rose"] .swatch-dot { background: #ad3560; }
-.swatch[data-accent="slate"] .swatch-dot { background: #4a5563; }
-:host([data-theme="dark"]) .swatch[data-accent="teal"] .swatch-dot { background: #52c2cb; }
-:host([data-theme="dark"]) .swatch[data-accent="ocean"] .swatch-dot { background: #6fa9e6; }
-:host([data-theme="dark"]) .swatch[data-accent="rose"] .swatch-dot { background: #ef8aab; }
-:host([data-theme="dark"]) .swatch[data-accent="slate"] .swatch-dot { background: #b4bdc8; }
-.range-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 10px; min-height: 44px; }
-.range-row input { width: 100%; accent-color: var(--dt-accent); height: 44px; margin: 0; cursor: pointer; }
+.swatch[data-accent="blurple"] .swatch-dot { background: #5865f2; }
+.swatch[data-accent="green"] .swatch-dot { background: #248046; }
+.swatch[data-accent="fuchsia"] .swatch-dot { background: #c93b88; }
+.swatch[data-accent="grey"] .swatch-dot { background: #6d6f78; }
+.range-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 12px; min-height: 40px; }
+.range-row input { width: 100%; accent-color: var(--dt-accent); height: 32px; margin: 0; cursor: pointer; }
 .range-row output { text-align: right; font-weight: 600; font-size: 13px; }
 
-/* Type */
-h2 { margin: 0; font: 600 16px/22px var(--dt-font); letter-spacing: -0.005em; }
-h3 { margin: 0; font: 600 14px/20px var(--dt-font); }
+h2 { margin: 0; font: 600 20px/24px var(--dt-font); color: var(--dt-strong); }
+h3 { margin: 0; font: 600 14px/18px var(--dt-font); color: var(--dt-strong); }
 p { margin: 0; }
-.lede { color: var(--dt-muted); font-size: 13px; line-height: 18px; }
+.lede { color: var(--dt-muted); font-size: 14px; line-height: 18px; }
 .stack { display: grid; gap: 8px; }
-.stack-lg { display: grid; gap: 16px; }
 .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-/* Controls */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 0 16px; border: 1px solid var(--dt-line-strong); border-radius: var(--dt-r-md);
-  background: var(--dt-raised); color: var(--dt-text); font: 600 14px/20px var(--dt-font); cursor: pointer; white-space: nowrap;
-  transition: background 120ms var(--dt-ease), border-color 120ms var(--dt-ease), color 120ms var(--dt-ease);
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--dt-r-sm);
+  background: var(--dt-secondary); color: var(--dt-text); font: 500 14px/16px var(--dt-font); cursor: pointer; white-space: nowrap;
+  transition: background 120ms ease-out, color 120ms ease-out;
 }
-.btn:hover { border-color: var(--dt-text); }
-.btn.primary { background: var(--dt-accent); border-color: var(--dt-accent); color: var(--dt-on-accent); }
-.btn.primary:hover { background: var(--dt-accent-strong); border-color: var(--dt-accent-strong); }
-.btn.danger { background: var(--dt-danger-fill); border-color: var(--dt-danger-fill); color: var(--dt-on-danger); }
-.btn.danger:hover { filter: brightness(1.08); }
-.btn.quiet { background: transparent; border-color: transparent; color: var(--dt-muted); padding: 0 12px; }
-.btn.quiet:hover { color: var(--dt-text); background: var(--dt-sunken); }
-.btn.small { min-height: 44px; padding: 0 12px; font-size: 13px; }
-.btn[disabled], .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; filter: none; }
+.btn:hover { background: var(--dt-secondary-hover); }
+.btn.primary { background: var(--dt-accent); color: var(--dt-on-accent); }
+.btn.primary:hover { background: var(--dt-accent-hover); }
+.btn.danger { background: var(--dt-danger-fill); color: #ffffff; }
+.btn.danger:hover { background: var(--dt-danger-hover); }
+.btn.quiet { background: transparent; color: var(--dt-muted); padding: 0 12px; }
+.btn.quiet:hover { color: var(--dt-text); background: var(--dt-hover); }
+.btn.small { min-height: 32px; padding: 0 12px; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.btn.primary[disabled]:hover { background: var(--dt-accent); }
+.btn.danger[disabled]:hover { background: var(--dt-danger-fill); }
 .icon-btn {
-  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--dt-r-md);
+  display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--dt-r-sm);
   background: transparent; color: var(--dt-muted); cursor: pointer;
 }
-.icon-btn:hover { color: var(--dt-text); background: var(--dt-sunken); }
+.icon-btn:hover { color: var(--dt-text); background: var(--dt-hover); }
 .icon-btn[aria-pressed="true"] { color: var(--dt-accent); }
 .input, select.input {
-  min-height: 44px; width: 100%; padding: 0 12px; border: 1px solid var(--dt-line-strong); border-radius: var(--dt-r-sm);
-  background: var(--dt-raised); color: var(--dt-text); font: 400 14px/20px var(--dt-font);
+  min-height: 40px; width: 100%; padding: 0 12px; border: 1px solid var(--dt-input-edge); border-radius: var(--dt-r-sm);
+  background-color: var(--dt-input); color: var(--dt-text); font: 400 15px/20px var(--dt-font);
 }
+select.input { appearance: none; padding-right: 36px; background-image: var(--dt-chevron); background-repeat: no-repeat; background-position: right 10px center; background-size: 18px; cursor: pointer; }
+select.input option { background: var(--dt-raised); color: var(--dt-text); }
 .input::placeholder { color: var(--dt-muted); }
-.input:hover { border-color: var(--dt-text); }
+.input:hover { border-color: var(--dt-line-strong); }
+.input:focus { outline: none; border-color: var(--dt-accent); }
 .input[aria-invalid="true"] { border-color: var(--dt-danger); }
 textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; }
-.input.num-input { width: 96px; }
+.input.num-input { width: 88px; }
 .search { position: relative; flex: 1 1 200px; }
-.search .icon { position: absolute; left: 12px; top: 12px; color: var(--dt-muted); pointer-events: none; }
+.search .icon { position: absolute; left: 12px; top: 10px; color: var(--dt-muted); pointer-events: none; }
 .search .input { padding-left: 40px; }
-.check {
-  display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 44px; cursor: pointer;
-}
-.check input, .radio input {
-  appearance: none; margin: 0; width: 20px; height: 20px; border: 1.5px solid var(--dt-line-strong); border-radius: 5px;
-  background: var(--dt-raised); display: grid; place-items: center; cursor: pointer;
+
+.check input, .radio input, .chat .pick input, .select-all input {
+  appearance: none; margin: 0; flex: none; width: 20px; height: 20px; border: 2px solid var(--dt-check-edge); border-radius: 6px;
+  background: transparent; display: grid; place-items: center; cursor: pointer;
 }
 .radio input { border-radius: 50%; }
-.check input:checked, .radio input:checked { background: var(--dt-accent); border-color: var(--dt-accent); }
-.check input:checked::after { content: ""; width: 10px; height: 5px; border: 2px solid var(--dt-on-accent); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
-.radio input:checked::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dt-on-accent); }
-.check input:disabled { opacity: .45; cursor: not-allowed; }
-.radio { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; padding: 12px 0; cursor: pointer; }
-.radio input { margin-top: 0; }
+.check input:checked, .chat .pick input:checked, .select-all input:checked, .select-all input:indeterminate { background: var(--dt-accent); border-color: var(--dt-accent); }
+.check input:checked::after, .chat .pick input:checked::after, .select-all input:checked::after {
+  content: ""; width: 10px; height: 5px; border: 2px solid var(--dt-on-accent); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg);
+}
+.select-all input:indeterminate::after { content: ""; width: 10px; height: 2px; border-radius: 1px; background: var(--dt-on-accent); }
+.radio input:checked { border-color: var(--dt-accent); }
+.radio input:checked::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dt-accent); }
+.check input:disabled, .chat .pick input:disabled, .select-all input:disabled { opacity: .35; cursor: not-allowed; }
+.check { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 40px; cursor: pointer; }
+.radio {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 44px; padding: 10px 12px;
+  border-radius: var(--dt-r-sm); background: var(--dt-hover); cursor: pointer; margin-bottom: 8px;
+}
+.radio:hover { background: var(--dt-selected); }
+.radio:has(input:checked) { background: var(--dt-active); color: var(--dt-strong); }
 .hint { display: block; color: var(--dt-muted); font-size: 12px; line-height: 16px; margin-top: 2px; }
-.field { display: grid; gap: 6px; }
-.field label { font-weight: 600; font-size: 13px; line-height: 18px; }
+.field { display: grid; gap: 8px; min-width: 0; }
+.field label { font: 700 12px/16px var(--dt-font); letter-spacing: .02em; text-transform: uppercase; color: var(--dt-muted); }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-legend { padding: 0; font: 600 14px/20px var(--dt-font); margin-bottom: 4px; }
-details.disclosure { border: 1px solid var(--dt-line); border-radius: var(--dt-r-md); background: var(--dt-raised); }
+legend { padding: 0; margin-bottom: 8px; font: 700 12px/16px var(--dt-font); letter-spacing: .02em; text-transform: uppercase; color: var(--dt-muted); }
+details.disclosure { border-radius: var(--dt-r-sm); background: var(--dt-hover); }
 details.disclosure > summary {
   list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 12px;
-  cursor: pointer; font-weight: 600; border-radius: var(--dt-r-md);
+  cursor: pointer; font-weight: 500; border-radius: var(--dt-r-sm);
 }
 details.disclosure > summary::-webkit-details-marker { display: none; }
-details.disclosure > summary .icon { transition: transform 180ms var(--dt-ease); color: var(--dt-muted); }
+details.disclosure > summary .icon { transition: transform 160ms ease-out; color: var(--dt-muted); }
 details.disclosure[open] > summary .icon { transform: rotate(180deg); }
-details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; border-top: 1px solid var(--dt-line); }
+details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; }
 
-/* Chats: the quiet tool row and its panels */
-.view.tight { gap: 8px; padding: 12px 16px; }
-.tool-row { display: flex; flex-wrap: wrap; gap: 0 2px; margin: -4px -10px -6px; }
+.tool-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 -8px; }
 .toggle {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--dt-r-md);
-  background: transparent; color: var(--dt-muted); font: 600 13px/18px var(--dt-font); cursor: pointer; white-space: nowrap;
-  transition: color 120ms var(--dt-ease), background 120ms var(--dt-ease);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border: 0; border-radius: var(--dt-r-sm);
+  background: transparent; color: var(--dt-muted); font: 500 14px/18px var(--dt-font); cursor: pointer; white-space: nowrap;
+  transition: color 120ms ease-out, background 120ms ease-out;
 }
 .toggle .icon { flex: none; }
-.toggle:hover { color: var(--dt-text); background: var(--dt-sunken); }
-.toggle[aria-expanded="true"] { color: var(--dt-text); background: var(--dt-accent-soft); }
-.toggle[aria-expanded="true"] .icon { color: var(--dt-accent); }
-.toggle-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--dt-accent); color: var(--dt-on-accent); font-size: 11px; line-height: 18px; text-align: center; }
-.panel-body { display: grid; gap: 4px; padding: 8px 12px 12px; border: 1px solid var(--dt-line); border-radius: var(--dt-r-md); background: var(--dt-raised); }
-.panel-body .lede { padding: 4px 0 8px; }
-.pick-group { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--dt-muted); font-weight: 600; }
+.toggle:hover { color: var(--dt-text); background: var(--dt-hover); }
+.toggle[aria-expanded="true"] { color: var(--dt-strong); background: var(--dt-active); }
+.toggle-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--dt-danger-fill); color: #ffffff; font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; }
+.panel-body { display: grid; gap: 4px; padding: 12px; border-radius: var(--dt-r-sm); background: var(--dt-hover); }
+.panel-body .lede { padding: 0 0 8px; }
+.pick-group { margin: 8px 0 4px; font: 700 12px/16px var(--dt-font); letter-spacing: .02em; text-transform: uppercase; color: var(--dt-muted); }
 .pick-option {
-  display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; min-height: 44px; padding: 10px 8px;
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; min-height: 40px; padding: 10px 8px;
   margin: 0 -8px; width: calc(100% + 16px); border: 0; border-radius: var(--dt-r-sm); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .pick-option .icon { color: var(--dt-muted); margin-top: 1px; }
-.pick-option strong { font-weight: 600; display: block; }
-.pick-option:hover { background: var(--dt-sunken); }
-.pick-option[aria-pressed="true"] { background: var(--dt-accent-soft); }
+.pick-option strong { font-weight: 500; display: block; color: var(--dt-strong); }
+.pick-option:hover { background: var(--dt-hover); }
+.pick-option[aria-pressed="true"] { background: var(--dt-active); }
 .pick-option[aria-pressed="true"] .icon { color: var(--dt-accent); }
 
-/* Notices */
-.notice { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: var(--dt-r-md); border: 1px solid var(--dt-line); background: var(--dt-sunken); font-size: 13px; line-height: 18px; }
+.notice { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: var(--dt-r-sm); background: var(--dt-hover); font-size: 14px; line-height: 18px; }
 .notice .icon { color: var(--dt-muted); }
-.notice.warning { background: var(--dt-warning-soft); border-color: color-mix(in srgb, var(--dt-warning) 35%, transparent); }
+.notice.warning { background: var(--dt-warning-soft); }
 .notice.warning .icon { color: var(--dt-warning); }
-.notice.danger { background: var(--dt-danger-soft); border-color: color-mix(in srgb, var(--dt-danger) 35%, transparent); }
+.notice.danger { background: var(--dt-danger-soft); }
 .notice.danger .icon { color: var(--dt-danger); }
-.notice.ok { background: var(--dt-success-soft); border-color: color-mix(in srgb, var(--dt-success) 35%, transparent); }
+.notice.ok { background: var(--dt-success-soft); }
 .notice.ok .icon { color: var(--dt-success); }
-.notice strong { font-weight: 600; }
+.notice strong { font-weight: 600; color: var(--dt-strong); }
 
-/* Who to show */
-.show-seg { display: flex; }
-.show-seg button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; white-space: nowrap; }
-.show-seg .seg-count { font-weight: 400; opacity: .85; }
-.inline-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.seg button {
+  min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--dt-r-sm); background: transparent; color: var(--dt-muted);
+  font: 500 14px/18px var(--dt-font); cursor: pointer; transition: background 120ms ease-out, color 120ms ease-out;
+}
+.seg button:hover { color: var(--dt-text); background: var(--dt-hover); }
+.seg button[aria-checked="true"] { background: var(--dt-active); color: var(--dt-strong); }
+.seg-fill { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+.seg-fill button { padding: 0 6px; white-space: normal; line-height: 15px; }
+.seg-full { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+.seg-full button, .show-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; white-space: nowrap; }
+.show-seg { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; width: 100%; }
+.seg-count { font-weight: 400; color: var(--dt-muted); }
+.seg button[aria-checked="true"] .seg-count { color: var(--dt-subtle); }
+.inline-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: var(--dt-r-sm); background: var(--dt-hover); }
 .inline-note .hint { margin: 0; flex: 1 1 180px; }
+.task-hint { margin-top: -4px; }
+.field-row { min-height: 40px; }
+.error-text { color: var(--dt-danger); }
+.range-extra { padding: 0 0 8px 32px; }
+.kind-text { padding-top: 8px; }
+summary.advanced { min-height: 40px; display: flex; align-items: center; cursor: pointer; }
+.overrides { padding: 0; }
+.overrides .plan-item { margin: 0; padding: 8px 0; }
 
-/* Action bar: how much goes, what happens after, Delete */
-.action-bar { display: grid; gap: 8px; justify-content: stretch; }
-.action-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.field { display: grid; gap: 4px; min-width: 0; }
-.field-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--dt-muted); }
+.action-bar { display: grid; gap: 12px; justify-content: stretch; }
+.action-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .action-hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--dt-muted); }
 .action-buttons { display: flex; align-items: center; gap: 4px; margin-left: -12px; }
 .action-buttons .grow { flex: 1 1 0; }
-.btn.go { padding: 0 18px; }
+.btn.go { padding: 0 20px; }
 
-/* Progress */
-.progress { display: grid; gap: 6px; }
-.bar { height: 6px; border-radius: 3px; background: var(--dt-line); overflow: hidden; }
-.bar > span { display: block; height: 100%; width: 0; background: var(--dt-accent); border-radius: 3px; transition: width 240ms var(--dt-ease); }
-.bar[data-indeterminate="true"] > span { width: 30%; animation: dt-slide 1.4s var(--dt-ease) infinite; }
+.progress { display: grid; gap: 8px; }
+.progress > span { font-size: 12px; line-height: 16px; color: var(--dt-muted); }
+.bar { height: 4px; border-radius: 2px; background: var(--dt-line-strong); overflow: hidden; }
+.bar > span { display: block; height: 100%; width: 0; background: var(--dt-accent); border-radius: 2px; transition: width 240ms ease-out; }
+.bar[data-indeterminate="true"] > span { width: 30%; animation: dt-slide 1.4s ease-in-out infinite; }
 @keyframes dt-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
-/* Select bar + list: the select-all box lines up with the rows' boxes */
 .select-bar {
-  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 8px;
-  border-top: 1px solid var(--dt-line); border-bottom: 1px solid var(--dt-line); background: var(--dt-bg);
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px;
+  border-bottom: 1px solid var(--dt-line); background: var(--dt-bg);
 }
-.select-all { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; cursor: pointer; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--dt-muted); }
+.select-all { display: flex; align-items: center; gap: 12px; min-height: 40px; min-width: 0; cursor: pointer; font: 700 12px/16px var(--dt-font); letter-spacing: .02em; text-transform: uppercase; color: var(--dt-muted); }
 .select-all:hover { color: var(--dt-text); }
-.select-all .pick { display: grid; place-items: center; width: 44px; height: 44px; flex: none; }
-.select-all input { appearance: none; margin: 0; width: 20px; height: 20px; border: 1.5px solid var(--dt-line-strong); border-radius: 5px; background: var(--dt-raised); display: grid; place-items: center; cursor: pointer; }
-.select-all input:checked, .select-all input:indeterminate { background: var(--dt-accent); border-color: var(--dt-accent); }
-.select-all input:checked::after { content: ""; width: 10px; height: 5px; border: 2px solid var(--dt-on-accent); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
-.select-all input:indeterminate::after { content: ""; width: 10px; height: 2px; border-radius: 1px; background: var(--dt-on-accent); }
-.select-all input:disabled { opacity: .35; cursor: not-allowed; }
-.select-bar .count { margin-left: auto; font-size: 13px; line-height: 18px; color: var(--dt-muted); text-align: right; white-space: nowrap; }
-.list { list-style: none; margin: 0; padding: 0; }
+.select-all .pick { display: grid; place-items: center; width: 32px; height: 32px; flex: none; }
+.select-bar .count { margin-left: auto; font: 700 12px/16px var(--dt-font); letter-spacing: .02em; text-transform: uppercase; color: var(--dt-muted); text-align: right; white-space: nowrap; }
+.list { list-style: none; margin: 0; padding: 8px 0; display: grid; gap: 2px; align-content: start; }
 .chat {
-  display: grid; grid-template-columns: 44px 32px minmax(0, 1fr) auto 44px; align-items: center; gap: 0 10px;
-  min-height: 56px; padding: 2px 4px 2px 8px; border-bottom: 1px solid var(--dt-line);
+  display: grid; grid-template-columns: 32px 32px minmax(0, 1fr) auto 32px; align-items: center; gap: 0 12px;
+  min-height: 48px; margin: 0 8px; padding: 4px 8px 4px 4px; border-radius: var(--dt-r-sm); cursor: pointer;
+  transition: background 80ms ease-out;
 }
-.chat { cursor: pointer; }
-.chat:hover { background: var(--dt-sunken); }
-.chat[data-selected="true"] { background: var(--dt-accent-soft); }
+.chat:hover { background: var(--dt-hover); }
+.chat[data-selected="true"] { background: var(--dt-selected); }
 .chat[data-protected="true"] .name { color: var(--dt-muted); }
-.chat .pick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
-.chat .pick input { appearance: none; margin: 0; width: 20px; height: 20px; border: 1.5px solid var(--dt-line-strong); border-radius: 5px; background: var(--dt-raised); display: grid; place-items: center; cursor: pointer; }
-.chat .pick input:checked { background: var(--dt-accent); border-color: var(--dt-accent); }
-.chat .pick input:checked::after { content: ""; width: 10px; height: 5px; border: 2px solid var(--dt-on-accent); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
-.chat .pick input:disabled { opacity: .35; cursor: not-allowed; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 13px/1 var(--dt-font); color: #fff; background: var(--dt-avatar, var(--dt-accent)); overflow: hidden; }
+.chat .pick { display: grid; place-items: center; width: 32px; height: 32px; cursor: pointer; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 14px/1 var(--dt-font); color: #ffffff; background: var(--dt-avatar, var(--dt-accent)); overflow: hidden; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.avatar.group { border-radius: 9px; }
+.avatar.group { border-radius: var(--dt-r-sm); }
 .chat .main { min-width: 0; display: grid; gap: 2px; }
-.chat .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat .name { font: 500 16px/20px var(--dt-font); color: var(--dt-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat:hover .name, .chat[data-selected="true"] .name { color: var(--dt-strong); }
 .chat .meta { font-size: 12px; line-height: 16px; color: var(--dt-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat .mine { text-align: right; font-size: 13px; line-height: 18px; }
-.chat .mine strong { display: block; font-weight: 600; font-size: 14px; }
-.tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; font-size: 11px; line-height: 16px; font-weight: 600; background: var(--dt-sunken); color: var(--dt-muted); border: 1px solid var(--dt-line); vertical-align: 1px; margin-right: 6px; }
-.tag[data-status="blocked"] { color: var(--dt-danger); }
-.tag[data-status="deleted"] { color: var(--dt-uncertain); }
+.chat .mine { text-align: right; font-size: 12px; line-height: 16px; color: var(--dt-muted); }
+.chat .mine strong { display: block; font: 600 14px/18px var(--dt-font); color: var(--dt-text); }
 .star { color: var(--dt-muted); }
 .star[aria-pressed="true"] { color: var(--dt-warning); }
+.chat.plain { grid-template-columns: minmax(0, 1fr) auto 32px; margin: 0; padding-left: 0; cursor: default; }
+.chat.plain.two { grid-template-columns: minmax(0, 1fr) 32px; }
+.chat.plain:hover { background: transparent; }
+.chat.no-avatar { grid-template-columns: 32px minmax(0, 1fr) auto; }
+.row-action { padding-right: 8px; }
+.list-note { padding: 8px 0; }
 .empty { padding: 32px 16px; text-align: center; color: var(--dt-muted); display: grid; gap: 12px; justify-items: center; }
 
-/* Pixel strip (signature) */
 .strip { display: grid; grid-template-columns: repeat(24, 8px); gap: 2px; min-height: 8px; }
-.strip i { display: block; width: 8px; height: 8px; border-radius: 2px; background: var(--dt-accent); transition: background 240ms var(--dt-ease), box-shadow 240ms var(--dt-ease); }
+.strip i { display: block; width: 8px; height: 8px; border-radius: 2px; background: var(--dt-accent); transition: background 240ms ease-out, box-shadow 240ms ease-out; }
 .strip i[data-s="kept"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dt-line-strong); }
 .strip i[data-s="done"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dt-accent); }
 .strip i[data-s="failed"] { background: var(--dt-danger); }
 .strip i[data-s="uncertain"] { background: var(--dt-uncertain); }
-.strip i[data-s="empty"] { background: var(--dt-line); }
-
-/* Review + run */
-.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--dt-line); border: 1px solid var(--dt-line); border-radius: var(--dt-r-md); overflow: hidden; margin: 0; }
-.facts div { background: var(--dt-raised); padding: 10px 12px; display: grid; gap: 2px; align-content: start; }
-.facts div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.facts dt { font-size: 12px; line-height: 16px; color: var(--dt-muted); }
-.facts dd { margin: 0; font-weight: 600; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
-.facts dd.danger { color: var(--dt-danger); }
-.plan-item { display: grid; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--dt-line); }
-.plan-item .foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-.plan-item .top { display: flex; align-items: baseline; gap: 8px; }
-.plan-item .top .name { font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan-item .top .figure { font-size: 13px; color: var(--dt-muted); white-space: nowrap; }
-.plan-item .after { font-size: 12px; line-height: 16px; color: var(--dt-muted); }
-.plan-item[data-state="running"] { background: var(--dt-accent-soft); }
-.plan-item select.input { min-height: 44px; width: auto; max-width: 100%; font-size: 13px; }
-.result { font-size: 12px; font-weight: 600; }
-.result[data-tone="ok"] { color: var(--dt-success); }
-.result[data-tone="warn"] { color: var(--dt-warning); }
-.result[data-tone="bad"] { color: var(--dt-danger); }
-.result[data-tone="unsure"] { color: var(--dt-uncertain); }
-
-/* The one confirm before a run */
-.scrim {
-  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px;
-  background: rgba(10, 12, 14, .38); border-radius: inherit;
-}
-:host([data-theme="dark"]) .scrim { background: rgba(0, 0, 0, .5); }
-.sheet {
-  width: 100%; max-width: 400px; max-height: 100%; overflow: auto; display: grid; gap: 14px; padding: 20px;
-  border: 1px solid var(--dt-line); border-radius: 12px; background: var(--dt-raised); box-shadow: var(--dt-shadow);
-  animation: dt-sheet 160ms var(--dt-ease);
-}
-@keyframes dt-sheet { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
-.sheet h2 { font-size: 17px; line-height: 22px; }
-.sheet-facts { display: grid; gap: 8px; margin: 0; }
-.sheet-facts div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
-.sheet-facts dt { color: var(--dt-muted); font-size: 13px; line-height: 18px; }
-.sheet-facts dd { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; overflow-wrap: anywhere; }
-.sheet-notes { font-size: 13px; line-height: 18px; color: var(--dt-muted); }
-.sheet-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 2px; }
-.run-head { display: grid; gap: 10px; padding: 16px 16px 12px; border-bottom: 1px solid var(--dt-line); }
-.run-line { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; line-height: 18px; color: var(--dt-muted); }
-.run-line strong { color: var(--dt-text); font-weight: 600; }
-.run-line .bad { color: var(--dt-danger); }
-.after-list { padding: 12px 16px; }
-.run-controls { display: flex; flex-wrap: wrap; gap: 8px; }
-.kv { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: var(--dt-muted); }
-.kv strong { color: var(--dt-text); font-weight: 600; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; line-height: 16px; color: var(--dt-muted); }
+.strip i[data-s="empty"] { background: var(--dt-line-strong); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; line-height: 16px; color: var(--dt-muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; background: var(--dt-accent); }
 .legend i[data-s="done"] { background: transparent; box-shadow: inset 0 0 0 1px var(--dt-accent); }
@@ -5264,53 +5023,91 @@ details.disclosure > .body { padding: 4px 12px 12px; display: grid; gap: 4px; bo
 .legend i[data-s="failed"] { background: var(--dt-danger); }
 .legend i[data-s="uncertain"] { background: var(--dt-uncertain); }
 
-/* First run */
-.first-run { padding: 20px 16px; display: grid; gap: 16px; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; background: var(--dt-line); border-radius: var(--dt-r-sm); overflow: hidden; }
+.facts div { background: var(--dt-raised); padding: 12px; display: grid; gap: 4px; align-content: start; }
+.facts div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.facts dt { font: 700 12px/16px var(--dt-font); letter-spacing: .02em; text-transform: uppercase; color: var(--dt-muted); }
+.facts dd { margin: 0; font: 600 15px/20px var(--dt-font); color: var(--dt-strong); font-variant-numeric: tabular-nums; }
+.facts dd.danger { color: var(--dt-danger); }
+.plan-item { display: grid; gap: 6px; margin: 0 16px; padding: 12px 0; border-bottom: 1px solid var(--dt-line); }
+.plan-item:last-child { border-bottom: 0; }
+.plan-item .top { display: flex; align-items: baseline; gap: 8px; }
+.plan-item .top .name { font: 500 15px/20px var(--dt-font); color: var(--dt-strong); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-item .top .figure { font-size: 13px; color: var(--dt-muted); white-space: nowrap; }
+.plan-item .after { font-size: 12px; line-height: 16px; color: var(--dt-muted); }
+.plan-item .foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.plan-item[data-state="running"] { margin: 0 8px; padding: 12px 8px; border-radius: var(--dt-r-sm); background: var(--dt-selected); }
+.plan-item select.input { width: auto; max-width: 100%; font-size: 14px; }
+.result { font-size: 12px; font-weight: 600; }
+.result[data-tone="ok"] { color: var(--dt-success); }
+.result[data-tone="warn"] { color: var(--dt-warning); }
+.result[data-tone="bad"] { color: var(--dt-danger); }
+.result[data-tone="unsure"] { color: var(--dt-uncertain); }
+.run-head { display: grid; gap: 12px; padding: 16px; border-bottom: 1px solid var(--dt-line); }
+.run-line { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; line-height: 18px; color: var(--dt-muted); }
+.run-line strong { color: var(--dt-strong); font-weight: 600; }
+.run-line .bad { color: var(--dt-danger); }
+.after-list { padding: 8px 16px 16px; }
+
+.scrim { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .5); border-radius: inherit; }
+:host([data-theme="dark"]) .scrim { background: rgba(0, 0, 0, .7); }
+.sheet {
+  width: 100%; max-width: 420px; max-height: 100%; overflow: auto; display: grid; gap: 16px; padding: 24px 20px 0;
+  border-radius: var(--dt-r-md); background: var(--dt-raised); box-shadow: var(--dt-shadow); animation: dt-sheet 160ms ease-out;
+}
+@keyframes dt-sheet { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.sheet-facts { display: grid; gap: 10px; margin: 0; }
+.sheet-facts div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; }
+.sheet-facts dt { font: 700 12px/18px var(--dt-font); letter-spacing: .02em; text-transform: uppercase; color: var(--dt-muted); }
+.sheet-facts dd { margin: 0; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--dt-strong); overflow-wrap: anywhere; }
+.sheet-notes { font-size: 14px; line-height: 18px; color: var(--dt-muted); }
+.sheet-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 4px -20px 0; padding: 16px 20px; background: var(--dt-sunken); }
+
+.first-run { padding: 24px 16px; display: grid; gap: 16px; }
 .first-run ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-.first-run li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 20px; }
-.first-run li .icon { color: var(--dt-accent); margin-top: 0; }
+.first-run li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; font-size: 14px; line-height: 20px; }
+.first-run li .icon { color: var(--dt-accent); }
 .first-run li.risk .icon { color: var(--dt-danger); }
 
-/* Settings + history */
-.section { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--dt-line); }
+.section { display: grid; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--dt-line); }
 .section:last-child { border-bottom: 0; padding-bottom: 0; }
-.seg { display: inline-grid; grid-auto-flow: column; border: 1px solid var(--dt-line-strong); border-radius: var(--dt-r-md); overflow: hidden; }
-.seg button { min-height: 44px; padding: 0 14px; border: 0; background: var(--dt-raised); color: var(--dt-muted); font: 600 13px/18px var(--dt-font); cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--dt-line-strong); }
-.seg button[aria-checked="true"] { background: var(--dt-accent); color: var(--dt-on-accent); }
-.log { list-style: none; margin: 0; padding: 0; }
-.log li { padding: 12px 16px; border-bottom: 1px solid var(--dt-line); display: grid; gap: 4px; }
+.section > h2 { font: 700 12px/16px var(--dt-font); letter-spacing: .02em; text-transform: uppercase; color: var(--dt-muted); }
+.log { list-style: none; margin: 0; padding: 0 16px; }
+.log li { padding: 12px 0; border-bottom: 1px solid var(--dt-line); display: grid; gap: 4px; }
+.log li strong { font-weight: 600; color: var(--dt-strong); }
 .log .when { font-size: 12px; color: var(--dt-muted); }
 
+@container (max-width: 440px) {
+  .tab { padding: 0 8px; font-size: 14px; }
+  .show-seg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @container (max-width: 400px) {
   .seg-full .seg-count, .show-seg .seg-count { display: none; }
-  .tab { padding: 0 6px; }
   .options .label { display: none; }
 }
 @container (max-width: 380px) {
-  .chat { grid-template-columns: 44px minmax(0, 1fr) auto 44px; }
+  .chat { grid-template-columns: 32px minmax(0, 1fr) auto 32px; }
   .chat .avatar { display: none; }
-  .tab { font-size: 12px; }
-  .sheet { padding: 16px; }
-  .sheet-facts div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .facts { grid-template-columns: minmax(0, 1fr); }
-  .strip { grid-template-columns: repeat(24, 7px); gap: 2px; }
+  .sheet { padding: 20px 16px 0; }
+  .sheet-actions { margin: 4px -16px 0; padding: 16px; }
+  .sheet-facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .strip { grid-template-columns: repeat(24, 7px); }
   .strip i { width: 7px; height: 7px; }
 }
 @media (max-width: 600px) {
-  .panel { left: 0; right: 0; top: auto; bottom: 0; width: 100vw; height: min(82dvh, 760px); border-radius: var(--dt-r-lg) var(--dt-r-lg) 0 0; border-bottom: 0; }
+  .panel { left: 0; right: 0; top: auto; bottom: 0; width: 100vw; height: min(82dvh, 760px); border-radius: var(--dt-r-lg) var(--dt-r-lg) 0 0; }
   .handle { display: none; }
-  .header { grid-template-columns: minmax(0, 1fr) 44px 44px; padding-left: 12px; }
-  .header { cursor: default; }
+  .header { grid-template-columns: minmax(0, 1fr) 32px 32px; padding-left: 16px; cursor: default; }
   .resize { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
 @media (forced-colors: active) {
-  .panel, .launcher, .btn, .input, .chat, details.disclosure { border: 1px solid CanvasText; }
+  .panel, .launcher, .btn, .input, .chat, details.disclosure, .sheet { border: 1px solid CanvasText; }
   .strip i, .legend i { forced-color-adjust: none; }
-  .tab[aria-selected="true"] { border-bottom-color: Highlight; }
+  .tab[aria-selected="true"], .seg button[aria-checked="true"] { outline: 2px solid Highlight; }
   :focus-visible { outline-color: Highlight; }
 }
 `;
@@ -5319,16 +5116,10 @@ return Object.freeze({ PANEL_CSS });
 })();
 localModules["src/ui/shell.js"] = (() => {
 const { createConfirmSheet } = localModules["src/ui/confirm-sheet.js"];
-const { h, replace, setText } = localModules["src/ui/dom.js"];
+const { arrowSelect, h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon, logoMark } = localModules["src/ui/icons.js"];
 const { applyPreset, constrain, currentPreset, DEFAULT_LOOK, dock, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH } = localModules["src/ui/layout.js"];
 const { PANEL_CSS } = localModules["src/ui/styles.js"];
-// The floating toolbox: launcher, panel, top tabs, status line and credit.
-// Everything lives in one shadow root so Discord's styles never reach it.
-// Drag and resize follow Insta Toolbox: window-level pointer tracking, a
-// visible move handle, both bottom corners resize, and everything works with
-// the keyboard too.
-
 
 
 
@@ -5343,7 +5134,7 @@ const TABS = Object.freeze([
   { id: 'settings', label: 'Settings' },
 ]);
 
-const ACCENT_NAMES = Object.freeze({ teal: 'Teal', ocean: 'Ocean', rose: 'Rose', slate: 'Slate' });
+const ACCENT_NAMES = Object.freeze({ blurple: 'Blurple', green: 'Green', fuchsia: 'Fuchsia', grey: 'Grey' });
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function createShell({ doc, app, platform, views, layout: savedLayout = {}, saveLayout = () => {} }) {
@@ -5354,7 +5145,6 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   const viewport = () => ({ width: win.innerWidth, height: win.innerHeight });
   const narrow = () => win.innerWidth <= 600;
 
-  // ---- markup -----------------------------------------------------------------
   const badge = h(doc, 'span', { class: 'badge num', 'aria-hidden': 'true', hidden: true });
   const launcher = h(doc, 'button', {
     class: 'launcher', type: 'button', 'aria-label': 'Open Discord Toolbox. Arrow keys move it.', 'aria-expanded': 'false',
@@ -5387,29 +5177,19 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   }, views[tab.id].element));
   const firstRun = h(doc, 'section', { class: 'scroll', hidden: true, 'aria-label': 'Before you start' }, views.firstRun.element);
   const gate = h(doc, 'section', { class: 'scroll', hidden: true }, views.gate.element);
-  const body = h(doc, 'div', { class: 'body-wrap', style: { display: 'contents' } }, sections);
+  const body = h(doc, 'div', { class: 'body-wrap' }, sections);
   const resizeStart = h(doc, 'button', { class: 'resize start', type: 'button', 'aria-label': 'Resize from the left corner. Arrow keys resize.', title: 'Drag to resize' }, icon(doc, 'resize', { size: 14 }));
   const resizeEnd = h(doc, 'button', { class: 'resize end', type: 'button', 'aria-label': 'Resize from the right corner. Arrow keys resize.', title: 'Drag to resize' }, icon(doc, 'resize', { size: 14 }));
   const credit = h(doc, 'footer', { class: 'credit' },
     h(doc, 'a', { href: 'https://github.com/cel3bi', target: '_blank', rel: 'noopener noreferrer', text: 'created by @cel3bi' }));
 
-  // Customize popover (non-modal: the panel stays usable behind it).
   const segment = (label, key, options, names) => {
     const buttons = options.map((value) => {
       const button = h(doc, 'button', { type: 'button', role: 'radio', dataset: { value }, text: names[value] });
       button.addEventListener('click', () => setLook({ [key]: value }));
       return button;
     });
-    const group = h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': label }, buttons);
-    group.addEventListener('keydown', (event) => {
-      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-      if (!step) return;
-      event.preventDefault();
-      const index = buttons.findIndex((button) => button.getAttribute('aria-checked') === 'true');
-      const next = buttons[(index + step + buttons.length) % buttons.length];
-      next.click();
-      next.focus();
-    });
+    const group = arrowSelect(h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': label }, buttons), buttons);
     return { group, buttons, key };
   };
   const themeButtons = ['auto', 'light', 'dark'].map((value) => {
@@ -5417,7 +5197,7 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     button.addEventListener('click', () => app.setSetting('theme', value));
     return button;
   });
-  const themeGroup = h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': 'Theme' }, themeButtons);
+  const themeGroup = arrowSelect(h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': 'Theme' }, themeButtons), themeButtons);
   const density = segment('Density', 'density', LOOK_OPTIONS.density, { comfortable: 'Comfortable', compact: 'Compact' });
   const blur = segment('Background blur', 'blur', LOOK_OPTIONS.blur, { none: 'Off', soft: 'Soft', strong: 'Strong' });
   const launcherSize = segment('Launcher size', 'launcherSize', LOOK_OPTIONS.launcherSize, { standard: 'Standard', large: 'Large' });
@@ -5427,7 +5207,7 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     button.addEventListener('click', () => setLook({ accent: value }));
     return button;
   });
-  const accentGroup = h(doc, 'div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Accent' }, accentButtons);
+  const accentGroup = arrowSelect(h(doc, 'div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Accent' }, accentButtons), accentButtons);
   const opacityInput = h(doc, 'input', { type: 'range', min: '70', max: '100', step: '1', 'aria-label': 'Panel opacity' });
   const opacityOutput = h(doc, 'output', { class: 'num' });
   opacityInput.addEventListener('input', () => setLook({ opacity: Number(opacityInput.value) / 100 }, { save: false }));
@@ -5465,10 +5245,10 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
 
   let lastFocus = null;
 
-  // ---- layout -----------------------------------------------------------------
   function applyTheme() {
     const preference = app.state.settings.theme;
     host.dataset.theme = preference === 'auto' ? platform.theme() : preference;
+    host.dataset.follow = String(preference === 'auto');
   }
 
   function applyLook() {
@@ -5568,7 +5348,6 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     views[id].shown?.(open);
   }
 
-  // ---- events: tabs, buttons, keys ----------------------------------------------
   tablist.addEventListener('click', (event) => {
     const button = event.target.closest('[data-view]');
     if (button) selectTab(button.dataset.view);
@@ -5584,7 +5363,6 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     event.preventDefault();
     selectTab(tabButtons[next].dataset.view, { focus: true });
   });
-  // Escape cancels the confirm wherever focus is in the panel.
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && app.state.confirm) {
       event.stopPropagation();
@@ -5601,7 +5379,6 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     }
   });
 
-  // ---- drag and resize (window-level, so a fast drag never drops) --------------
   let interaction = null;
   let suppressLauncherClick = false;
 
@@ -5711,7 +5488,6 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   win.addEventListener('pointercancel', end);
 
   function onShortcut(event) {
-    // While the confirm is open, Escape cancels it even if focus left the panel.
     if (event.key === 'Escape' && app.state.confirm && !panel.hidden) {
       event.preventDefault();
       event.stopPropagation();
@@ -5729,7 +5505,6 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   win.addEventListener('resize', applyLayout);
   const stopTheme = platform.watchTheme(() => applyTheme());
 
-  // ---- render -------------------------------------------------------------------
   function render(state, reason) {
     applyTheme();
     for (const button of themeButtons) {
@@ -5747,7 +5522,6 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
     setText(accountLine, state.account ? `Signed in as ${state.account.globalName || state.account.username}` : '');
     setText(status, state.status.text);
     status.dataset.tone = state.status.tone;
-    // The one confirm before a run sits over everything else in the panel.
     const confirming = Boolean(state.confirm);
     if (confirming && panel.hidden) setOpen(true, { focus: false });
     for (const node of behindSheet) node.inert = confirming;
@@ -5762,16 +5536,11 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
       badge.hidden = true;
       launcher.setAttribute('aria-label', 'Open Discord Toolbox. Arrow keys move it.');
     }
-    // Only the tab on screen is kept up to date; the others catch up when shown.
-    // Rebuilding hidden lists on every background tick made clicks and open
-    // dropdowns drop.
     views.firstRun.update?.(state, reason);
     views.gate.update?.(state, reason);
     if (!gated) views[state.view]?.update?.(state, reason);
   }
 
-  // Background ticks (counting, the closed-DM search, slow-down notices) are
-  // batched to one render per frame. Anything the user did renders at once.
   const BACKGROUND = new Set(['discovery', 'status']);
   let pendingFrame = null;
   function schedule(state, reason) {
@@ -5818,14 +5587,10 @@ function createShell({ doc, app, platform, views, layout: savedLayout = {}, save
   };
 }
 
-return Object.freeze({ ROOT_ID, TABS, createShell });
+return Object.freeze({ ROOT_ID, createShell });
 })();
 localModules["src/ui/cleaner-choices.js"] = (() => {
 const { resolveAfterAction } = localModules["src/engine/review.js"];
-// The DM Cleaner's everyday choices: which chats to show, how much of your
-// side goes, and what happens to each chat afterwards. Pure, so they can be
-// tested without a browser.
-
 
 const SHOW = Object.freeze([
   { id: 'all', label: 'All', statuses: [] },
@@ -5836,7 +5601,6 @@ const SHOW = Object.freeze([
 
 const sameSet = (a, b) => a.length === b.length && a.every((value) => b.includes(value));
 
-// The chip that matches the filter's statuses, or null for a custom mix.
 function showFor(statuses = []) {
   return SHOW.find((entry) => sameSet(entry.statuses, statuses))?.id ?? null;
 }
@@ -5853,8 +5617,6 @@ const DELETE_CHOICES = Object.freeze([
   { id: 'keep-50', label: 'All but my newest 50', range: { mode: 'keep-last', keepLast: 50 } },
 ]);
 
-// Which everyday choice the scope matches; anything else is 'custom', set on
-// the options page.
 function deleteChoice(scope) {
   if (scope.deleteMessages === false) return 'custom';
   if (Object.values(scope.kinds ?? {}).some(Boolean)) return 'custom';
@@ -5886,8 +5648,6 @@ const DONE = Object.freeze({
   'leave-silent': 'left quietly',
 });
 
-// One plain line on what happens to the picked chats afterwards, per kind,
-// e.g. "2 chats blocked and closed, 1 group left".
 function afterSummary(conversations, after) {
   const groups = new Map();
   for (const conversation of conversations) {
@@ -5910,10 +5670,6 @@ return Object.freeze({ SHOW, showFor, showCount, DELETE_CHOICES, deleteChoice, T
 })();
 localModules["src/ui/select-bar.js"] = (() => {
 const { h, setText } = localModules["src/ui/dom.js"];
-// The bar above a list: one box that ticks or clears every row shown, lined
-// up with the rows' own boxes, and the count on the right. Part-ticked shows
-// as a dash; pressing it then ticks the rest.
-
 
 function createSelectBar(doc, { onChange }) {
   const box = h(doc, 'input', { type: 'checkbox' });
@@ -5940,11 +5696,6 @@ return Object.freeze({ createSelectBar });
 })();
 localModules["src/ui/stable-list.js"] = (() => {
 
-// Keeps a list steady while background work updates it. Rows already on
-// screen keep their place, new rows join at the end and rows that no longer
-// match leave. A full re-sort happens only when the caller asks for one (a new
-// filter, search or pick), so nothing jumps under the pointer while counting.
-
 function stableOrder(previous, next, { reset = false } = {}) {
   if (reset || previous.length === 0) return next.slice();
   const wanted = new Set(next);
@@ -5953,9 +5704,6 @@ function stableOrder(previous, next, { reset = false } = {}) {
   return kept.concat(next.filter((id) => !have.has(id)));
 }
 
-// Puts a list's children in this order, moving only what has to move. With
-// append-only changes nothing already on screen is touched, so the scroll
-// position and any focus stay where they are.
 function syncChildren(list, nodes) {
   const wanted = new Set(nodes);
   for (const child of [...list.children]) if (!wanted.has(child)) child.remove();
@@ -5969,8 +5717,6 @@ function syncChildren(list, nodes) {
   }
 }
 
-// Runs build() only when key differs from the last key used for this element,
-// so frequent updates do not replace nodes the pointer may be pressing.
 const lastKeys = new WeakMap();
 function renderIfChanged(element, key, build) {
   if (lastKeys.get(element) === key) return false;
@@ -5981,22 +5727,173 @@ function renderIfChanged(element, key, build) {
 
 return Object.freeze({ stableOrder, syncChildren, renderIfChanged });
 })();
-localModules["src/ui/views/dm-cleaner.js"] = (() => {
+localModules["src/ui/views/action-flow.js"] = (() => {
 const { h, replace, setText } = localModules["src/ui/dom.js"];
+const { icon } = localModules["src/ui/icons.js"];
+const { formatDuration } = localModules["src/engine/pacer.js"];
+const { formatCount, plural } = localModules["src/engine/review.js"];
+const { REASON_TEXT } = localModules["src/ui/app.js"];
+
+
+
+
+
+const ACTION_LABELS = Object.freeze({
+  unfriend: 'Unfriend',
+  block: 'Block',
+  unblock: 'Unblock',
+  ignore: 'Ignore',
+  unignore: 'Unignore',
+  'cancel-request': 'Cancel the request',
+  'decline-request': 'Decline the request',
+  'clear-note': 'Clear my note',
+  'clear-nickname': 'Remove the nickname',
+  close: 'Close the DM',
+  leave: 'Leave the group',
+  'leave-silent': 'Leave the group silently',
+  mute: 'Mute',
+  reopen: 'Reopen the DM',
+  refriend: 'Send a friend request',
+  'reject-request': 'Clear the message request',
+  'mark-read': 'Mark read',
+});
+
+function runTitle(run, busy) {
+  if (run.status !== 'paused') return busy;
+  if (run.need === 'captcha') return 'Paused: Discord wants a captcha';
+  if (run.need === 'verification') return 'Paused: verify your account';
+  return 'Paused';
+}
+
+function runNotice(run, handStep) {
+  if (run.status !== 'paused') return null;
+  if (run.need === 'captcha') return `${handStep} and finish the captcha it shows, then press Resume. The toolbox never solves captchas.`;
+  if (run.need === 'verification') return 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
+  return null;
+}
+
+function slowNote(run) {
+  if (run.status === 'paused' || !run.waiting?.reason?.startsWith('rate-limited')) return null;
+  return `waiting ${formatDuration(run.waiting.ms)}: Discord asked to slow down`;
+}
+
+function setPause(doc, button, paused) {
+  replace(button, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
+  button.className = paused ? 'btn primary' : 'btn';
+}
+
+function resultFor(task) {
+  if (task.status === 'running') return { text: 'Working…', tone: 'info' };
+  if (task.status === 'pending') return { text: 'Waiting', tone: 'info' };
+  if (task.status === 'skipped') return { text: 'Skipped', tone: 'warn' };
+  if (task.after?.status === 'failed') return { text: `Failed${task.reason ? ` (${task.reason.replace(/^after-/, '')})` : ''}`, tone: 'bad' };
+  if (task.after?.status === 'done') return { text: 'Done', tone: 'ok' };
+  return { text: 'Not done', tone: 'warn' };
+}
+
+function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
+  const element = h(doc, 'div', { class: 'stage' });
+  let built = null;
+  let parts = {};
+
+  function buildRun(review) {
+    const title = h(doc, 'h2', { text: 'Working' });
+    const line = h(doc, 'p', { class: 'run-line num' });
+    const waiting = h(doc, 'div', { class: 'notice warning', hidden: true, role: 'status' });
+    const rows = review.items.map((item) => {
+      const result = h(doc, 'span', { class: 'result' });
+      const li = h(doc, 'li', { class: 'plan-item' }, h(doc, 'div', { class: 'top' },
+        h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })), result);
+      return { li, result };
+    });
+    const pause = h(doc, 'button', { class: 'btn', type: 'button' });
+    pause.addEventListener('click', () => (app.state.run?.status === 'paused' ? app.resume() : app.pause()));
+    const skip = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'skip', { size: 18 }), 'Skip');
+    skip.addEventListener('click', () => app.skip());
+    const stop = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'stop', { size: 18 }), 'Stop');
+    stop.addEventListener('click', () => app.stop());
+    replace(element, h(doc, 'div', { class: 'run-head' }, title, line, waiting),
+      h(doc, 'ul', { class: 'list', 'aria-label': 'Progress' }, rows.map((row) => row.li)),
+      h(doc, 'div', { class: 'footer-bar' }, pause, skip, stop));
+    parts = { title, line, waiting, rows, pause };
+  }
+
+  function updateRun(run) {
+    if (!run) return;
+    const paused = run.status === 'paused';
+    setText(parts.title, runTitle(run, 'Working'));
+    const done = run.tasks.filter((task) => task.after?.status === 'done').length;
+    setText(parts.line, [`${formatCount(done)} of ${formatCount(run.tasks.length)} done`, paused ? 'paused' : null, slowNote(run)].filter(Boolean).join(' · '));
+    setPause(doc, parts.pause, paused);
+    const notice = runNotice(run, 'Do one of these steps by hand in Discord');
+    parts.waiting.hidden = !notice;
+    if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
+    parts.rows.forEach((row, index) => {
+      const task = run.tasks[index];
+      if (!task) return;
+      const result = resultFor(task);
+      setText(row.result, result.text);
+      row.result.dataset.tone = result.tone;
+      row.li.dataset.state = task.status;
+    });
+  }
+
+  function buildSummary(review, summary) {
+    const done = summary.tasks.filter((task) => task.afterStatus === 'done').length;
+    const ok = summary.status === 'completed' && done === summary.tasks.length;
+    const sentence = `${formatCount(done)} of ${plural(summary.tasks.length, 'change')} done.${ok ? '' : ` ${REASON_TEXT[summary.reason] ?? ''}`}`;
+    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Results' }, summary.tasks.map((task, index) => {
+      const result = resultFor({ ...task, after: { status: task.afterStatus } });
+      return h(doc, 'li', { class: 'plan-item' },
+        h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: task.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[review.items[index]?.action] ?? '' })),
+        h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }));
+    }));
+    const download = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'download', { size: 18 }), 'Download report');
+    download.addEventListener('click', () => app.exportHistory('csv'));
+    const close = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Done' });
+    close.addEventListener('click', () => app.closeActionFlow(tool));
+    replace(element,
+      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: ok ? 'Done' : 'Run ended' }),
+        h(doc, 'div', { class: `notice ${ok ? 'ok' : 'warning'}` }, icon(doc, ok ? 'check' : 'alert'), h(doc, 'p', { text: sentence.trim() }))),
+      list, h(doc, 'div', { class: 'footer-bar' }, download, h(doc, 'span', { class: 'grow' }), close));
+    parts = {};
+  }
+
+  return {
+    element,
+    active: (state) => state.actions[tool]?.step !== 'pick',
+    update(state) {
+      const flow = state.actions[tool];
+      if (!flow || flow.step === 'pick') {
+        built = null;
+        return;
+      }
+      const key = `${flow.step}:${flow.review?.id}`;
+      if (built !== key) {
+        built = key;
+        if (flow.step === 'run') buildRun(flow.review);
+        else if (flow.step === 'summary') buildSummary(flow.review, flow.summary ?? state.summary);
+      }
+      if (flow.step === 'run') updateRun(state.runTool === tool ? state.run : null);
+    },
+  };
+}
+
+return Object.freeze({ ACTION_LABELS, runTitle, runNotice, slowNote, setPause, createActionFlow });
+})();
+localModules["src/ui/views/dm-cleaner.js"] = (() => {
+const { arrowSelect, h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
 const { STATUS_LABELS } = localModules["src/engine/conversations.js"];
 const { formatDuration } = localModules["src/engine/pacer.js"];
 const { QUICK_PICKS } = localModules["src/engine/presets.js"];
-const { AFTER_ACTIONS, formatCount } = localModules["src/engine/review.js"];
+const { AFTER_ACTIONS, formatCount, plural } = localModules["src/engine/review.js"];
 const { REASON_TEXT } = localModules["src/ui/app.js"];
 const { afterSummary, DELETE_CHOICES, deleteChoice, SHOW, showCount, showFor, THEN_CHOICES } = localModules["src/ui/cleaner-choices.js"];
 const { ARM_DELAY_MS, afterLine } = localModules["src/ui/confirm-sheet.js"];
 const { createSelectBar } = localModules["src/ui/select-bar.js"];
 const { renderIfChanged, stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
-// DM Cleaner: find and tick chats, choose what goes and what happens after,
-// then Delete: one confirm and it runs, as in Insta Toolbox. The dry run is
-// an optional look first. Forms are built once per step so typing never loses
-// focus; live parts (counts, progress, strips) update in place.
+const { runNotice, runTitle, setPause, slowNote } = localModules["src/ui/views/action-flow.js"];
 
 
 
@@ -6018,8 +5915,6 @@ const monthYear = (ms) => {
   return `${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 };
 
-// Muted fills kept away from the state colours (green, amber, red, violet) and
-// from the teal accent; white initials stay above 4.5:1 on each.
 const AVATAR_COLORS = Object.freeze(['#4a5f80', '#7a5646', '#7e4f68', '#56606f', '#665a86', '#3f6470', '#6e5a3d', '#5b4f6e']);
 
 function avatarColor(id) {
@@ -6057,7 +5952,6 @@ function updateStrip(element, cells) {
   cells.forEach((value, index) => { if (nodes[index].dataset.s !== value) nodes[index].dataset.s = value; });
 }
 
-// Review: how much of the chat's own messages go (filled) vs stay (outlined).
 function reviewCells(expected) {
   const total = expected.messages + expected.kept;
   if (total === 0) return ['empty'];
@@ -6068,7 +5962,6 @@ function reviewCells(expected) {
   return Array.from({ length: STRIP_CELLS }, (_, index) => (index < go ? 'go' : 'kept'));
 }
 
-// Run: cleared blocks outlined, failures red, uncertain violet, the rest filled.
 function runCells(task, expected) {
   const total = Math.max(1, expected, task.deleted + task.alreadyGone + task.failed + task.uncertain);
   const length = total <= STRIP_CELLS ? total : STRIP_CELLS;
@@ -6104,9 +5997,6 @@ function createDmCleanerView({ doc, app }) {
   let current = null;
   let parts = {};
 
-  // ---- chats ----------------------------------------------------------------
-  // One screen: who to show, tick the chats, choose how much goes and what
-  // happens after, then the dry run. The detailed options are one click away.
   function buildChats(state) {
     const search = h(doc, 'input', { class: 'input', type: 'search', placeholder: 'Search by name', 'aria-label': 'Search chats', value: state.search });
     search.addEventListener('input', () => app.setSearch(search.value));
@@ -6117,16 +6007,7 @@ function createDmCleanerView({ doc, app }) {
       button.addEventListener('click', () => app.setFilter({ statuses: [...entry.statuses] }));
       return { entry, button, count };
     });
-    const chipRow = h(doc, 'div', { class: 'seg seg-fill show-seg', role: 'radiogroup', 'aria-label': 'Show' }, chips.map((chip) => chip.button));
-    chipRow.addEventListener('keydown', (event) => {
-      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-      if (!step) return;
-      event.preventDefault();
-      const index = Math.max(0, chips.findIndex((chip) => chip.button.getAttribute('aria-checked') === 'true'));
-      const next = chips[(index + step + chips.length) % chips.length].button;
-      next.click();
-      next.focus();
-    });
+    const chipRow = arrowSelect(h(doc, 'div', { class: 'seg show-seg', role: 'radiogroup', 'aria-label': 'Show' }, chips.map((chip) => chip.button)), chips.map((chip) => chip.button));
     const tidyLink = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Open Tidy up' });
     tidyLink.addEventListener('click', () => app.openTab?.('tidy', { task: 'groups' }));
     const groupsHint = h(doc, 'div', { class: 'inline-note', hidden: true },
@@ -6135,7 +6016,7 @@ function createDmCleanerView({ doc, app }) {
     const numberFilter = (label, key, hint) => {
       const input = h(doc, 'input', { class: 'input num-input num', type: 'number', min: '0', inputmode: 'numeric', value: state.filter[key] ?? '' });
       input.addEventListener('change', () => app.setFilter({ [key]: input.value === '' ? null : Math.max(0, Number(input.value)) }));
-      return h(doc, 'label', { class: 'row-flex', style: { minHeight: '44px' } }, input, h(doc, 'span', {}, label, hint ? h(doc, 'span', { class: 'hint', text: hint }) : null));
+      return h(doc, 'label', { class: 'row-flex field-row' }, input, h(doc, 'span', {}, label, hint ? h(doc, 'span', { class: 'hint', text: hint }) : null));
     };
     const quiet = h(doc, 'input', { class: 'input num-input num', type: 'number', min: '0', value: state.filter.quietMonths || '' });
     quiet.addEventListener('change', () => app.setFilter({ quietMonths: Number(quiet.value) || 0 }));
@@ -6145,7 +6026,7 @@ function createDmCleanerView({ doc, app }) {
       if (onlyMe.checked) app.countTheirsForVisible();
     });
     const filterBody = h(doc, 'div', { class: 'panel-body' },
-      h(doc, 'label', { class: 'row-flex', style: { minHeight: '44px' } }, quiet, h(doc, 'span', { text: 'Quiet for more than this many months' })),
+      h(doc, 'label', { class: 'row-flex field-row' }, quiet, h(doc, 'span', { text: 'Quiet for more than this many months' })),
       numberFilter('At least this many of my messages', 'minMine'),
       numberFilter('At most this many of my messages', 'maxMine'),
       h(doc, 'label', { class: 'check' }, onlyMe, h(doc, 'span', {}, 'Only I talked', h(doc, 'span', { class: 'hint', text: 'They never replied. Counts their side first.' }))));
@@ -6175,7 +6056,6 @@ function createDmCleanerView({ doc, app }) {
       h(doc, 'div', { class: 'row-flex' }, scanButton, importButton, fileInput),
       h(doc, 'p', { class: 'hint', text: 'The package is read on this computer: only its chat list, never your messages. Request it in Discord under Settings, Data & Privacy.' }));
 
-    // One row of toggles; at most one panel open at a time.
     const panels = [
       { id: 'filters', label: 'Filters', iconName: 'filter', body: filterBody },
       { id: 'picks', label: 'Presets', iconName: 'star', body: picksBody },
@@ -6216,7 +6096,6 @@ function createDmCleanerView({ doc, app }) {
     const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Chats' });
     const empty = h(doc, 'div', { class: 'empty', hidden: true });
 
-    // The action bar: how much goes, what happens after, and Delete.
     const deleteSelect = h(doc, 'select', { class: 'input', id: 'dt-delete-choice' },
       DELETE_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })),
       h(doc, 'option', { value: 'custom', text: 'Custom…' }));
@@ -6253,9 +6132,6 @@ function createDmCleanerView({ doc, app }) {
 
   function buildRow(conversation) {
     const checkbox = h(doc, 'input', { type: 'checkbox' });
-    // No preventDefault: a cancelled click makes the browser put the old tick
-    // back after the handler, so the box showed the opposite of the selection.
-    // The render below sets the box to the real state instead.
     checkbox.addEventListener('click', (event) => {
       app.toggleSelect(conversation.id, { range: event.shiftKey });
     });
@@ -6269,9 +6145,6 @@ function createDmCleanerView({ doc, app }) {
     });
     const li = h(doc, 'li', { class: 'chat', dataset: { id: conversation.id } },
       h(doc, 'label', { class: 'pick' }, checkbox), avatarFor(doc, conversation), h(doc, 'div', { class: 'main' }, name, meta), mine, star);
-    // The whole row toggles, not just the small box.
-    // The path is fixed when the click starts: the star's icon is redrawn
-    // during the click, and a redrawn target no longer knows it was a star.
     li.addEventListener('click', (event) => {
       if (event.composedPath().some((node) => node.classList?.contains('star') || node.classList?.contains('pick'))) return;
       if (doc.defaultView?.getSelection?.()?.toString()) return;
@@ -6296,8 +6169,6 @@ function createDmCleanerView({ doc, app }) {
     const bits = [status, conversation.open ? null : 'closed', range].filter(Boolean);
     setText(row.meta, bits.join(' · '));
     const countText = { indexing: 'Not indexed yet', 'no-access': 'No access' }[counts.state];
-    // Only touch the count and the star when they change, so a click that
-    // lands during background counting is never lost.
     const mineKey = counts.state === 'counted' ? `n${counts.mine}` : counts.state;
     renderIfChanged(row.mine, mineKey, () => {
       if (counts.state === 'counted') replace(row.mine, h(doc, 'strong', { text: formatCount(counts.mine) }), h(doc, 'span', { class: 'small muted', text: 'mine' }));
@@ -6373,7 +6244,6 @@ function createDmCleanerView({ doc, app }) {
       setText(badge, filterCount);
     }
 
-    // Who to show.
     const shown = showFor(state.filter.statuses);
     for (const chip of parts.chips) {
       const on = chip.entry.id === shown;
@@ -6385,8 +6255,6 @@ function createDmCleanerView({ doc, app }) {
     }
     parts.groupsHint.hidden = shown !== 'groups';
 
-    // Rows keep their place while counting and the closed-DM search run; the
-    // order is only rebuilt for a new filter, search or pick.
     const pickChanged = parts.pick !== state.activePick;
     parts.pick = state.activePick;
     if (state.activePick && pickChanged) {
@@ -6418,7 +6286,6 @@ function createDmCleanerView({ doc, app }) {
       countText: `${formatCount(selected.length)} ticked${hidden ? ` · ${formatCount(hidden)} not shown` : ''}`,
     });
 
-    // The action bar.
     const choice = deleteChoice(state.scope);
     if (parts.deleteSelect.value !== choice) parts.deleteSelect.value = choice;
     const then = THEN_CHOICES.some((entry) => entry.id === state.after.default) ? state.after.default : 'keep';
@@ -6426,13 +6293,13 @@ function createDmCleanerView({ doc, app }) {
     const mine = selected.reduce((sum, c) => sum + (c.counts.mine ?? 0), 0);
     const anyCounted = selected.some((c) => c.counts.state === 'counted');
     if (selected.length) {
-      const what = `${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'} ticked${anyCounted ? `, about ${formatCount(mine)} of your messages` : ''}.`;
+      const what = `${plural(selected.length, 'chat')} ticked${anyCounted ? `, about ${formatCount(mine)} of your messages` : ''}.`;
       const after = afterSummary(selected, state.after);
       setText(parts.actionHint, `${what} After cleaning: ${after}.`);
     } else {
       setText(parts.actionHint, 'Tick the chats to clean. Delete asks once before anything changes.');
     }
-    setText(parts.next, selected.length ? `Delete in ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` : 'Delete');
+    setText(parts.next, selected.length ? `Delete in ${plural(selected.length, 'chat')}` : 'Delete');
     parts.next.disabled = selected.length === 0 || app.isRunning();
     parts.dryRun.disabled = selected.length === 0;
 
@@ -6444,11 +6311,10 @@ function createDmCleanerView({ doc, app }) {
     }
   }
 
-  // ---- what goes ----------------------------------------------------------
   function buildScope(state) {
     const scope = state.scope;
     const description = h(doc, 'p', { class: 'lede', 'aria-live': 'polite' });
-    const error = h(doc, 'p', { class: 'small', style: { color: 'var(--dt-danger)' }, hidden: true });
+    const error = h(doc, 'p', { class: 'small error-text', hidden: true });
     const dateInput = (key, value) => {
       const input = h(doc, 'input', { class: 'input', type: 'date', value: value ? new Date(value).toISOString().slice(0, 10) : '', 'aria-label': key === 'before' ? 'Before' : 'After' });
       input.addEventListener('change', () => app.setScope({ range: { ...app.state.scope.range, [key]: input.value ? Date.parse(`${input.value}T00:00:00Z`) : undefined } }));
@@ -6478,7 +6344,7 @@ function createDmCleanerView({ doc, app }) {
           app.setScope({ range });
         });
         return h(doc, 'div', {}, h(doc, 'label', { class: 'radio' }, input, h(doc, 'span', { text: label })),
-          extra ? h(doc, 'div', { class: 'range-extra', dataset: { mode: value }, hidden: scope.range.mode !== value, style: { padding: '0 0 8px 32px' } }, extra) : null);
+          extra ? h(doc, 'div', { class: 'range-extra', dataset: { mode: value }, hidden: scope.range.mode !== value }, extra) : null);
       }));
 
     const kindCheck = (key, label) => {
@@ -6494,10 +6360,10 @@ function createDmCleanerView({ doc, app }) {
       h(doc, 'summary', {}, h(doc, 'span', { text: 'Only some kinds (optional)' }), icon(doc, 'chevronDown')),
       h(doc, 'div', { class: 'body' },
         h(doc, 'p', { class: 'hint', text: 'Leave all of these empty to include every kind. When you choose some, a message goes if it matches any of them.' }),
-        h(doc, 'div', { style: { paddingTop: '8px' } }, text),
+        h(doc, 'div', { class: 'kind-text' }, text),
         kindCheck('attachments', 'Anything with an attachment'),
         kindCheck('images', 'Images'), kindCheck('files', 'Files'), kindCheck('links', 'Links'), kindCheck('voice', 'Voice messages'),
-        h(doc, 'details', {}, h(doc, 'summary', { class: 'small muted', text: 'Advanced', style: { minHeight: '44px', display: 'flex', alignItems: 'center', cursor: 'pointer' } }), regex)));
+        h(doc, 'details', {}, h(doc, 'summary', { class: 'small muted advanced', text: 'Advanced' }), regex)));
 
     const option = (key, label, hint) => {
       const input = h(doc, 'input', { type: 'checkbox', checked: scope[key] === true });
@@ -6534,7 +6400,6 @@ function createDmCleanerView({ doc, app }) {
     parts.next.disabled = Boolean(state.scopeError);
   }
 
-  // ---- after ---------------------------------------------------------------
   function afterOptions(kind) {
     return Object.entries(AFTER_ACTIONS).filter(([, spec]) => spec.kinds.includes(kind));
   }
@@ -6570,20 +6435,20 @@ function createDmCleanerView({ doc, app }) {
     const selected = app.selectedConversations();
     const overrides = h(doc, 'details', { class: 'disclosure' },
       h(doc, 'summary', {}, h(doc, 'span', { text: `Change it for one chat (${selected.length})` }), icon(doc, 'chevronDown')),
-      h(doc, 'ul', { class: 'list body', style: { padding: '0' } }, selected.map((conversation) => {
+      h(doc, 'ul', { class: 'list body overrides' }, selected.map((conversation) => {
         const select = h(doc, 'select', { class: 'input', 'aria-label': `After-action for ${conversation.name}` },
           h(doc, 'option', { value: 'default', text: 'Use the default' }),
           afterOptions(conversation.kind).map(([value, spec]) => h(doc, 'option', { value, text: spec.label })));
         select.value = state.after.overrides[conversation.id] ?? 'default';
         select.addEventListener('change', () => app.setOverride(conversation.id, select.value));
-        return h(doc, 'li', { class: 'plan-item', style: { padding: '8px 0' } },
+        return h(doc, 'li', { class: 'plan-item' },
           h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: conversation.name }), h(doc, 'span', { class: 'figure', text: STATUS_LABELS[conversation.status] ?? '' })), select);
       })));
     const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'What goes');
     back.addEventListener('click', () => app.setStep('scope'));
     const dryRun = h(doc, 'button', { class: 'btn quiet', type: 'button', text: 'Dry run' });
     dryRun.addEventListener('click', () => app.setStep('review'));
-    const go = h(doc, 'button', { class: 'btn danger', type: 'button', text: `Delete in ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` });
+    const go = h(doc, 'button', { class: 'btn danger', type: 'button', text: `Delete in ${plural(selected.length, 'chat')}` });
     go.addEventListener('click', () => app.askToDelete());
     replace(stage, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'What happens after' }),
       h(doc, 'p', { class: 'lede', text: 'After-actions only run once a chat’s wipe has finished and been verified.' }), defaults, extras, overrides),
@@ -6591,7 +6456,6 @@ function createDmCleanerView({ doc, app }) {
     parts = {};
   }
 
-  // ---- review --------------------------------------------------------------------
   function buildReview(state) {
     const holder = h(doc, 'div');
     const footer = h(doc, 'div', { class: 'footer-bar' });
@@ -6658,8 +6522,6 @@ function createDmCleanerView({ doc, app }) {
       back.addEventListener('click', () => app.setStep('chats'));
       const label = totals.messages > 0 ? `Delete ${formatCount(totals.messages)} messages` : 'Run';
       const start = h(doc, 'button', { class: `btn ${totals.messages > 0 || totals.blocks || totals.unfriends ? 'danger' : 'primary'}`, type: 'button', text: label });
-      // The start button sits near where "Dry run" was. It stays off for a
-      // moment so a double click on "Dry run" can't land on it.
       const arming = { armed: false };
       start.addEventListener('click', () => { if (arming.armed) app.startRun(); });
       doc.defaultView?.setTimeout(() => {
@@ -6678,7 +6540,6 @@ function createDmCleanerView({ doc, app }) {
     parts.reason.hidden = !why;
   }
 
-  // ---- run and summary -----------------------------------------------------------
   function runRow(item) {
     const result = h(doc, 'span', { class: 'result' });
     const figure = h(doc, 'span', { class: 'figure num' });
@@ -6720,13 +6581,13 @@ function createDmCleanerView({ doc, app }) {
     if (!run || !parts.rows) return;
     const t = run.totals ?? {};
     const paused = run.status === 'paused';
-    setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Running');
+    setText(parts.title, runTitle(run, 'Running'));
     const known = state.review.totals.known !== false;
     const expected = state.review.totals.messages;
     const done = (t.deleted ?? 0) + (t.alreadyGone ?? 0);
     const remaining = known ? Math.max(0, expected - done) : 0;
     const chatsLeft = run.tasks.filter((task) => ['pending', 'running'].includes(task.status)).length;
-    const eta = !known ? `${formatCount(chatsLeft)} ${chatsLeft === 1 ? 'chat' : 'chats'} to go`
+    const eta = !known ? `${plural(chatsLeft, 'chat')} to go`
       : run.pace > 0 ? `about ${formatDuration((remaining / run.pace) * 60_000)} left` : 'working out the time left';
     const bad = (t.failed ?? 0) + (t.uncertain ?? 0);
     replace(parts.line,
@@ -6735,14 +6596,10 @@ function createDmCleanerView({ doc, app }) {
       (t.skipped || t.kept) ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount((t.skipped ?? 0) + (t.kept ?? 0)) }), ' skipped or kept') : null,
       bad ? h(doc, 'span', { class: 'bad' }, h(doc, 'strong', { text: formatCount(bad) }), ' failed or uncertain') : null,
       h(doc, 'span', { text: paused ? 'paused' : `${run.pace} a minute, ${!known || remaining ? eta : 'nearly done'}` }),
-      // Short slow-downs show here, in the line, so the list below never jumps.
-      !paused && run.waiting?.reason?.startsWith('rate-limited') ? h(doc, 'span', { text: `waiting ${formatDuration(run.waiting.ms)}: Discord asked to slow down` }) : null);
-    replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
-    parts.pause.className = paused ? 'btn primary' : 'btn';
-    let notice = null;
-    if (run.need === 'captcha' && paused) notice = 'In Discord, delete one of your messages by hand and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
-    else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
-    else if (run.waiting?.reason === 'indexing') notice = `Waiting for Discord’s search to index this chat (${formatDuration(run.waiting.ms)}).`;
+      slowNote(run) ? h(doc, 'span', { text: slowNote(run) }) : null);
+    setPause(doc, parts.pause, paused);
+    let notice = runNotice(run, 'In Discord, delete one of your messages by hand');
+    if (!notice && run.waiting?.reason === 'indexing') notice = `Waiting for Discord’s search to index this chat (${formatDuration(run.waiting.ms)}).`;
     parts.waiting.hidden = !notice;
     if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
     parts.rows.forEach((row, index) => {
@@ -6761,7 +6618,6 @@ function createDmCleanerView({ doc, app }) {
 
   function summarySentence(summary) {
     const t = summary.totals;
-    const plural = (count, word) => `${formatCount(count)} ${word}${count === 1 ? '' : 's'}`;
     const chats = summary.tasks.length;
     const verified = summary.tasks.filter((task) => task.status === 'verified');
     const partial = summary.tasks.filter((task) => task.status !== 'verified');
@@ -6833,155 +6689,15 @@ function createDmCleanerView({ doc, app }) {
   return { element, update };
 }
 
-return Object.freeze({ monthYear, AVATAR_COLORS, avatarColor, avatarFor, strip, updateStrip, reviewCells, runCells, taskResult, createDmCleanerView });
-})();
-localModules["src/ui/views/action-flow.js"] = (() => {
-const { h, replace, setText } = localModules["src/ui/dom.js"];
-const { icon } = localModules["src/ui/icons.js"];
-const { formatDuration } = localModules["src/engine/pacer.js"];
-const { formatCount } = localModules["src/engine/review.js"];
-const { REASON_TEXT } = localModules["src/ui/app.js"];
-// The run and summary shared by People, Tidy up and History undo. The one
-// confirm before the run is the panel's confirm sheet.
-
-
-
-
-
-
-const ACTION_LABELS = Object.freeze({
-  unfriend: 'Unfriend',
-  block: 'Block',
-  unblock: 'Unblock',
-  ignore: 'Ignore',
-  unignore: 'Unignore',
-  'cancel-request': 'Cancel the request',
-  'decline-request': 'Decline the request',
-  'clear-note': 'Clear my note',
-  'clear-nickname': 'Remove the nickname',
-  close: 'Close the DM',
-  leave: 'Leave the group',
-  'leave-silent': 'Leave the group silently',
-  mute: 'Mute',
-  reopen: 'Reopen the DM',
-  refriend: 'Send a friend request',
-  'reject-request': 'Clear the message request',
-  'mark-read': 'Mark read',
-});
-
-
-function resultFor(task) {
-  if (task.status === 'running') return { text: 'Working…', tone: 'info' };
-  if (task.status === 'pending') return { text: 'Waiting', tone: 'info' };
-  if (task.status === 'skipped') return { text: 'Skipped', tone: 'warn' };
-  if (task.after?.status === 'failed') return { text: `Failed${task.reason ? ` (${task.reason.replace(/^after-/, '')})` : ''}`, tone: 'bad' };
-  if (task.after?.status === 'done') return { text: 'Done', tone: 'ok' };
-  return { text: 'Not done', tone: 'warn' };
-}
-
-function createActionFlow({ doc, app, tool, backLabel = 'Back' }) {
-  const element = h(doc, 'div', { class: 'stage' });
-  let built = null;
-  let parts = {};
-
-  function buildRun(review) {
-    const title = h(doc, 'h2', { text: 'Working' });
-    const line = h(doc, 'p', { class: 'run-line num' });
-    const waiting = h(doc, 'div', { class: 'notice warning', hidden: true, role: 'status' });
-    const rows = review.items.map((item) => {
-      const result = h(doc, 'span', { class: 'result' });
-      const li = h(doc, 'li', { class: 'plan-item' }, h(doc, 'div', { class: 'top' },
-        h(doc, 'span', { class: 'name', text: item.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[item.action] ?? item.action })), result);
-      return { li, result };
-    });
-    const pause = h(doc, 'button', { class: 'btn', type: 'button' });
-    pause.addEventListener('click', () => (app.state.run?.status === 'paused' ? app.resume() : app.pause()));
-    const skip = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'skip', { size: 18 }), 'Skip');
-    skip.addEventListener('click', () => app.skip());
-    const stop = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'stop', { size: 18 }), 'Stop');
-    stop.addEventListener('click', () => app.stop());
-    replace(element, h(doc, 'div', { class: 'run-head' }, title, line, waiting),
-      h(doc, 'ul', { class: 'list', 'aria-label': 'Progress' }, rows.map((row) => row.li)),
-      h(doc, 'div', { class: 'footer-bar' }, pause, skip, stop));
-    parts = { title, line, waiting, rows, pause };
-  }
-
-  function updateRun(run) {
-    if (!run) return;
-    const paused = run.status === 'paused';
-    setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Working');
-    const done = run.tasks.filter((task) => task.after?.status === 'done').length;
-    const slow = !paused && run.waiting?.reason?.startsWith('rate-limited') ? ` · waiting ${formatDuration(run.waiting.ms)}: Discord asked to slow down` : '';
-    setText(parts.line, `${formatCount(done)} of ${formatCount(run.tasks.length)} done${paused ? ' · paused' : ''}${slow}`);
-    replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
-    parts.pause.className = paused ? 'btn primary' : 'btn';
-    let notice = null;
-    if (run.need === 'captcha' && paused) notice = 'Do one of these steps by hand in Discord and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
-    else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
-    parts.waiting.hidden = !notice;
-    if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
-    parts.rows.forEach((row, index) => {
-      const task = run.tasks[index];
-      if (!task) return;
-      const result = resultFor(task);
-      setText(row.result, result.text);
-      row.result.dataset.tone = result.tone;
-      row.li.dataset.state = task.status;
-    });
-  }
-
-  function buildSummary(review, summary) {
-    const done = summary.tasks.filter((task) => task.afterStatus === 'done').length;
-    const ok = summary.status === 'completed' && done === summary.tasks.length;
-    const sentence = `${formatCount(done)} of ${formatCount(summary.tasks.length)} change${summary.tasks.length === 1 ? '' : 's'} done.${ok ? '' : ` ${REASON_TEXT[summary.reason] ?? ''}`}`;
-    const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Results' }, summary.tasks.map((task, index) => {
-      const result = resultFor({ ...task, after: { status: task.afterStatus } });
-      return h(doc, 'li', { class: 'plan-item' },
-        h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: task.name }), h(doc, 'span', { class: 'figure', text: ACTION_LABELS[review.items[index]?.action] ?? '' })),
-        h(doc, 'span', { class: 'result', dataset: { tone: result.tone }, text: result.text }));
-    }));
-    const download = h(doc, 'button', { class: 'btn', type: 'button' }, icon(doc, 'download', { size: 18 }), 'Download report');
-    download.addEventListener('click', () => app.exportHistory('csv'));
-    const close = h(doc, 'button', { class: 'btn primary', type: 'button', text: 'Done' });
-    close.addEventListener('click', () => app.closeActionFlow(tool));
-    replace(element,
-      h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: ok ? 'Done' : 'Run ended' }),
-        h(doc, 'div', { class: `notice ${ok ? 'ok' : 'warning'}` }, icon(doc, ok ? 'check' : 'alert'), h(doc, 'p', { text: sentence.trim() }))),
-      list, h(doc, 'div', { class: 'footer-bar' }, download, h(doc, 'span', { class: 'grow' }), close));
-    parts = {};
-  }
-
-  return {
-    element,
-    active: (state) => state.actions[tool]?.step !== 'pick',
-    update(state) {
-      const flow = state.actions[tool];
-      if (!flow || flow.step === 'pick') {
-        built = null;
-        return;
-      }
-      const key = `${flow.step}:${flow.review?.id}`;
-      if (built !== key) {
-        built = key;
-        if (flow.step === 'run') buildRun(flow.review);
-        else if (flow.step === 'summary') buildSummary(flow.review, flow.summary ?? state.summary);
-      }
-      if (flow.step === 'run') updateRun(state.runTool === tool ? state.run : null);
-    },
-  };
-}
-
-return Object.freeze({ ACTION_LABELS, createActionFlow });
+return Object.freeze({ monthYear, avatarFor, strip, reviewCells, runCells, taskResult, createDmCleanerView });
 })();
 localModules["src/ui/views/basic.js"] = (() => {
-const { h, replace } = localModules["src/ui/dom.js"];
+const { arrowSelect, h, replace } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
-const { formatCount } = localModules["src/engine/review.js"];
+const { formatCount, plural } = localModules["src/engine/review.js"];
 const { REASON_TEXT } = localModules["src/ui/app.js"];
 const { THEN_CHOICES } = localModules["src/ui/cleaner-choices.js"];
 const { createActionFlow } = localModules["src/ui/views/action-flow.js"];
-// First run, the loading/sign-in gate, Settings and History.
-
 
 
 
@@ -7037,14 +6753,7 @@ function segmented(doc, label, options, value, onChange) {
     button.addEventListener('click', () => onChange(key));
     return button;
   });
-  group.addEventListener('keydown', (event) => {
-    const index = buttons.findIndex((button) => button.tabIndex === 0);
-    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = buttons[(index + step + buttons.length) % buttons.length];
-    next.click();
-  });
+  arrowSelect(group, buttons);
   group.append(...buttons);
   return { group, set(next) { buttons.forEach((button, index) => { const on = options[index][0] === next; button.setAttribute('aria-checked', String(on)); button.tabIndex = on ? 0 : -1; }); } };
 }
@@ -7058,7 +6767,6 @@ function createSettingsView({ doc, app }) {
     input.addEventListener('change', () => app.setSetting(key, input.checked));
     return { input, node: h(doc, 'label', { class: 'check' }, input, h(doc, 'span', {}, label, hint ? h(doc, 'span', { class: 'hint', text: hint }) : null)) };
   };
-  // Same choices and words as DM Cleaner's "Then".
   const thenValue = (value) => (THEN_CHOICES.some((choice) => choice.id === value) ? value : 'keep');
   const after = h(doc, 'select', { class: 'input', id: 'dt-default-then' },
     THEN_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })));
@@ -7090,7 +6798,7 @@ function createSettingsView({ doc, app }) {
       return;
     }
     for (const chat of chats) await app.setAutoClean(chat.id, chat.name, Number(autoDays.value) || 30);
-    app.setStatus(`Auto-clean set for ${chats.length} chat${chats.length === 1 ? '' : 's'}.`, 'ok');
+    app.setStatus(`Auto-clean set for ${plural(chats.length, 'chat')}.`, 'ok');
   });
   const autoNow = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Check now' });
   autoNow.addEventListener('click', () => app.runAutoCleanIfDue({ force: true }));
@@ -7121,9 +6829,9 @@ function createSettingsView({ doc, app }) {
           const remove = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': `Stop auto-clean in ${entry.name}` }, icon(doc, 'close'));
           remove.addEventListener('click', () => app.setAutoClean(channelId, entry.name, null));
           const checked = entry.lastRunAt ? `checked ${new Date(entry.lastRunAt).toLocaleDateString()}` : 'not checked yet';
-          return h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: 'minmax(0,1fr) auto 44px', paddingLeft: '0' } },
+          return h(doc, 'li', { class: 'chat plain' },
             h(doc, 'div', { class: 'main' }, h(doc, 'span', { class: 'name', text: entry.name }), h(doc, 'span', { class: 'meta', text: checked })), days, remove);
-        }) : h(doc, 'li', { class: 'small muted', text: 'No chats use auto-clean.', style: { padding: '8px 0' } }));
+        }) : h(doc, 'li', { class: 'small muted list-note', text: 'No chats use auto-clean.' }));
       }
       speed.set(state.settings.speed);
       theme.set(state.settings.theme);
@@ -7140,9 +6848,9 @@ function createSettingsView({ doc, app }) {
         replace(starredList, entries.length ? entries.map((entry) => {
           const remove = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': `Unstar ${entry.label}` }, icon(doc, 'close'));
           remove.addEventListener('click', () => app.unstar(entry.kind, entry.id));
-          return h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: 'minmax(0,1fr) 44px', paddingLeft: '0' } },
+          return h(doc, 'li', { class: 'chat plain two' },
             h(doc, 'span', { class: 'name', text: entry.label }), remove);
-        }) : h(doc, 'li', { class: 'small muted', text: 'Nobody is starred yet.', style: { padding: '8px 0' } }));
+        }) : h(doc, 'li', { class: 'small muted list-note', text: 'Nobody is starred yet.' }));
       }
     },
   };
@@ -7192,9 +6900,8 @@ function createHistoryView({ doc, app }) {
       })() : null);
       replace(list, state.history.length ? state.history.map((run) => {
         const when = new Date(run.startedAt || run.endedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-        const n = (count, word) => `${formatCount(count)} ${word}${count === 1 ? '' : 's'}`;
-        const title = run.kind === 'dry-run' ? `Dry run: ${n(run.reviewed.conversations ?? 0, 'chat')}, ${n(run.reviewed.messages ?? 0, 'message')}`
-          : `Run: ${formatCount(run.totals.deleted ?? 0)} deleted in ${n(run.results.length, 'chat')}`;
+        const title = run.kind === 'dry-run' ? `Dry run: ${plural(run.reviewed.conversations ?? 0, 'chat')}, ${plural(run.reviewed.messages ?? 0, 'message')}`
+          : `Run: ${formatCount(run.totals.deleted ?? 0)} deleted in ${plural(run.results.length, 'chat')}`;
         const detail = run.kind === 'dry-run' ? 'Nothing was changed.'
           : `${REASON_TEXT[run.reason] ?? run.reason}${run.totals.failed || run.totals.uncertain ? ` ${formatCount((run.totals.failed ?? 0) + (run.totals.uncertain ?? 0))} failed or uncertain.` : ''}`;
         const undoable = run.kind !== 'dry-run' ? app.undoItems(run) : [];
@@ -7214,15 +6921,14 @@ function createHistoryView({ doc, app }) {
 return Object.freeze({ createFirstRunView, createGateView, createSettingsView, createHistoryView });
 })();
 localModules["src/ui/views/people.js"] = (() => {
-const { h, replace, setText } = localModules["src/ui/dom.js"];
+const { arrowSelect, h, replace, setText } = localModules["src/ui/dom.js"];
 const { icon } = localModules["src/ui/icons.js"];
-const { formatCount } = localModules["src/engine/review.js"];
+const { formatCount, plural } = localModules["src/engine/review.js"];
 const { createActionFlow, ACTION_LABELS } = localModules["src/ui/views/action-flow.js"];
 const { createSelectBar } = localModules["src/ui/select-bar.js"];
 const { avatarFor, monthYear } = localModules["src/ui/views/dm-cleaner.js"];
 const { renderIfChanged, stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
-// People: friends, requests, blocked and ignored, with bulk actions that ask
-// once, in the same confirm sheet as DM Cleaner, then run.
+const { actionButtonLabel } = localModules["src/ui/confirm-sheet.js"];
 
 
 
@@ -7263,15 +6969,7 @@ function createPeopleView({ doc, app }) {
     return button;
   });
   const lists = h(doc, 'div', { class: 'seg seg-full', role: 'radiogroup', 'aria-label': 'Which people' }, listButtons);
-  lists.addEventListener('keydown', (event) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const index = LISTS.findIndex((entry) => entry.id === local.list);
-    const next = listButtons[(index + step + LISTS.length) % LISTS.length];
-    next.click();
-    next.focus();
-  });
+  arrowSelect(lists, listButtons);
   const search = h(doc, 'input', { class: 'input', type: 'search', placeholder: 'Search people', 'aria-label': 'Search people' });
   search.addEventListener('input', () => { local.search = search.value; resetOrder = true; render(app.state); });
   const never = h(doc, 'input', { type: 'checkbox' });
@@ -7368,8 +7066,6 @@ function createPeopleView({ doc, app }) {
 
   function buildRow(row) {
     const checkbox = h(doc, 'input', { type: 'checkbox' });
-    // No preventDefault (it made the browser restore the old tick after the
-    // render); the render sets the box to the real selection.
     const toggle = (event) => {
       const rows = visibleRows(app.state);
       const on = !local.selection.has(row.userId);
@@ -7393,8 +7089,6 @@ function createPeopleView({ doc, app }) {
     });
     const li = h(doc, 'li', { class: 'chat' }, h(doc, 'label', { class: 'pick' }, checkbox),
       avatarFor(doc, { kind: 'dm', userId: row.userId, id: row.userId, name: row.name, recipients: [] }), h(doc, 'div', { class: 'main' }, name, meta), figure, star);
-    // The path is fixed when the click starts: the star's icon is redrawn
-    // during the click, and a redrawn target no longer knows it was a star.
     li.addEventListener('click', (event) => {
       if (event.composedPath().some((node) => node.classList?.contains('star') || node.classList?.contains('pick')) || checkbox.disabled) return;
       if (doc.defaultView?.getSelection?.()?.toString()) return;
@@ -7417,7 +7111,6 @@ function createPeopleView({ doc, app }) {
     });
     const rows = visibleRows(state);
     const byKey = new Map(rows.map((row) => [row.userId, row]));
-    // People keep their place while background counting fills in figures.
     const keys = stableOrder(order, rows.map((row) => row.userId), { reset: resetOrder });
     resetOrder = false;
     for (const key of keys) {
@@ -7438,7 +7131,7 @@ function createPeopleView({ doc, app }) {
         row.type === 3 ? 'sent you a request' : row.type === 4 ? `request sent${row.since ? ` ${monthYear(row.since)}` : ''}` : null,
         row.lastActivityAt ? `last DM ${monthYear(row.lastActivityAt)}` : 'no DM',
         row.hasNote ? 'note' : null, row.nickname ? `nickname “${row.nickname}”` : null,
-        row.mutuals !== null ? `${row.mutuals} mutual server${row.mutuals === 1 ? '' : 's'}` : null].filter(Boolean);
+        row.mutuals !== null ? plural(row.mutuals, 'mutual server') : null].filter(Boolean);
       setText(parts.meta, bits.join(' · '));
       renderIfChanged(parts.figure, String(row.mine), () => {
         if (row.mine === 0) replace(parts.figure, h(doc, 'span', { class: 'small muted', text: 'never messaged' }));
@@ -7455,13 +7148,10 @@ function createPeopleView({ doc, app }) {
       syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
       order = keys;
     }
-    // People who are gone from the list, or starred, drop out of the selection.
     for (const key of [...local.selection]) if (!keys.includes(key) || byKey.get(key)?.protected) local.selection.delete(key);
     const selectable = rows.filter((row) => !row.protected).length;
     selectBar.update({ selected: local.selection.size, selectable, label: `Select all ${formatCount(selectable)}`, countText: `${formatCount(local.selection.size)} ticked` });
-    // The button names what it does: "Unfriend 3", "Block 1".
-    const verb = local.action === 'cancel-or-decline' ? 'Cancel or decline' : (ACTION_LABELS[local.action] ?? 'Apply').replace(/^(Clear|Remove) (my|the) /, '$1 ');
-    setText(go, local.selection.size ? `${verb} ${formatCount(local.selection.size)}` : verb);
+    setText(go, actionButtonLabel(local.action, local.selection.size));
     go.className = `btn go ${['unfriend', 'block'].includes(local.action) ? 'danger' : 'primary'}`;
     go.disabled = local.selection.size === 0 || app.isRunning();
     empty.hidden = rows.length > 0;
@@ -7486,14 +7176,12 @@ return Object.freeze({ createPeopleView });
 })();
 localModules["src/ui/views/tidy.js"] = (() => {
 const { h, replace, setText } = localModules["src/ui/dom.js"];
-const { icon } = localModules["src/ui/icons.js"];
 const { formatCount } = localModules["src/engine/review.js"];
 const { createActionFlow, ACTION_LABELS } = localModules["src/ui/views/action-flow.js"];
 const { createSelectBar } = localModules["src/ui/select-bar.js"];
 const { monthYear } = localModules["src/ui/views/dm-cleaner.js"];
 const { stableOrder, syncChildren } = localModules["src/ui/stable-list.js"];
-// Tidy up: close, leave, clear requests and mark read. Nothing is deleted.
-
+const { actionButtonLabel } = localModules["src/ui/confirm-sheet.js"];
 
 
 
@@ -7520,7 +7208,6 @@ function tasks(app, settings) {
       rows: openDms.filter((c) => c.lastActivityAt && now - c.lastActivityAt > settings.quietMonths * 30 * DAY).map((c) => toRow(c, 'close')),
     },
     { id: 'deleted', label: 'Close DMs with deleted accounts', hint: 'The account no longer exists.', rows: openDms.filter((c) => c.status === 'deleted').map((c) => toRow(c, 'close')) },
-    // Nothing is ticked to start with: leaving is hard to undo, so each group is picked by hand.
     { id: 'groups', label: 'Leave group chats', hint: 'Tick the group chats to leave.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true, pickByHand: true },
     { id: 'empty-groups', label: 'Leave empty group chats', hint: 'Group chats with no messages.', rows: groups.filter((c) => !c.lastMessageId).map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
     {
@@ -7578,11 +7265,10 @@ function createTidyView({ doc, app }) {
         local.lastTask = null;
         render();
       });
-      nodes.push(h(doc, 'label', { class: 'row-flex', style: { minHeight: '44px' } }, input, h(doc, 'span', { text: task.setting === 'quietMonths' ? 'months without messages' : 'days since the request' })));
+      nodes.push(h(doc, 'label', { class: 'row-flex field-row' }, input, h(doc, 'span', { text: task.setting === 'quietMonths' ? 'months without messages' : 'days since the request' })));
     }
     if (task.leave) {
       const silent = h(doc, 'input', { type: 'checkbox', checked: local.settings.leaveSilently });
-      // Same groups either way, so the ticks stay.
       silent.addEventListener('change', () => { local.settings.leaveSilently = silent.checked; render(); });
       nodes.push(h(doc, 'label', { class: 'check' }, silent, h(doc, 'span', {}, 'Leave silently', h(doc, 'span', { class: 'hint', text: 'Others don’t see a “left the group” notice.' }))));
     }
@@ -7590,8 +7276,6 @@ function createTidyView({ doc, app }) {
   }
 
   let chosen = false;
-  // Options and rows are built once and updated in place: rebuilding them on
-  // every background tick closed an open dropdown and dropped clicks.
   const optionsById = new Map();
   const rowsByKey = new Map();
   let order = [];
@@ -7600,8 +7284,8 @@ function createTidyView({ doc, app }) {
     box.addEventListener('change', () => { if (box.checked) local.selection.add(key); else local.selection.delete(key); render(); });
     const name = h(doc, 'span', { class: 'name' });
     const meta = h(doc, 'span', { class: 'meta' });
-    const action = h(doc, 'span', { class: 'small muted', style: { paddingRight: '12px' } });
-    const li = h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: '44px minmax(0, 1fr) auto' } },
+    const action = h(doc, 'span', { class: 'small muted row-action' });
+    const li = h(doc, 'li', { class: 'chat no-avatar' },
       h(doc, 'label', { class: 'pick' }, box), h(doc, 'div', { class: 'main' }, name, meta), action);
     li.addEventListener('click', (event) => {
       if (event.composedPath().some((node) => node.classList?.contains('pick'))) return;
@@ -7660,10 +7344,7 @@ function createTidyView({ doc, app }) {
       order = keys;
     }
     selectBar.update({ selected: local.selection.size, selectable: task.rows.length, label: `Select all ${formatCount(task.rows.length)}`, countText: `${formatCount(local.selection.size)} ticked` });
-    // The button names what it does: "Leave 2", "Mark 12 read".
-    const n = formatCount(local.selection.size);
-    const verbs = { close: `Close ${n}`, leave: `Leave ${n}`, 'leave-silent': `Leave ${n}`, 'cancel-request': `Cancel ${n}`, 'decline-request': `Decline ${n}`, 'reject-request': `Clear ${n}`, 'mark-read': `Mark ${n} read` };
-    setText(go, local.selection.size ? (verbs[task.rows[0]?.action] ?? `Apply ${n}`) : 'Apply');
+    setText(go, actionButtonLabel(task.rows[0]?.action, local.selection.size));
     go.className = `btn go ${task.leave ? 'danger' : 'primary'}`;
     go.disabled = local.selection.size === 0 || app.isRunning();
     empty.hidden = task.rows.length > 0;
@@ -7700,8 +7381,6 @@ const { createDmCleanerView } = localModules["src/ui/views/dm-cleaner.js"];
 const { createFirstRunView, createGateView, createHistoryView, createSettingsView } = localModules["src/ui/views/basic.js"];
 const { createPeopleView } = localModules["src/ui/views/people.js"];
 const { createTidyView } = localModules["src/ui/views/tidy.js"];
-// Entry point: mounts the toolbox once per tab.
-
 
 
 
@@ -7721,7 +7400,6 @@ async function main(global = globalThis) {
     page.history.pushState({}, '', `/channels/@me/${channelId}`);
     page.dispatchEvent(new page.PopStateEvent('popstate'));
   };
-  // The panel QA page (never Discord) may speed pacing up for screenshots.
   const qa = global.__DT_QA__ && global.location?.hostname === '127.0.0.1' ? global.__DT_QA__ : null;
   const sleep = qa?.timeScale ? (ms, signal) => new Promise((resolve, reject) => {
     const timer = global.setTimeout(resolve, Math.max(0, ms * qa.timeScale));

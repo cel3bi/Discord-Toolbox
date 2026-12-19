@@ -80,7 +80,6 @@ test('history records runs without message text, and exports safe CSV', async ()
   assert.deepEqual(await log.runs(ME), []);
 });
 
-// A minimal zip writer for the package tests (stored and deflated entries).
 async function zip(files) {
   const encoder = new TextEncoder();
   const parts = [];

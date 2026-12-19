@@ -1,5 +1,3 @@
-// Everything that touches the browser or Tampermonkey. The engine never does.
-
 export const STORAGE_KEYS = Object.freeze({
   settings: 'discordToolbox.settings.v1',
   whitelist: 'discordToolbox.whitelist.v1',
@@ -31,14 +29,6 @@ function gm(global) {
   };
 }
 
-// The signed-in session's authorization. Discord keeps it in its token
-// module and deliberately removes it from localStorage while the tab is
-// visible (hideToken/showToken), so the module is the primary source:
-// every webpack runtime sharing Discord's chunk array is asked once, and the
-// already-loaded module whose exports have getToken, hideToken and showToken
-// is read from the cache (nothing is re-instantiated). localStorage, read
-// through a hidden same-origin frame, is the fallback. The value stays in
-// this closure: never stored, logged or sent anywhere but Discord.
 export function findTokenModule(page) {
   const chunks = page?.webpackChunkdiscord_app;
   if (!chunks || typeof chunks.push !== 'function') return null;
@@ -61,7 +51,6 @@ export function findTokenModule(page) {
         if (isTokenModule(exports)) return exports;
         if (isTokenModule(exports.default)) return exports.default;
       } catch {
-        // A getter that throws is not the token module.
       }
     }
   }
@@ -109,7 +98,7 @@ export function createTokenReader(doc, page = doc?.defaultView) {
   };
 }
 
-export function discordTheme(doc) {
+function discordTheme(doc) {
   const classes = doc.documentElement.classList;
   if (classes.contains('theme-light')) return 'light';
   if (classes.contains('theme-dark') || classes.contains('theme-darker') || classes.contains('theme-midnight')) return 'dark';
@@ -142,7 +131,6 @@ export function createPlatform({ global = globalThis, doc = global.document } = 
         if (global.GM?.notification) global.GM.notification({ title, text, silent: false });
         else if (typeof global.GM_notification === 'function') global.GM_notification({ title, text });
       } catch {
-        // A blocked notification is not an error worth showing.
       }
     },
     download(name, text, type = 'application/json') {
@@ -157,8 +145,6 @@ export function createPlatform({ global = globalThis, doc = global.document } = 
       link.remove();
       global.setTimeout(() => global.URL.revokeObjectURL(url), 30_000);
     },
-    // Progress in the tab title, restored afterwards. Discord rewrites the
-    // title on navigation, so the prefix is re-applied when that happens.
     titleProgress() {
       let prefix = '';
       let observer = null;

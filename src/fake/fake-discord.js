@@ -1,8 +1,3 @@
-// A fake Discord API for tests and UI QA. It models the requests listed in
-// docs/DISCORD_API_NOTES.md over an in-memory account, with knobs for rate
-// limits, unindexed search, captchas, sign-out and search misses. It is never
-// part of the userscript build.
-
 import { DISCORD_EPOCH } from '../engine/snowflake.js';
 
 const DELETABLE_TYPES = new Set([0, 19, 20, 23, 46]);
@@ -87,7 +82,6 @@ export function createFakeDiscord({
     return snowflakeAt(at, sequence);
   }
 
-  // ---- builders -------------------------------------------------------------
   function addUser(user) {
     users.set(user.id, { discriminator: '0', avatar: null, bot: false, global_name: null, ...user });
     return users.get(user.id);
@@ -123,7 +117,6 @@ export function createFakeDiscord({
     return message;
   }
 
-  // ---- views ----------------------------------------------------------------
   function userView(id) {
     const user = users.get(id) ?? { id, username: `deleted_user_${id.slice(-6)}`, discriminator: '0', global_name: null };
     return {
@@ -174,7 +167,6 @@ export function createFakeDiscord({
   const visible = (channelId) => (messages.get(channelId) ?? []).filter((message) => !message.deleted);
   const accessible = (channel) => channel && !channel.left && channel.recipientIds.includes(me.id);
 
-  // ---- limits ---------------------------------------------------------------
   function limited(bucketKey, kind) {
     if (knobs.globalLimitNext) {
       knobs.globalLimitNext = false;
@@ -214,7 +206,6 @@ export function createFakeDiscord({
     return null;
   }
 
-  // ---- search ---------------------------------------------------------------
   function matchSearch(message, query) {
     if (query.authorIds.length && !query.authorIds.includes(message.author_id)) return false;
     if (query.maxId && !(big(message.id) < big(query.maxId))) return false;
@@ -280,7 +271,6 @@ export function createFakeDiscord({
     if (!tab) return error(400, 50035, 'Invalid Form Body');
     const limit = Number(tab.limit ?? 25);
     if (!(limit >= 1 && limit <= 25)) return reply(400, { code: 50035, message: 'Invalid Form Body', errors: { tabs: { messages: { limit: { _errors: [{ code: 'NUMBER_TYPE_MAX' }] } } } } });
-    // Like the live API: the channel filter applies to open chats only.
     const openIds = new Set([...channels.values()].filter((channel) => channel.open && accessible(channel)).map((channel) => channel.id));
     const filter = Array.isArray(body.channel_ids) ? body.channel_ids.filter((id) => openIds.has(id)) : [];
     const query = {
@@ -315,7 +305,6 @@ export function createFakeDiscord({
     });
   }
 
-  // ---- routing --------------------------------------------------------------
   async function handle(method, path, params, body) {
     let match;
     if (method === 'GET' && path === '/users/@me') return reply(200, { ...userView(me.id), email: null, verified: true, mfa_enabled: false });
@@ -519,7 +508,6 @@ export function createFakeDiscord({
     addMessage,
     snowflakeAt,
     state: { users, relationships, channels, messages, notes, mutes, acked, rejected },
-    // Test helpers
     myMessages: (channelId) => visible(channelId).filter((message) => message.author_id === me.id),
     theirMessages: (channelId) => visible(channelId).filter((message) => message.author_id !== me.id),
     solveCaptcha() { knobs.captchaPending = false; },

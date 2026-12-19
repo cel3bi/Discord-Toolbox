@@ -1,17 +1,10 @@
-// The one confirm before anything changes, as in Insta Toolbox's "Unsend
-// DMs?": what goes, where, what happens after and on which account. It sits
-// over the panel, so nothing behind it can be clicked while it is open.
-
 import { h, replace } from './dom.js';
 import { describeScope } from '../engine/filters.js';
 import { formatDuration } from '../engine/pacer.js';
-import { formatCount } from '../engine/review.js';
+import { formatCount, plural } from '../engine/review.js';
 
-// The confirm button stays off for a moment after the sheet opens, so a
-// double click on the button that opened it can't land on it.
 export const ARM_DELAY_MS = 700;
 
-const plural = (count, one, many = `${one}s`) => `${formatCount(count)} ${count === 1 ? one : many}`;
 
 const ACTION_TITLES = Object.freeze({
   unfriend: (n) => `Unfriend ${plural(n, 'person', 'people')}`,
@@ -32,9 +25,21 @@ const ACTION_TITLES = Object.freeze({
   'reject-request': (n) => `Clear ${plural(n, 'message request')}`,
   'mark-read': (n) => `Mark ${plural(n, 'chat')} read`,
 });
+const ACTION_BUTTONS = Object.freeze({
+  unfriend: 'Unfriend', block: 'Block', unblock: 'Unblock', ignore: 'Ignore', unignore: 'Unignore',
+  'cancel-request': 'Cancel', 'decline-request': 'Decline', 'cancel-or-decline': 'Cancel or decline',
+  'clear-note': 'Clear note', 'clear-nickname': 'Remove nickname', close: 'Close', leave: 'Leave', 'leave-silent': 'Leave',
+  mute: 'Mute', reopen: 'Reopen', refriend: 'Send friend request', 'reject-request': 'Clear', 'mark-read': 'Mark read',
+});
+
+export function actionButtonLabel(action, count) {
+  const verb = ACTION_BUTTONS[action] ?? 'Apply';
+  if (!count) return verb;
+  return action === 'mark-read' ? `Mark ${formatCount(count)} read` : `${verb} ${formatCount(count)}`;
+}
+
 const RISKY = new Set(['unfriend', 'block', 'leave', 'leave-silent', 'refriend']);
 
-// "Ada, Ben, Big Chat and 4 more"
 export function nameList(items, shown = 3) {
   const names = items.map((item) => item.name || 'Unknown');
   if (names.length <= shown) return names.length === 2 ? names.join(' and ') : names.join(', ');
@@ -52,7 +57,6 @@ export function afterLine(totals) {
   ].filter(Boolean).join(', ') || 'Nothing else';
 }
 
-// Words for the sheet. Pure, so it can be tested without a browser.
 export function confirmCopy(review) {
   const totals = review.totals;
   if (review.tool === 'dm-cleaner') {
@@ -116,7 +120,6 @@ export function createConfirmSheet({ doc, app }) {
       return;
     }
     if (event.key !== 'Tab' || !parts) return;
-    // Focus stays in the sheet while it is open.
     const stops = [parts.cancel, parts.go].filter((button) => !button.disabled);
     const index = stops.indexOf(element.getRootNode().activeElement);
     event.preventDefault();
@@ -142,7 +145,6 @@ export function createConfirmSheet({ doc, app }) {
       h(doc, 'div', { class: 'sheet-actions' }, cancel, go));
     replace(element, sheet);
     parts = { cancel, go };
-    // Focus starts on Cancel: Enter never deletes by accident.
     cancel.focus();
   }
 

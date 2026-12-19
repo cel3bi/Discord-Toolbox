@@ -1,8 +1,3 @@
-// Runs one frozen review. It deletes only the user's own messages, verifies
-// every reply, runs after-actions only after a verified wipe, and saves a
-// checkpoint after each batch. It never solves a captcha or works around a
-// block: it pauses and hands the step back to the user.
-
 import { compileRegex, messageInScope, searchBounds } from './filters.js';
 import { AbortedError } from './pacer.js';
 import { paced } from './requests.js';
@@ -64,7 +59,7 @@ const MAIN_STEPS = Object.freeze({
   'leave-silent': ['leave-silent'],
 });
 
-export function afterSteps(item) {
+function afterSteps(item) {
   const steps = [];
   if (item.extras?.clearNote) steps.push('clear-note');
   if (item.extras?.clearNickname) steps.push('clear-nickname');
@@ -145,7 +140,6 @@ export function createRunController({
     try {
       await checkpoints.save(snapshot());
     } catch {
-      // A storage failure must not lose the run's honesty: pause it.
       throw new StopRun('storage-failed');
     }
   }
@@ -190,7 +184,6 @@ export function createRunController({
     emit('waiting');
   };
 
-  // One request with pacing; turns hard replies into pauses or stops.
   async function request(kind, call) {
     for (;;) {
       await gate();
@@ -198,7 +191,6 @@ export function createRunController({
       try {
         outcome = await paced(pacer, kind, call, { signal: signalFor(), onWait });
       } catch (error) {
-        // Any abort counts, whatever made it: a skip moves on, a stop stops.
         if (error instanceof AbortedError || error?.name === 'AbortedError' || error?.name === 'AbortError') {
           if (stopController.signal.aborted) throw new StopRun(state.reason ?? 'user-stop');
           throw new SkipTask();
@@ -227,7 +219,6 @@ export function createRunController({
     return outcome;
   }
 
-  // Deletes one of the user's own messages and records the verified result.
   let deletesThisRun = 0;
   async function deleteOne(task, message, seen) {
     if (message.author?.id !== me) return;
@@ -263,7 +254,6 @@ export function createRunController({
     return 'delete';
   }
 
-  // Pages the user's messages newest first and deletes the ones in scope.
   async function searchPass(task, seen, regex, { pageLimit = Infinity } = {}) {
     const bounds = searchBounds(scope, review.reviewedAt);
     let maxId = bounds.maxId;
@@ -290,7 +280,6 @@ export function createRunController({
     return { attempted, problem: null };
   }
 
-  // Thorough mode and reactions: walk the whole history once.
   async function historyPass(task, seen, regex) {
     let before;
     for (;;) {
@@ -506,7 +495,6 @@ export function createRunController({
         try {
           await checkpoints.save(snapshot());
         } catch {
-          // Already reported through the run's reason when it mattered.
         }
       }
       emit('finished');

@@ -220,7 +220,6 @@ test('my reactions on their messages are removed and counted apart', async () =>
   const env = setup();
   const { review, grant } = prepare(env, [item(env, 'ada')], { scope: { reactions: true } });
   const summary = await controller(env, review, grant).run.start();
-  // 👍 plus the custom emoji as a normal and as a burst (super) reaction.
   assert.equal(summary.tasks[0].reactions, 3);
   const theirs = env.fake.theirMessages(env.channels.ada).find((message) => message.reactions.length);
   assert.ok(theirs.reactions.every((reaction) => !reaction.me && !reaction.me_burst));

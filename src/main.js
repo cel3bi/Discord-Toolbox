@@ -1,5 +1,3 @@
-// Entry point: mounts the toolbox once per tab.
-
 import { AbortedError } from './engine/pacer.js';
 import { createPlatform, STORAGE_KEYS } from './platform/tampermonkey.js';
 import { createApp } from './ui/app.js';
@@ -20,7 +18,6 @@ export async function main(global = globalThis) {
     page.history.pushState({}, '', `/channels/@me/${channelId}`);
     page.dispatchEvent(new page.PopStateEvent('popstate'));
   };
-  // The panel QA page (never Discord) may speed pacing up for screenshots.
   const qa = global.__DT_QA__ && global.location?.hostname === '127.0.0.1' ? global.__DT_QA__ : null;
   const sleep = qa?.timeScale ? (ms, signal) => new Promise((resolve, reject) => {
     const timer = global.setTimeout(resolve, Math.max(0, ms * qa.timeScale));

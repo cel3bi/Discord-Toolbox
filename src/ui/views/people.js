@@ -1,13 +1,11 @@
-// People: friends, requests, blocked and ignored, with bulk actions that ask
-// once, in the same confirm sheet as DM Cleaner, then run.
-
-import { h, replace, setText } from '../dom.js';
+import { arrowSelect, h, replace, setText } from '../dom.js';
 import { icon } from '../icons.js';
-import { formatCount } from '../../engine/review.js';
+import { formatCount, plural } from '../../engine/review.js';
 import { createActionFlow, ACTION_LABELS } from './action-flow.js';
 import { createSelectBar } from '../select-bar.js';
 import { avatarFor, monthYear } from './dm-cleaner.js';
 import { renderIfChanged, stableOrder, syncChildren } from '../stable-list.js';
+import { actionButtonLabel } from '../confirm-sheet.js';
 
 const LISTS = [
   { id: 'friends', label: 'Friends', match: (row) => row.type === 1, actions: ['unfriend', 'block', 'ignore', 'clear-note', 'clear-nickname'] },
@@ -41,15 +39,7 @@ export function createPeopleView({ doc, app }) {
     return button;
   });
   const lists = h(doc, 'div', { class: 'seg seg-full', role: 'radiogroup', 'aria-label': 'Which people' }, listButtons);
-  lists.addEventListener('keydown', (event) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const index = LISTS.findIndex((entry) => entry.id === local.list);
-    const next = listButtons[(index + step + LISTS.length) % LISTS.length];
-    next.click();
-    next.focus();
-  });
+  arrowSelect(lists, listButtons);
   const search = h(doc, 'input', { class: 'input', type: 'search', placeholder: 'Search people', 'aria-label': 'Search people' });
   search.addEventListener('input', () => { local.search = search.value; resetOrder = true; render(app.state); });
   const never = h(doc, 'input', { type: 'checkbox' });
@@ -146,8 +136,6 @@ export function createPeopleView({ doc, app }) {
 
   function buildRow(row) {
     const checkbox = h(doc, 'input', { type: 'checkbox' });
-    // No preventDefault (it made the browser restore the old tick after the
-    // render); the render sets the box to the real selection.
     const toggle = (event) => {
       const rows = visibleRows(app.state);
       const on = !local.selection.has(row.userId);
@@ -171,8 +159,6 @@ export function createPeopleView({ doc, app }) {
     });
     const li = h(doc, 'li', { class: 'chat' }, h(doc, 'label', { class: 'pick' }, checkbox),
       avatarFor(doc, { kind: 'dm', userId: row.userId, id: row.userId, name: row.name, recipients: [] }), h(doc, 'div', { class: 'main' }, name, meta), figure, star);
-    // The path is fixed when the click starts: the star's icon is redrawn
-    // during the click, and a redrawn target no longer knows it was a star.
     li.addEventListener('click', (event) => {
       if (event.composedPath().some((node) => node.classList?.contains('star') || node.classList?.contains('pick')) || checkbox.disabled) return;
       if (doc.defaultView?.getSelection?.()?.toString()) return;
@@ -195,7 +181,6 @@ export function createPeopleView({ doc, app }) {
     });
     const rows = visibleRows(state);
     const byKey = new Map(rows.map((row) => [row.userId, row]));
-    // People keep their place while background counting fills in figures.
     const keys = stableOrder(order, rows.map((row) => row.userId), { reset: resetOrder });
     resetOrder = false;
     for (const key of keys) {
@@ -216,7 +201,7 @@ export function createPeopleView({ doc, app }) {
         row.type === 3 ? 'sent you a request' : row.type === 4 ? `request sent${row.since ? ` ${monthYear(row.since)}` : ''}` : null,
         row.lastActivityAt ? `last DM ${monthYear(row.lastActivityAt)}` : 'no DM',
         row.hasNote ? 'note' : null, row.nickname ? `nickname “${row.nickname}”` : null,
-        row.mutuals !== null ? `${row.mutuals} mutual server${row.mutuals === 1 ? '' : 's'}` : null].filter(Boolean);
+        row.mutuals !== null ? plural(row.mutuals, 'mutual server') : null].filter(Boolean);
       setText(parts.meta, bits.join(' · '));
       renderIfChanged(parts.figure, String(row.mine), () => {
         if (row.mine === 0) replace(parts.figure, h(doc, 'span', { class: 'small muted', text: 'never messaged' }));
@@ -233,13 +218,10 @@ export function createPeopleView({ doc, app }) {
       syncChildren(list, keys.map((key) => rowsByKey.get(key).li));
       order = keys;
     }
-    // People who are gone from the list, or starred, drop out of the selection.
     for (const key of [...local.selection]) if (!keys.includes(key) || byKey.get(key)?.protected) local.selection.delete(key);
     const selectable = rows.filter((row) => !row.protected).length;
     selectBar.update({ selected: local.selection.size, selectable, label: `Select all ${formatCount(selectable)}`, countText: `${formatCount(local.selection.size)} ticked` });
-    // The button names what it does: "Unfriend 3", "Block 1".
-    const verb = local.action === 'cancel-or-decline' ? 'Cancel or decline' : (ACTION_LABELS[local.action] ?? 'Apply').replace(/^(Clear|Remove) (my|the) /, '$1 ');
-    setText(go, local.selection.size ? `${verb} ${formatCount(local.selection.size)}` : verb);
+    setText(go, actionButtonLabel(local.action, local.selection.size));
     go.className = `btn go ${['unfriend', 'block'].includes(local.action) ? 'danger' : 'primary'}`;
     go.disabled = local.selection.size === 0 || app.isRunning();
     empty.hidden = rows.length > 0;

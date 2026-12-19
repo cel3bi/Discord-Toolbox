@@ -7,13 +7,20 @@ const viewport = { width: 1280, height: 860 };
 test('layouts normalise safely and keep only known look choices', () => {
   const layout = normalizeLayout({ width: 9999, look: { accent: 'neon', density: 'compact', opacity: 0.2 }, panel: { x: 'a' } });
   assert.equal(layout.width, 680);
-  assert.equal(layout.look.accent, 'teal');
+  assert.equal(layout.look.accent, 'blurple');
   assert.equal(layout.look.density, 'compact');
   assert.equal(layout.look.opacity, 0.7);
   assert.equal(layout.panel, null);
   assert.equal(layout.height, null, 'fit the window unless the user resized');
   assert.equal(normalizeLayout({ height: 500, userHeight: true }).height, 500);
   assert.equal(normalizeLayout({ height: 700 }).height, null, 'an old layout’s automatic height is dropped');
+});
+
+test('the old standard width moves up to the new one; other widths stay', () => {
+  assert.equal(normalizeLayout({ version: 2, width: 420 }).width, 460);
+  assert.equal(normalizeLayout({ version: 2, width: 500 }).width, 500);
+  assert.equal(normalizeLayout({ version: 3, width: 420 }).width, 420);
+  assert.equal(normalizeLayout({}).width, 460);
 });
 
 test('a resized height survives a save and a reload', () => {
@@ -63,7 +70,7 @@ test('docking returns to full height and keeps the width; presets are recognised
 
 test('size presets and a user height', () => {
   const compact = applyPreset(normalizeLayout({}), 'compact');
-  assert.equal(compact.width, 360);
-  assert.equal(panelHeight(compact, viewport), 560);
+  assert.equal(compact.width, 380);
+  assert.equal(panelHeight(compact, viewport), 600);
   assert.equal(applyPreset(compact, 'wide').height, null);
 });

@@ -1,11 +1,5 @@
-// The floating toolbox: launcher, panel, top tabs, status line and credit.
-// Everything lives in one shadow root so Discord's styles never reach it.
-// Drag and resize follow Insta Toolbox: window-level pointer tracking, a
-// visible move handle, both bottom corners resize, and everything works with
-// the keyboard too.
-
 import { createConfirmSheet } from './confirm-sheet.js';
-import { h, replace, setText } from './dom.js';
+import { arrowSelect, h, replace, setText } from './dom.js';
 import { icon, logoMark } from './icons.js';
 import {
   applyPreset, constrain, currentPreset, DEFAULT_LOOK, dock, HEIGHT, INSET, LOOK_OPTIONS, normalizeLayout, panelBox, snap, WIDTH,
@@ -13,7 +7,7 @@ import {
 import { PANEL_CSS } from './styles.js';
 
 export const ROOT_ID = 'discord-toolbox-root';
-export const TABS = Object.freeze([
+const TABS = Object.freeze([
   { id: 'cleaner', label: 'DM Cleaner' },
   { id: 'people', label: 'People' },
   { id: 'tidy', label: 'Tidy up' },
@@ -21,7 +15,7 @@ export const TABS = Object.freeze([
   { id: 'settings', label: 'Settings' },
 ]);
 
-const ACCENT_NAMES = Object.freeze({ teal: 'Teal', ocean: 'Ocean', rose: 'Rose', slate: 'Slate' });
+const ACCENT_NAMES = Object.freeze({ blurple: 'Blurple', green: 'Green', fuchsia: 'Fuchsia', grey: 'Grey' });
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function createShell({ doc, app, platform, views, layout: savedLayout = {}, saveLayout = () => {} }) {
@@ -32,7 +26,6 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   const viewport = () => ({ width: win.innerWidth, height: win.innerHeight });
   const narrow = () => win.innerWidth <= 600;
 
-  // ---- markup -----------------------------------------------------------------
   const badge = h(doc, 'span', { class: 'badge num', 'aria-hidden': 'true', hidden: true });
   const launcher = h(doc, 'button', {
     class: 'launcher', type: 'button', 'aria-label': 'Open Discord Toolbox. Arrow keys move it.', 'aria-expanded': 'false',
@@ -65,29 +58,19 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   }, views[tab.id].element));
   const firstRun = h(doc, 'section', { class: 'scroll', hidden: true, 'aria-label': 'Before you start' }, views.firstRun.element);
   const gate = h(doc, 'section', { class: 'scroll', hidden: true }, views.gate.element);
-  const body = h(doc, 'div', { class: 'body-wrap', style: { display: 'contents' } }, sections);
+  const body = h(doc, 'div', { class: 'body-wrap' }, sections);
   const resizeStart = h(doc, 'button', { class: 'resize start', type: 'button', 'aria-label': 'Resize from the left corner. Arrow keys resize.', title: 'Drag to resize' }, icon(doc, 'resize', { size: 14 }));
   const resizeEnd = h(doc, 'button', { class: 'resize end', type: 'button', 'aria-label': 'Resize from the right corner. Arrow keys resize.', title: 'Drag to resize' }, icon(doc, 'resize', { size: 14 }));
   const credit = h(doc, 'footer', { class: 'credit' },
     h(doc, 'a', { href: 'https://github.com/cel3bi', target: '_blank', rel: 'noopener noreferrer', text: 'created by @cel3bi' }));
 
-  // Customize popover (non-modal: the panel stays usable behind it).
   const segment = (label, key, options, names) => {
     const buttons = options.map((value) => {
       const button = h(doc, 'button', { type: 'button', role: 'radio', dataset: { value }, text: names[value] });
       button.addEventListener('click', () => setLook({ [key]: value }));
       return button;
     });
-    const group = h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': label }, buttons);
-    group.addEventListener('keydown', (event) => {
-      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-      if (!step) return;
-      event.preventDefault();
-      const index = buttons.findIndex((button) => button.getAttribute('aria-checked') === 'true');
-      const next = buttons[(index + step + buttons.length) % buttons.length];
-      next.click();
-      next.focus();
-    });
+    const group = arrowSelect(h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': label }, buttons), buttons);
     return { group, buttons, key };
   };
   const themeButtons = ['auto', 'light', 'dark'].map((value) => {
@@ -95,7 +78,7 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     button.addEventListener('click', () => app.setSetting('theme', value));
     return button;
   });
-  const themeGroup = h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': 'Theme' }, themeButtons);
+  const themeGroup = arrowSelect(h(doc, 'div', { class: 'seg seg-fill', role: 'radiogroup', 'aria-label': 'Theme' }, themeButtons), themeButtons);
   const density = segment('Density', 'density', LOOK_OPTIONS.density, { comfortable: 'Comfortable', compact: 'Compact' });
   const blur = segment('Background blur', 'blur', LOOK_OPTIONS.blur, { none: 'Off', soft: 'Soft', strong: 'Strong' });
   const launcherSize = segment('Launcher size', 'launcherSize', LOOK_OPTIONS.launcherSize, { standard: 'Standard', large: 'Large' });
@@ -105,7 +88,7 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     button.addEventListener('click', () => setLook({ accent: value }));
     return button;
   });
-  const accentGroup = h(doc, 'div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Accent' }, accentButtons);
+  const accentGroup = arrowSelect(h(doc, 'div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Accent' }, accentButtons), accentButtons);
   const opacityInput = h(doc, 'input', { type: 'range', min: '70', max: '100', step: '1', 'aria-label': 'Panel opacity' });
   const opacityOutput = h(doc, 'output', { class: 'num' });
   opacityInput.addEventListener('input', () => setLook({ opacity: Number(opacityInput.value) / 100 }, { save: false }));
@@ -143,10 +126,10 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
 
   let lastFocus = null;
 
-  // ---- layout -----------------------------------------------------------------
   function applyTheme() {
     const preference = app.state.settings.theme;
     host.dataset.theme = preference === 'auto' ? platform.theme() : preference;
+    host.dataset.follow = String(preference === 'auto');
   }
 
   function applyLook() {
@@ -246,7 +229,6 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     views[id].shown?.(open);
   }
 
-  // ---- events: tabs, buttons, keys ----------------------------------------------
   tablist.addEventListener('click', (event) => {
     const button = event.target.closest('[data-view]');
     if (button) selectTab(button.dataset.view);
@@ -262,7 +244,6 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     event.preventDefault();
     selectTab(tabButtons[next].dataset.view, { focus: true });
   });
-  // Escape cancels the confirm wherever focus is in the panel.
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && app.state.confirm) {
       event.stopPropagation();
@@ -279,7 +260,6 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     }
   });
 
-  // ---- drag and resize (window-level, so a fast drag never drops) --------------
   let interaction = null;
   let suppressLauncherClick = false;
 
@@ -389,7 +369,6 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   win.addEventListener('pointercancel', end);
 
   function onShortcut(event) {
-    // While the confirm is open, Escape cancels it even if focus left the panel.
     if (event.key === 'Escape' && app.state.confirm && !panel.hidden) {
       event.preventDefault();
       event.stopPropagation();
@@ -407,7 +386,6 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
   win.addEventListener('resize', applyLayout);
   const stopTheme = platform.watchTheme(() => applyTheme());
 
-  // ---- render -------------------------------------------------------------------
   function render(state, reason) {
     applyTheme();
     for (const button of themeButtons) {
@@ -425,7 +403,6 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
     setText(accountLine, state.account ? `Signed in as ${state.account.globalName || state.account.username}` : '');
     setText(status, state.status.text);
     status.dataset.tone = state.status.tone;
-    // The one confirm before a run sits over everything else in the panel.
     const confirming = Boolean(state.confirm);
     if (confirming && panel.hidden) setOpen(true, { focus: false });
     for (const node of behindSheet) node.inert = confirming;
@@ -440,16 +417,11 @@ export function createShell({ doc, app, platform, views, layout: savedLayout = {
       badge.hidden = true;
       launcher.setAttribute('aria-label', 'Open Discord Toolbox. Arrow keys move it.');
     }
-    // Only the tab on screen is kept up to date; the others catch up when shown.
-    // Rebuilding hidden lists on every background tick made clicks and open
-    // dropdowns drop.
     views.firstRun.update?.(state, reason);
     views.gate.update?.(state, reason);
     if (!gated) views[state.view]?.update?.(state, reason);
   }
 
-  // Background ticks (counting, the closed-DM search, slow-down notices) are
-  // batched to one render per frame. Anything the user did renders at once.
   const BACKGROUND = new Set(['discovery', 'status']);
   let pendingFrame = null;
   function schedule(state, reason) {

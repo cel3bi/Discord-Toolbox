@@ -13,6 +13,8 @@ The first version.
   - after-actions with per-chat overrides;
   - Delete asks once, like Insta Toolbox, then runs: no typed phrase, and the confirm button waits a moment, so a double click can't start a run; chats not counted yet are counted as it goes;
   - an optional dry run that counts exactly what would go, and can start the run;
+  - ticking a chat's box shows the tick; starring or unstarring never ticks a chat or a person, and starred people drop out of the selection;
+  - Skip chat moves on to the next chat instead of ending the run;
   - verified deletes, pause, resume, skip and stop, checkpoints, and a summary.
 - **People:** friends, requests, blocked and ignored, with bulk actions that ask once, presets and a friend-list backup before unfriending.
 - **Tidy up:** close, leave, clear requests and mark read, without deleting anything. Leaving group chats starts with none ticked.

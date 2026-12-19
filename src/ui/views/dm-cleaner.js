@@ -259,20 +259,27 @@ export function createDmCleanerView({ doc, app }) {
 
   function buildRow(conversation) {
     const checkbox = h(doc, 'input', { type: 'checkbox' });
+    // No preventDefault: a cancelled click makes the browser put the old tick
+    // back after the handler, so the box showed the opposite of the selection.
+    // The render below sets the box to the real state instead.
     checkbox.addEventListener('click', (event) => {
-      event.preventDefault();
       app.toggleSelect(conversation.id, { range: event.shiftKey });
     });
     const name = h(doc, 'span', { class: 'name' });
     const meta = h(doc, 'span', { class: 'meta' });
     const mine = h(doc, 'span', { class: 'mine num' });
     const star = h(doc, 'button', { class: 'icon-btn star', type: 'button' }, icon(doc, 'star'));
-    star.addEventListener('click', () => app.toggleStar(conversation.id));
+    star.addEventListener('click', (event) => {
+      event.stopPropagation();
+      app.toggleStar(conversation.id);
+    });
     const li = h(doc, 'li', { class: 'chat', dataset: { id: conversation.id } },
       h(doc, 'label', { class: 'pick' }, checkbox), avatarFor(doc, conversation), h(doc, 'div', { class: 'main' }, name, meta), mine, star);
     // The whole row toggles, not just the small box.
+    // The path is fixed when the click starts: the star's icon is redrawn
+    // during the click, and a redrawn target no longer knows it was a star.
     li.addEventListener('click', (event) => {
-      if (event.target.closest('.star, .pick')) return;
+      if (event.composedPath().some((node) => node.classList?.contains('star') || node.classList?.contains('pick'))) return;
       if (doc.defaultView?.getSelection?.()?.toString()) return;
       app.toggleSelect(conversation.id, { range: event.shiftKey });
     });

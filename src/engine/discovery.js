@@ -1,6 +1,3 @@
-// Finds conversations and counts the user's own messages in them. Every
-// request here is a read: nothing is reopened, acked or changed.
-
 import { indexRelationships, mergeConversation, normalizeChannel } from './conversations.js';
 import { paced } from './requests.js';
 import { compareSnowflakes, isSnowflake, snowflakeTime } from './snowflake.js';
@@ -52,9 +49,6 @@ export function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWa
     return list();
   }
 
-  // Friends, blocked people and requests whose DM is closed. People already
-  // checked are skipped, so a search cut short by a dry run or a run picks up
-  // where it stopped instead of starting over.
   const checkedPeople = new Set();
   async function findClosedWithPeople({ signal } = {}) {
     const openWith = new Set([...conversations.values()].filter((c) => c.kind === 'dm' && !checkedPeople.has(c.userId)).map((c) => c.userId));
@@ -83,7 +77,6 @@ export function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWa
     return list();
   }
 
-  // Every chat the user wrote in, open or closed, from the DM-wide search.
   async function scanAllMyChats({ signal, maxPages = Infinity } = {}) {
     progress.scan = 'running';
     progress.scanPages = 0;
@@ -117,7 +110,6 @@ export function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWa
     return { found, pages: progress.scanPages, total: progress.scanTotal };
   }
 
-  // Channels from the data package index. Details are read during counting.
   function addFromPackage(entries) {
     let added = 0;
     for (const entry of entries) {
@@ -163,8 +155,6 @@ export function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWa
 
   const timeOf = (message) => Date.parse(message?.timestamp ?? '') || snowflakeTime(message?.id);
 
-  // Two searches: newest first gives the total and the last date; oldest
-  // first gives the first date.
   async function count(id, { signal } = {}) {
     let conversation = conversations.get(id);
     if (!conversation) return null;
@@ -200,7 +190,6 @@ export function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWa
     return conversations.get(id);
   }
 
-  // "Only I talked": count the other person's messages (DMs only).
   async function countTheirs(id, { signal } = {}) {
     const conversation = conversations.get(id);
     if (!conversation || conversation.kind !== 'dm' || !conversation.userId) return null;
@@ -211,7 +200,6 @@ export function createDiscovery({ client, pacer, meId, onUpdate = () => {}, onWa
   }
 
   async function countAll(ids, { signal, theirs = false } = {}) {
-    // A count cut short (state 'counting') is picked up again too.
     const queue = ids ?? list().filter((c) => ['pending', 'indexing', 'counting'].includes(c.counts.state)).map((c) => c.id);
     progress.counting = 'running';
     progress.countTotal = queue.length;

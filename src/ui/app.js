@@ -1,6 +1,3 @@
-// The app layer: state, actions and wiring between the engine, storage and
-// the panel. Views read state and call actions; only this file starts runs.
-
 import { createCheckpointStore } from '../engine/checkpoint-store.js';
 import { createDiscordClient } from '../engine/discord-client.js';
 import { createDiscovery } from '../engine/discovery.js';
@@ -12,13 +9,13 @@ import { createPacer, formatDuration } from '../engine/pacer.js';
 import { estimateRunMs, planConversation } from '../engine/planner.js';
 import { paced } from '../engine/requests.js';
 import { applyQuickPick, quickPick } from '../engine/presets.js';
-import { authorizeRun, createReview, resolveAfterAction } from '../engine/review.js';
+import { authorizeRun, createReview, formatCount, plural, resolveAfterAction } from '../engine/review.js';
 import { createRunController } from '../engine/run-controller.js';
 import { safeErrorText } from '../engine/redact.js';
 import { createWhitelist, resolvePastedPeople } from '../engine/whitelist.js';
 import { STORAGE_KEYS } from '../platform/tampermonkey.js';
 
-export const DEFAULT_SETTINGS = Object.freeze({
+const DEFAULT_SETTINGS = Object.freeze({
   speed: 'careful',
   theme: 'auto',
   notifications: true,
@@ -71,7 +68,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     pickNote: null,
     dryRun: { status: 'idle', done: 0, total: 0, results: {}, error: null },
     review: null,
-    // The one confirm before a run, as in Insta Toolbox: { tool, review }.
     confirm: null,
     run: null,
     summary: null,
@@ -107,7 +103,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
       try {
         listener(state, reason);
       } catch (error) {
-        // A view bug must not break the run.
         platform.doc?.defaultView?.console?.error?.('[Discord Toolbox] view error', error);
       }
     }
@@ -125,7 +120,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     state.progress = discovery ? discovery.progress() : {};
   }
 
-  // ---- start-up ---------------------------------------------------------
   async function start() {
     const saved = await platform.get(STORAGE_KEYS.settings, null);
     if (saved && typeof saved === 'object') state.settings = { ...DEFAULT_SETTINGS, ...saved };
@@ -167,9 +161,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     discovery = createDiscovery({
       client: readClient, pacer: readPacer, meId: me.user.id,
       onUpdate: () => { syncConversations(); emit('discovery'); },
-      // Background waits show in the progress line, not the status line: the
-      // status line came and went every few seconds, moving the whole list,
-      // and wrote over messages the user needed to see.
       onWait: (info) => {
         if (info.reason === 'indexing') return;
         state.waitNote = { text: `Discord asked to slow down, waiting ${formatDuration(info.ms)}`, until: now() + (info.ms ?? 0) };
@@ -201,10 +192,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     const { signal } = background;
     (async () => {
       try {
-        // Counting (search requests) runs beside the closed-chat search (DM
-        // reads): they are paced apart, so counts show from the start instead
-        // of after the whole friend list is checked. A last pass counts the
-        // closed chats found meanwhile.
         await Promise.all([
           discovery.findClosedWithPeople({ signal }),
           discovery.countAll(undefined, { signal }),
@@ -222,7 +209,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     state.friendBackups = await history.friendBackups(state.account.id);
   }
 
-  // ---- finding --------------------------------------------------------------
   function isProtected(conversation) {
     return whitelist ? whitelist.protects(conversation) : false;
   }
@@ -281,7 +267,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     }
   }
 
-  // ---- selection ------------------------------------------------------------
   function toggleSelect(id, { range = false } = {}) {
     const visible = visibleConversations();
     const target = state.conversations.find((c) => c.id === id);
@@ -334,8 +319,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('whitelist');
   }
 
-  // Exit plan for one person: wipe your side of the DM, clear the note and
-  // nickname, block and close. Without a DM, it is a reviewed block.
   function exitPlan(userId) {
     const conversation = state.conversations.find((c) => c.kind === 'dm' && c.userId === userId);
     const row = peopleRows().find((entry) => entry.userId === userId);
@@ -397,7 +380,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     state.scope = { ...structuredClone(DEFAULT_SCOPE), skipPinned: state.settings.skipPinned, ...structuredClone(pick.scope ?? {}) };
     state.scopeError = null;
     state.after = { ...state.after, default: pick.after, overrides: {} };
-    const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
     const parts = [`Picked ${plural(result.selected.length, 'chat')} for “${pick.label}”`];
     if (result.protectedCount) parts.push(`${plural(result.protectedCount, 'starred chat')} left out`);
     if (result.unknown) parts.push(`${plural(result.unknown, 'chat')} still need their side counted`);
@@ -405,7 +387,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('selection');
   }
 
-  // ---- what goes / after ----------------------------------------------------
   function setScope(patch) {
     state.scope = { ...state.scope, ...patch };
     try {
@@ -434,7 +415,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
   }
 
   function setStep(step) {
-    // Options can be set before ticking anything; only the dry run needs chats.
     if (step === 'review' && selectedConversations().length === 0) {
       setStatus('Tick at least one chat first.', 'error');
       return;
@@ -448,10 +428,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     if (step === 'review') startDryRun();
   }
 
-  // ---- dry run and review ---------------------------------------------------
-  // Background finding and counting continue after a dry run, a run or any
-  // other read that paused them, never alongside it. The closed-chat search
-  // skips people it already checked, so it picks up where it stopped.
   function resumeCounting() {
     if (!discovery || controller) return;
     findInBackground();
@@ -527,10 +503,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     return now() < review.expiresAt;
   }
 
-  // ---- Delete: one confirm, then the run ------------------------------------
-  // The everyday path. It freezes the picked chats into a review straight
-  // away, with the counts already found; chats not counted yet are counted as
-  // the run goes. The dry run stays available as an extra look first.
   function askToDelete() {
     if (controller) {
       setStatus('Another run is going. Let it finish or stop it first.', 'error');
@@ -548,8 +520,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
       setStatus(error.message, 'error');
       return null;
     }
-    // Background counts are "all my messages": they only stand in for the
-    // run's count when that is what goes.
     const plain = scope.deleteMessages !== false && scope.range.mode === 'all' && !Object.values(scope.kinds ?? {}).some(Boolean);
     const items = chats.map((conversation) => {
       const counted = plain && conversation.counts.state === 'counted';
@@ -610,7 +580,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     return runReview(pending.review, pending.tool);
   }
 
-  // ---- runs: DM Cleaner, People, Tidy up, undo and auto-clean --------------------
   const RUN_ERRORS = {
     'review-expired': 'This was ready too long ago. Press it again. Nothing was changed.',
     'account-changed': 'The Discord account changed. Nothing was changed.',
@@ -702,14 +671,13 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     });
     if (event.type === 'needs-user') run.need = event.need;
     if (event.type === 'resumed') run.need = null;
-    // By messages when every count is known, otherwise by chats.
     const messages = activeReview.totals.known ? activeReview.totals.messages : 0;
     const done = messages
       ? ((event.totals.deleted ?? 0) + (event.totals.alreadyGone ?? 0)) / messages
       : event.tasks.filter((task) => ['verified', 'partial', 'skipped', 'failed'].includes(task.status)).length / Math.max(1, event.tasks.length);
     run.percent = Math.min(99, Math.floor(done * 100));
     title.set(event.status === 'paused' ? 'paused' : `${run.percent}%`);
-    if (run.auto) setStatus(`Auto-clean: ${formatCountText(event.totals.deleted ?? 0)} deleted so far.`);
+    if (run.auto) setStatus(`Auto-clean: ${formatCount(event.totals.deleted ?? 0)} deleted so far.`);
     if (state.settings.watch && event.type === 'task-start' && run.tool === 'dm-cleaner') {
       const id = activeReview.items[event.currentIndex]?.channelId;
       if (id && id !== lastWatched) {
@@ -720,7 +688,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('run');
   }
 
-  const formatCountText = (value) => Math.max(0, Math.round(Number(value) || 0)).toLocaleString('en-US');
 
   async function finishRun(summary, review, tool, { auto }) {
     controller = null;
@@ -749,7 +716,7 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     await refreshHistory();
     const doneCount = summary.tasks.filter((task) => task.status === 'verified' && task.afterStatus !== 'failed').length;
     const line = review.tool === 'dm-cleaner' || review.tool === 'auto-clean'
-      ? `${REASON_TEXT[summary.reason] ?? 'Run ended.'} Deleted ${formatCountText(summary.totals.deleted)} messages.`
+      ? `${REASON_TEXT[summary.reason] ?? 'Run ended.'} Deleted ${formatCount(summary.totals.deleted)} messages.`
       : `${REASON_TEXT[summary.reason] ?? 'Run ended.'} ${doneCount} of ${summary.tasks.length} done.`;
     if (state.settings.notifications) platform.notify(auto ? 'Discord Toolbox auto-clean' : 'Discord Toolbox', line);
     if (auto) setStatus(`Auto-clean: ${line}`, summary.status === 'completed' ? 'ok' : 'error');
@@ -780,7 +747,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('step');
   }
 
-  // People, Tidy up and undo: a reviewed list of per-item actions.
   function prepareActionReview(tool, items) {
     if (!state.account || items.length === 0) return;
     const pacer = pacerFor(state.settings.speed);
@@ -814,8 +780,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('actions');
   }
 
-  // Undo where Discord allows: unblock, unignore, reopen a closed DM. Taking
-  // back an unfriend sends a friend request, so it is a reviewed action too.
   function undoItems(run) {
     const items = [];
     const seen = new Set();
@@ -845,7 +809,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     prepareActionReview('undo', items);
   }
 
-  // ---- People data ------------------------------------------------------------
   function peopleRows() {
     if (!discovery) return [];
     const byUser = new Map();
@@ -896,7 +859,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     }
   }
 
-  // ---- rolling auto-clean -------------------------------------------------------
   async function loadAutoClean() {
     const record = (await platform.get(STORAGE_KEYS.autoClean, null)) ?? {};
     state.autoClean = record?.accounts?.[state.account.id]?.chats ?? {};
@@ -934,13 +896,11 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
             expected: { messages: plan.messages, exact: plan.exact, kept: plan.kept, reactions: 0 }, after: 'keep', days: entry.days });
         }
       } catch {
-        // Try again tomorrow.
       }
     }
     for (const [channelId] of due) state.autoClean[channelId] = { ...state.autoClean[channelId], lastRunAt: now() };
     await saveAutoClean();
     if (!items.length) return;
-    // One run per distinct day count, so every chat keeps its own window.
     const groups = new Map();
     for (const item of items) groups.set(item.days, [...(groups.get(item.days) ?? []), item]);
     for (const [days, group] of groups) {
@@ -960,8 +920,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     emit('interrupted');
   }
 
-  // Rebuilds the selection from the interrupted run's unfinished chats and
-  // asks once again before anything runs.
   function reviewInterrupted() {
     const job = state.interrupted;
     if (!job) return;
@@ -979,7 +937,6 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     askToDelete();
   }
 
-  // ---- settings and history -----------------------------------------------------
   async function setSetting(key, value) {
     state.settings = { ...state.settings, [key]: value };
     await platform.set(STORAGE_KEYS.settings, state.settings);

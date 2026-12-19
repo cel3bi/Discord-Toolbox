@@ -1,30 +1,35 @@
-// Panel and launcher layout: where they sit, how big the panel is, and the
-// look choices. Pure functions so they can be tested without a browser.
-
 export const INSET = 8;
-export const SNAP = 18;
-export const WIDTH = Object.freeze({ min: 340, max: 680 });
+const SNAP = 18;
+export const WIDTH = Object.freeze({ min: 360, max: 680 });
 export const HEIGHT = Object.freeze({ min: 360, max: 1200 });
 export const DOCK = Object.freeze({ right: 16, top: 48, bottom: 16 });
 
 export const LOOK_OPTIONS = Object.freeze({
   density: ['comfortable', 'compact'],
-  accent: ['teal', 'ocean', 'rose', 'slate'],
+  accent: ['blurple', 'green', 'fuchsia', 'grey'],
   blur: ['none', 'soft', 'strong'],
   launcherSize: ['standard', 'large'],
 });
 
-export const SIZE_PRESETS = Object.freeze({
-  compact: { width: 360, height: 560 },
-  standard: { width: 420, height: null },
-  wide: { width: 540, height: null },
+const SIZE_PRESETS = Object.freeze({
+  compact: { width: 380, height: 600 },
+  standard: { width: 460, height: null },
+  wide: { width: 560, height: null },
 });
 
-export const DEFAULT_LOOK = Object.freeze({ density: 'comfortable', accent: 'teal', blur: 'soft', launcherSize: 'standard', opacity: 1 });
+export const DEFAULT_LOOK = Object.freeze({ density: 'comfortable', accent: 'blurple', blur: 'soft', launcherSize: 'standard', opacity: 1 });
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const point = (value) => (value && Number.isFinite(Number(value.x)) && Number.isFinite(Number(value.y))
   ? { x: Math.round(Number(value.x)), y: Math.round(Number(value.y)) } : null);
+
+const OLD_STANDARD_WIDTH = 420;
+
+function savedWidth(source) {
+  const width = Number(source.width);
+  if (!width) return SIZE_PRESETS.standard.width;
+  return source.version !== 3 && width === OLD_STANDARD_WIDTH ? SIZE_PRESETS.standard.width : width;
+}
 
 export function normalizeLayout(saved = {}) {
   const source = saved && typeof saved === 'object' ? saved : {};
@@ -34,15 +39,13 @@ export function normalizeLayout(saved = {}) {
   }
   const opacity = Number(source.look?.opacity);
   look.opacity = Number.isFinite(opacity) ? Math.round(clamp(opacity, 0.7, 1) * 100) / 100 : 1;
-  // Version 2 stores a height only when the user resized. Older layouts always
-  // stored one, so theirs counts only when they say the user set it.
-  const keepHeight = source.userHeight === true || (source.version === 2 && source.userHeight !== false);
+  const keepHeight = source.userHeight === true || (source.version >= 2 && source.userHeight !== false);
   const rawHeight = source.height === null || source.height === undefined ? NaN : Number(source.height);
   const height = keepHeight && Number.isFinite(rawHeight) ? rawHeight : null;
   return {
-    version: 2,
+    version: 3,
     open: source.open === true,
-    width: Math.round(clamp(Number(source.width) || 420, WIDTH.min, WIDTH.max)),
+    width: Math.round(clamp(savedWidth(source), WIDTH.min, WIDTH.max)),
     height: height === null ? null : Math.round(clamp(Number(height), HEIGHT.min, HEIGHT.max)),
     panel: point(source.panel),
     launcher: point(source.launcher),
@@ -50,13 +53,10 @@ export function normalizeLayout(saved = {}) {
   };
 }
 
-// The panel's width for this viewport.
-export function panelWidth(layout, viewport) {
+function panelWidth(layout, viewport) {
   return Math.round(Math.min(layout.width, viewport.width - INSET * 2));
 }
 
-// Docked: the full height under Discord's title bar, or the user's height.
-// Floating: the same, but never past the bottom of the window.
 export function panelHeight(layout, viewport, top = null) {
   const fit = viewport.height - DOCK.top - DOCK.bottom;
   let height = layout.height === null ? fit : Math.min(layout.height, viewport.height - INSET * 2);
@@ -64,7 +64,6 @@ export function panelHeight(layout, viewport, top = null) {
   return Math.round(Math.max(Math.min(HEIGHT.min, viewport.height - INSET * 2), height));
 }
 
-// Keeps a box inside the viewport.
 export function constrain(position, size, viewport) {
   return {
     x: Math.round(clamp(position.x, INSET, Math.max(INSET, viewport.width - size.width - INSET))),
@@ -72,7 +71,6 @@ export function constrain(position, size, viewport) {
   };
 }
 
-// Pulls a box onto the nearest viewport edge when it ends close to one.
 export function snap(position, size, viewport) {
   let { x, y } = position;
   if (Math.abs(x - INSET) <= SNAP) x = INSET;
@@ -82,7 +80,6 @@ export function snap(position, size, viewport) {
   return { x: Math.round(x), y: Math.round(y) };
 }
 
-// The panel's box for this layout and viewport (docked when panel is null).
 export function panelBox(layout, viewport) {
   const width = panelWidth(layout, viewport);
   if (!layout.panel) {
@@ -100,7 +97,6 @@ export function applyPreset(layout, name) {
   return { ...layout, width: preset.width, height: preset.height };
 }
 
-// The preset the layout's size matches, or null after a free resize.
 export function currentPreset(layout) {
   for (const [name, preset] of Object.entries(SIZE_PRESETS)) {
     if (layout.width === preset.width && layout.height === preset.height) return name;
@@ -108,7 +104,6 @@ export function currentPreset(layout) {
   return null;
 }
 
-// Back on the right at full height. The width the user chose is kept.
 export function dock(layout) {
   return { ...layout, panel: null, height: null };
 }

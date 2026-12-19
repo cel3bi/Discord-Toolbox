@@ -1,5 +1,3 @@
-// The dry run: counts what a run would do, using reads only.
-
 import { hasKindFilter, messageInScope, compileRegex, searchBounds } from './filters.js';
 import { paced } from './requests.js';
 import { compareSnowflakes, isSnowflake } from './snowflake.js';
@@ -19,8 +17,7 @@ function previousId(id) {
   return value > 0n ? value.toString() : null;
 }
 
-// The user's pinned messages in the chat that fall inside the date scope.
-export async function countMyPinned({ client, pacer, channelId, meId, scope, now, signal, onWait }) {
+async function countMyPinned({ client, pacer, channelId, meId, scope, now, signal, onWait }) {
   let before;
   let count = 0;
   for (let page = 0; page < 20; page += 1) {
@@ -40,8 +37,7 @@ export async function countMyPinned({ client, pacer, channelId, meId, scope, now
   return { count, exact: false };
 }
 
-// Walks the history and counts the user's reactions on other people's messages.
-export async function countMyReactions({ client, pacer, channelId, meId, cap = 2000, signal, onWait }) {
+async function countMyReactions({ client, pacer, channelId, meId, cap = 2000, signal, onWait }) {
   let before;
   let walked = 0;
   let reactions = 0;
@@ -65,7 +61,6 @@ export async function countMyReactions({ client, pacer, channelId, meId, cap = 2
   return { reactions, exact: false };
 }
 
-// Counts the user's messages a run would delete in one chat.
 export async function planConversation({
   client, pacer, meId, conversation, scope, now = Date.now(), signal, onWait, enumerateCap = 2000, reactionCap = 2000,
 }) {
@@ -76,7 +71,6 @@ export async function planConversation({
   const result = { messages: 0, exact: true, kept: 0, reactions: 0, reactionsExact: true, state: 'planned' };
 
   if (scope.deleteMessages === false) {
-    // Messages stay; only reactions or pins are counted below.
   } else if (!hasKindFilter(scope)) {
     const rangeBounds = scope.range.mode === 'keep-last' ? {} : bounds;
     const first = await search(rangeBounds);
@@ -97,7 +91,6 @@ export async function planConversation({
     }
     result.kept = total - result.messages;
   } else {
-    // Content filters: page through the user's messages and test each one.
     const regex = scope.kinds.regex ? compileRegex(scope.kinds.regex) : null;
     let maxId = bounds.maxId;
     let seen = 0;

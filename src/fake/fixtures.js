@@ -1,6 +1,3 @@
-// Deterministic fixture accounts for tests and the panel QA. All names are
-// made up; no real account data is used anywhere.
-
 import { createFakeDiscord } from './fake-discord.js';
 
 const DAY = 86_400_000;
@@ -17,7 +14,7 @@ function rng(seed) {
 const WORDS = ['see you soon', 'haha', 'ok', 'sounds good', 'what time?', 'on my way', 'lol same', 'did you see this',
   'brb', 'night', 'thanks!', 'call later?', 'that game was wild', 'send the notes', 'I will check', 'nice'];
 
-export const IDS = Object.freeze({
+const IDS = Object.freeze({
   me: '100000000000000001',
   ada: '200000000000000001',
   ben: '200000000000000002',
@@ -95,7 +92,6 @@ export function buildStandardFixture({ now = () => FIXTURE_NOW, bigMessages = 30
   channels.noReply = chat(IDS.noReply, { count: 6, mineShare: 1, startDaysAgo: 60, endDaysAgo: 40 });
   channels.big = chat(IDS.big, { count: bigMessages, mineShare: 0.55, startDaysAgo: 1500, endDaysAgo: 2 });
   channels.ivy = chat(IDS.ivy, { count: 14, startDaysAgo: 100, endDaysAgo: 5 });
-  // A friend never messaged: a DM channel with no messages.
   fake.addChannel({ recipientIds: [IDS.me, IDS.eli], open: false });
 
   channels.group = fake.addChannel({ type: 3, recipientIds: [IDS.me, IDS.ada, IDS.ben, IDS.ivy], name: 'Weekend plans', ownerId: IDS.ada });
@@ -106,7 +102,6 @@ export function buildStandardFixture({ now = () => FIXTURE_NOW, bigMessages = 30
   fake.addMessage(channels.group, { authorId: IDS.ada, type: 1, content: '', at: base - 210 * DAY });
   channels.emptyGroup = fake.addChannel({ type: 3, recipientIds: [IDS.me, IDS.ben], name: null, ownerId: IDS.me });
 
-  // A message request from a stranger, and an old outgoing friend request.
   fake.addUser({ id: '200000000000000014', username: 'promo_bot_77', global_name: 'Free Nitro' });
   channels.request = fake.addChannel({ recipientIds: [IDS.me, '200000000000000014'], open: true, messageRequest: true });
   fake.addMessage(channels.request, { authorId: '200000000000000014', content: 'claim your gift https://example.invalid', at: base - 3 * DAY });

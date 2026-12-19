@@ -117,11 +117,10 @@ const dm = (n, extra = {}) => ({
   expected: { messages: 100 }, ...extra,
 });
 
-test('no run needs a typed phrase: the confirm sheet is the confirmation', () => {
+test('a confirmed review is all a run needs, even a big one or one that unfriends', () => {
   const big = createReview(plan([dm(1, { expected: { messages: 1284 } })]), { now: 0 });
-  assert.equal(big.confirmation.required, false);
+  assert.ok(authorizeRun(big, { accountId: ME, now: 0 }));
   const unfriend = createReview(plan([dm(1, { after: 'unfriend-close', expected: { messages: 0 } })]), { now: 0 });
-  assert.equal(unfriend.confirmation.required, false);
   assert.ok(authorizeRun(unfriend, { accountId: ME, now: 0 }));
 });
 

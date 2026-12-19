@@ -75,7 +75,6 @@ test('a missing token reads as signed out without a request', async () => {
 });
 
 test('network errors never echo the token', async () => {
-  // Built from parts so no token-shaped literal sits in the repository.
   const token = ['abcdefghijklmnopqrstuvwx', 'ABCDEF', 'abcdefghijklmnopqrstuvwxyz1234'].join('.');
   const client = createDiscordClient({
     fetch: async () => { throw new Error(`failed with ${token}`); },

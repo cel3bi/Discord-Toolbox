@@ -1,4 +1,3 @@
-// Discord IDs are snowflakes: a millisecond timestamp in the top bits.
 export const DISCORD_EPOCH = 1420070400000n;
 
 const SNOWFLAKE = /^\d{1,20}$/;
@@ -24,14 +23,3 @@ export function compareSnowflakes(a, b) {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-export function minSnowflake(ids) {
-  let best = null;
-  for (const id of ids) if (best === null || compareSnowflakes(id, best) < 0) best = id;
-  return best;
-}
-
-export function maxSnowflake(ids) {
-  let best = null;
-  for (const id of ids) if (best === null || compareSnowflakes(id, best) > 0) best = id;
-  return best;
-}

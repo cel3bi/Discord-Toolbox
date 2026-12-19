@@ -1,17 +1,12 @@
-// Saves run progress after each verified batch so a reload loses nothing.
-// A restored run always comes back paused and must be reviewed again: stored
-// state never restores permission. It keeps counts and IDs, never message text
-// or the sign-in token.
-
 import { isSnowflake } from './snowflake.js';
 
-export const CHECKPOINT_VERSION = 1;
+const CHECKPOINT_VERSION = 1;
 export const MAX_JOBS = 20;
 
 const JOB_STATUSES = new Set(['running', 'paused', 'stopped', 'completed', 'partial']);
 const TASK_STATUSES = new Set(['pending', 'running', 'verified', 'partial', 'skipped', 'failed', 'uncertain']);
 const AFTER_STATUSES = new Set(['pending', 'done', 'skipped', 'failed', 'held']);
-export const REASONS = new Set([
+const REASONS = new Set([
   'paused', 'user-pause', 'user-stop', 'user-skip', 'completed', 'account-changed', 'signed-out',
   'captcha', 'verification', 'rate-limited', 'network', 'expired', 'interrupted',
   'review-required-after-restart', 'backup-failed', 'no-access', 'indexing', 'partial-wipe',
@@ -100,7 +95,6 @@ function withTimeout(promise, ms, label) {
   ]).finally(() => clearTimeout(timer));
 }
 
-// storage: { read(): Promise<record|null>, write(record): Promise<void> }
 export function createCheckpointStore({ storage, now = Date.now, timeoutMs = 10_000 }) {
   let fenced = false;
   let queue = Promise.resolve();
@@ -113,7 +107,6 @@ export function createCheckpointStore({ storage, now = Date.now, timeoutMs = 10_
       try {
         jobs.push(sanitizeJob(job));
       } catch {
-        // A damaged entry is dropped, never repaired into permission.
       }
     }
     return { version: CHECKPOINT_VERSION, jobs };
@@ -138,8 +131,6 @@ export function createCheckpointStore({ storage, now = Date.now, timeoutMs = 10_
     return queue;
   }
 
-  // The newest unfinished run for this account, made safe: paused, review
-  // required, and any write that may have been sent marked uncertain.
   async function loadInterrupted(accountId) {
     const record = await readRecord();
     const job = record.jobs.find((entry) => entry.review.accountId === accountId

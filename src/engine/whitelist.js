@@ -1,6 +1,3 @@
-// Starred people and groups are never touched by any tool and can't be
-// selected. The whitelist is kept per Discord account.
-
 import { isSnowflake } from './snowflake.js';
 
 const VERSION = 1;
@@ -10,7 +7,7 @@ function emptyRecord() {
   return { version: VERSION, accounts: {} };
 }
 
-export function sanitizeWhitelistRecord(record) {
+function sanitizeWhitelistRecord(record) {
   if (!record || typeof record !== 'object' || record.version !== VERSION || typeof record.accounts !== 'object') {
     return emptyRecord();
   }
@@ -30,7 +27,6 @@ export function sanitizeWhitelistRecord(record) {
   return { version: VERSION, accounts };
 }
 
-// storage: { read(): Promise<record|null>, write(record): Promise<void> }
 export function createWhitelist({ storage, accountId, now = Date.now }) {
   if (!isSnowflake(accountId)) throw new TypeError('The whitelist needs the signed-in account ID.');
   let record = emptyRecord();
@@ -68,8 +64,6 @@ export function createWhitelist({ storage, accountId, now = Date.now }) {
     return Boolean(record.accounts[accountId]?.channels?.[channelId]);
   }
 
-  // A DM is protected when its person is starred; a group when the group is
-  // starred or any starred person is in it.
   function protects(conversation) {
     if (!conversation) return false;
     if (isChannelStarred(conversation.id)) return true;
@@ -146,8 +140,6 @@ export function createWhitelist({ storage, accountId, now = Date.now }) {
   });
 }
 
-// Pasted text: one entry per line or comma. IDs match directly; usernames
-// match known people (friends and DM recipients), case-insensitively.
 export function resolvePastedPeople(text, knownUsers) {
   const tokens = String(text ?? '')
     .split(/[\s,;]+/)

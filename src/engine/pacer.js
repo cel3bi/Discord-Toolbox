@@ -1,12 +1,9 @@
-// Paces requests. Discord's web replies carry no rate-limit budget headers,
-// so the pacer keeps its own spacing and slows down when Discord answers 429.
-
 export const PROFILES = Object.freeze({
   careful: Object.freeze({ read: 800, search: 2000, write: 1500, relationship: 3000 }),
   normal: Object.freeze({ read: 450, search: 1300, write: 1000, relationship: 2000 }),
 });
 
-export const KINDS = Object.freeze(['read', 'search', 'write', 'relationship']);
+const KINDS = Object.freeze(['read', 'search', 'write', 'relationship']);
 const MAX_MULTIPLIER = 4;
 const RECOVER_AFTER = 20;
 
@@ -56,7 +53,6 @@ export function createPacer({ profile = 'careful', now = Date.now, sleep = abort
     nextAt[kind] = now() + interval(kind);
   }
 
-  // Returns how long the caller should wait before retrying, if at all.
   function record(kind, outcome) {
     const at = now();
     if (outcome?.kind === 'rate-limited') {
@@ -98,7 +94,6 @@ export function createPacer({ profile = 'careful', now = Date.now, sleep = abort
     interval,
     get multiplier() { return multiplier; },
     get rateLimits() { return rateLimits; },
-    // Deletes in the last minute.
     pacePerMinute() {
       const at = now();
       while (writeTimes.length && writeTimes[0] < at - 60_000) writeTimes.shift();

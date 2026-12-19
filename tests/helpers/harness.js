@@ -2,7 +2,6 @@ import { createDiscordClient } from '../../src/engine/discord-client.js';
 import { AbortedError, createPacer } from '../../src/engine/pacer.js';
 import { buildStandardFixture, FIXTURE_NOW } from '../../src/fake/fixtures.js';
 
-// A clock where sleeping just moves time forward.
 export function createClock(start = FIXTURE_NOW) {
   let time = start;
   let slept = 0;
@@ -15,7 +14,6 @@ export function createClock(start = FIXTURE_NOW) {
       const step = Math.max(0, ms);
       time += step;
       slept += step;
-      // Yield a macrotask so tests can pause, skip or stop between requests.
       await new Promise((resolve) => setImmediate(resolve));
       if (signal?.aborted) throw new AbortedError();
     },

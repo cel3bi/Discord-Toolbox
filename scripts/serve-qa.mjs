@@ -1,5 +1,3 @@
-// A tiny static server for the panel QA page. Binds to 127.0.0.1 only.
-
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';

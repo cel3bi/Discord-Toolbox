@@ -1,7 +1,3 @@
-// Release promotion: checks that the CI-built userscript matches the tag, the
-// package version and a fresh build of the same commit, then copies it into
-// release/ with SHA256SUMS.txt. Run by .github/workflows/release.yml.
-
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -25,7 +21,6 @@ const script = readFileSync(file, 'utf8');
 const versions = [...script.matchAll(/^\/\/ @version\s+(\S+)$/gm)].map((match) => match[1]);
 if (versions.length !== 1 || versions[0] !== pkg.version) fail(`The userscript @version (${versions.join(', ')}) does not match ${pkg.version}.`);
 
-// The promoted file must be byte-identical to a build of this commit.
 execFileSync(process.execPath, ['scripts/build-userscript.mjs', '--check'], { stdio: 'inherit' });
 const committed = readFileSync('userscripts/discord-toolbox.user.js');
 if (!committed.equals(readFileSync(file))) fail('The CI artifact differs from the committed build of this commit.');

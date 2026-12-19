@@ -1,19 +1,15 @@
-// DM Cleaner: find and tick chats, choose what goes and what happens after,
-// then Delete: one confirm and it runs, as in Insta Toolbox. The dry run is
-// an optional look first. Forms are built once per step so typing never loses
-// focus; live parts (counts, progress, strips) update in place.
-
-import { h, replace, setText } from '../dom.js';
+import { arrowSelect, h, replace, setText } from '../dom.js';
 import { icon } from '../icons.js';
 import { STATUS_LABELS } from '../../engine/conversations.js';
 import { formatDuration } from '../../engine/pacer.js';
 import { QUICK_PICKS } from '../../engine/presets.js';
-import { AFTER_ACTIONS, formatCount } from '../../engine/review.js';
+import { AFTER_ACTIONS, formatCount, plural } from '../../engine/review.js';
 import { REASON_TEXT } from '../app.js';
 import { afterSummary, DELETE_CHOICES, deleteChoice, SHOW, showCount, showFor, THEN_CHOICES } from '../cleaner-choices.js';
 import { ARM_DELAY_MS, afterLine } from '../confirm-sheet.js';
 import { createSelectBar } from '../select-bar.js';
 import { renderIfChanged, stableOrder, syncChildren } from '../stable-list.js';
+import { runNotice, runTitle, setPause, slowNote } from './action-flow.js';
 
 const STRIP_CELLS = 24;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -24,11 +20,9 @@ export const monthYear = (ms) => {
   return `${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 };
 
-// Muted fills kept away from the state colours (green, amber, red, violet) and
-// from the teal accent; white initials stay above 4.5:1 on each.
-export const AVATAR_COLORS = Object.freeze(['#4a5f80', '#7a5646', '#7e4f68', '#56606f', '#665a86', '#3f6470', '#6e5a3d', '#5b4f6e']);
+const AVATAR_COLORS = Object.freeze(['#4a5f80', '#7a5646', '#7e4f68', '#56606f', '#665a86', '#3f6470', '#6e5a3d', '#5b4f6e']);
 
-export function avatarColor(id) {
+function avatarColor(id) {
   let hash = 0x811c9dc5;
   for (const ch of String(id)) hash = Math.imul(hash ^ ch.charCodeAt(0), 0x01000193) >>> 0;
   return AVATAR_COLORS[hash % AVATAR_COLORS.length];
@@ -56,14 +50,13 @@ export function strip(doc, cells) {
   return element;
 }
 
-export function updateStrip(element, cells) {
+function updateStrip(element, cells) {
   while (element.children.length < cells.length) element.append(element.ownerDocument.createElement('i'));
   while (element.children.length > cells.length) element.lastChild.remove();
   const nodes = element.children;
   cells.forEach((value, index) => { if (nodes[index].dataset.s !== value) nodes[index].dataset.s = value; });
 }
 
-// Review: how much of the chat's own messages go (filled) vs stay (outlined).
 export function reviewCells(expected) {
   const total = expected.messages + expected.kept;
   if (total === 0) return ['empty'];
@@ -74,7 +67,6 @@ export function reviewCells(expected) {
   return Array.from({ length: STRIP_CELLS }, (_, index) => (index < go ? 'go' : 'kept'));
 }
 
-// Run: cleared blocks outlined, failures red, uncertain violet, the rest filled.
 export function runCells(task, expected) {
   const total = Math.max(1, expected, task.deleted + task.alreadyGone + task.failed + task.uncertain);
   const length = total <= STRIP_CELLS ? total : STRIP_CELLS;
@@ -110,9 +102,6 @@ export function createDmCleanerView({ doc, app }) {
   let current = null;
   let parts = {};
 
-  // ---- chats ----------------------------------------------------------------
-  // One screen: who to show, tick the chats, choose how much goes and what
-  // happens after, then the dry run. The detailed options are one click away.
   function buildChats(state) {
     const search = h(doc, 'input', { class: 'input', type: 'search', placeholder: 'Search by name', 'aria-label': 'Search chats', value: state.search });
     search.addEventListener('input', () => app.setSearch(search.value));
@@ -123,16 +112,7 @@ export function createDmCleanerView({ doc, app }) {
       button.addEventListener('click', () => app.setFilter({ statuses: [...entry.statuses] }));
       return { entry, button, count };
     });
-    const chipRow = h(doc, 'div', { class: 'seg seg-fill show-seg', role: 'radiogroup', 'aria-label': 'Show' }, chips.map((chip) => chip.button));
-    chipRow.addEventListener('keydown', (event) => {
-      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-      if (!step) return;
-      event.preventDefault();
-      const index = Math.max(0, chips.findIndex((chip) => chip.button.getAttribute('aria-checked') === 'true'));
-      const next = chips[(index + step + chips.length) % chips.length].button;
-      next.click();
-      next.focus();
-    });
+    const chipRow = arrowSelect(h(doc, 'div', { class: 'seg show-seg', role: 'radiogroup', 'aria-label': 'Show' }, chips.map((chip) => chip.button)), chips.map((chip) => chip.button));
     const tidyLink = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Open Tidy up' });
     tidyLink.addEventListener('click', () => app.openTab?.('tidy', { task: 'groups' }));
     const groupsHint = h(doc, 'div', { class: 'inline-note', hidden: true },
@@ -141,7 +121,7 @@ export function createDmCleanerView({ doc, app }) {
     const numberFilter = (label, key, hint) => {
       const input = h(doc, 'input', { class: 'input num-input num', type: 'number', min: '0', inputmode: 'numeric', value: state.filter[key] ?? '' });
       input.addEventListener('change', () => app.setFilter({ [key]: input.value === '' ? null : Math.max(0, Number(input.value)) }));
-      return h(doc, 'label', { class: 'row-flex', style: { minHeight: '44px' } }, input, h(doc, 'span', {}, label, hint ? h(doc, 'span', { class: 'hint', text: hint }) : null));
+      return h(doc, 'label', { class: 'row-flex field-row' }, input, h(doc, 'span', {}, label, hint ? h(doc, 'span', { class: 'hint', text: hint }) : null));
     };
     const quiet = h(doc, 'input', { class: 'input num-input num', type: 'number', min: '0', value: state.filter.quietMonths || '' });
     quiet.addEventListener('change', () => app.setFilter({ quietMonths: Number(quiet.value) || 0 }));
@@ -151,7 +131,7 @@ export function createDmCleanerView({ doc, app }) {
       if (onlyMe.checked) app.countTheirsForVisible();
     });
     const filterBody = h(doc, 'div', { class: 'panel-body' },
-      h(doc, 'label', { class: 'row-flex', style: { minHeight: '44px' } }, quiet, h(doc, 'span', { text: 'Quiet for more than this many months' })),
+      h(doc, 'label', { class: 'row-flex field-row' }, quiet, h(doc, 'span', { text: 'Quiet for more than this many months' })),
       numberFilter('At least this many of my messages', 'minMine'),
       numberFilter('At most this many of my messages', 'maxMine'),
       h(doc, 'label', { class: 'check' }, onlyMe, h(doc, 'span', {}, 'Only I talked', h(doc, 'span', { class: 'hint', text: 'They never replied. Counts their side first.' }))));
@@ -181,7 +161,6 @@ export function createDmCleanerView({ doc, app }) {
       h(doc, 'div', { class: 'row-flex' }, scanButton, importButton, fileInput),
       h(doc, 'p', { class: 'hint', text: 'The package is read on this computer: only its chat list, never your messages. Request it in Discord under Settings, Data & Privacy.' }));
 
-    // One row of toggles; at most one panel open at a time.
     const panels = [
       { id: 'filters', label: 'Filters', iconName: 'filter', body: filterBody },
       { id: 'picks', label: 'Presets', iconName: 'star', body: picksBody },
@@ -222,7 +201,6 @@ export function createDmCleanerView({ doc, app }) {
     const list = h(doc, 'ul', { class: 'list', 'aria-label': 'Chats' });
     const empty = h(doc, 'div', { class: 'empty', hidden: true });
 
-    // The action bar: how much goes, what happens after, and Delete.
     const deleteSelect = h(doc, 'select', { class: 'input', id: 'dt-delete-choice' },
       DELETE_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })),
       h(doc, 'option', { value: 'custom', text: 'Custom…' }));
@@ -259,9 +237,6 @@ export function createDmCleanerView({ doc, app }) {
 
   function buildRow(conversation) {
     const checkbox = h(doc, 'input', { type: 'checkbox' });
-    // No preventDefault: a cancelled click makes the browser put the old tick
-    // back after the handler, so the box showed the opposite of the selection.
-    // The render below sets the box to the real state instead.
     checkbox.addEventListener('click', (event) => {
       app.toggleSelect(conversation.id, { range: event.shiftKey });
     });
@@ -275,9 +250,6 @@ export function createDmCleanerView({ doc, app }) {
     });
     const li = h(doc, 'li', { class: 'chat', dataset: { id: conversation.id } },
       h(doc, 'label', { class: 'pick' }, checkbox), avatarFor(doc, conversation), h(doc, 'div', { class: 'main' }, name, meta), mine, star);
-    // The whole row toggles, not just the small box.
-    // The path is fixed when the click starts: the star's icon is redrawn
-    // during the click, and a redrawn target no longer knows it was a star.
     li.addEventListener('click', (event) => {
       if (event.composedPath().some((node) => node.classList?.contains('star') || node.classList?.contains('pick'))) return;
       if (doc.defaultView?.getSelection?.()?.toString()) return;
@@ -302,8 +274,6 @@ export function createDmCleanerView({ doc, app }) {
     const bits = [status, conversation.open ? null : 'closed', range].filter(Boolean);
     setText(row.meta, bits.join(' · '));
     const countText = { indexing: 'Not indexed yet', 'no-access': 'No access' }[counts.state];
-    // Only touch the count and the star when they change, so a click that
-    // lands during background counting is never lost.
     const mineKey = counts.state === 'counted' ? `n${counts.mine}` : counts.state;
     renderIfChanged(row.mine, mineKey, () => {
       if (counts.state === 'counted') replace(row.mine, h(doc, 'strong', { text: formatCount(counts.mine) }), h(doc, 'span', { class: 'small muted', text: 'mine' }));
@@ -379,7 +349,6 @@ export function createDmCleanerView({ doc, app }) {
       setText(badge, filterCount);
     }
 
-    // Who to show.
     const shown = showFor(state.filter.statuses);
     for (const chip of parts.chips) {
       const on = chip.entry.id === shown;
@@ -391,8 +360,6 @@ export function createDmCleanerView({ doc, app }) {
     }
     parts.groupsHint.hidden = shown !== 'groups';
 
-    // Rows keep their place while counting and the closed-DM search run; the
-    // order is only rebuilt for a new filter, search or pick.
     const pickChanged = parts.pick !== state.activePick;
     parts.pick = state.activePick;
     if (state.activePick && pickChanged) {
@@ -424,7 +391,6 @@ export function createDmCleanerView({ doc, app }) {
       countText: `${formatCount(selected.length)} ticked${hidden ? ` · ${formatCount(hidden)} not shown` : ''}`,
     });
 
-    // The action bar.
     const choice = deleteChoice(state.scope);
     if (parts.deleteSelect.value !== choice) parts.deleteSelect.value = choice;
     const then = THEN_CHOICES.some((entry) => entry.id === state.after.default) ? state.after.default : 'keep';
@@ -432,13 +398,13 @@ export function createDmCleanerView({ doc, app }) {
     const mine = selected.reduce((sum, c) => sum + (c.counts.mine ?? 0), 0);
     const anyCounted = selected.some((c) => c.counts.state === 'counted');
     if (selected.length) {
-      const what = `${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'} ticked${anyCounted ? `, about ${formatCount(mine)} of your messages` : ''}.`;
+      const what = `${plural(selected.length, 'chat')} ticked${anyCounted ? `, about ${formatCount(mine)} of your messages` : ''}.`;
       const after = afterSummary(selected, state.after);
       setText(parts.actionHint, `${what} After cleaning: ${after}.`);
     } else {
       setText(parts.actionHint, 'Tick the chats to clean. Delete asks once before anything changes.');
     }
-    setText(parts.next, selected.length ? `Delete in ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` : 'Delete');
+    setText(parts.next, selected.length ? `Delete in ${plural(selected.length, 'chat')}` : 'Delete');
     parts.next.disabled = selected.length === 0 || app.isRunning();
     parts.dryRun.disabled = selected.length === 0;
 
@@ -450,11 +416,10 @@ export function createDmCleanerView({ doc, app }) {
     }
   }
 
-  // ---- what goes ----------------------------------------------------------
   function buildScope(state) {
     const scope = state.scope;
     const description = h(doc, 'p', { class: 'lede', 'aria-live': 'polite' });
-    const error = h(doc, 'p', { class: 'small', style: { color: 'var(--dt-danger)' }, hidden: true });
+    const error = h(doc, 'p', { class: 'small error-text', hidden: true });
     const dateInput = (key, value) => {
       const input = h(doc, 'input', { class: 'input', type: 'date', value: value ? new Date(value).toISOString().slice(0, 10) : '', 'aria-label': key === 'before' ? 'Before' : 'After' });
       input.addEventListener('change', () => app.setScope({ range: { ...app.state.scope.range, [key]: input.value ? Date.parse(`${input.value}T00:00:00Z`) : undefined } }));
@@ -484,7 +449,7 @@ export function createDmCleanerView({ doc, app }) {
           app.setScope({ range });
         });
         return h(doc, 'div', {}, h(doc, 'label', { class: 'radio' }, input, h(doc, 'span', { text: label })),
-          extra ? h(doc, 'div', { class: 'range-extra', dataset: { mode: value }, hidden: scope.range.mode !== value, style: { padding: '0 0 8px 32px' } }, extra) : null);
+          extra ? h(doc, 'div', { class: 'range-extra', dataset: { mode: value }, hidden: scope.range.mode !== value }, extra) : null);
       }));
 
     const kindCheck = (key, label) => {
@@ -500,10 +465,10 @@ export function createDmCleanerView({ doc, app }) {
       h(doc, 'summary', {}, h(doc, 'span', { text: 'Only some kinds (optional)' }), icon(doc, 'chevronDown')),
       h(doc, 'div', { class: 'body' },
         h(doc, 'p', { class: 'hint', text: 'Leave all of these empty to include every kind. When you choose some, a message goes if it matches any of them.' }),
-        h(doc, 'div', { style: { paddingTop: '8px' } }, text),
+        h(doc, 'div', { class: 'kind-text' }, text),
         kindCheck('attachments', 'Anything with an attachment'),
         kindCheck('images', 'Images'), kindCheck('files', 'Files'), kindCheck('links', 'Links'), kindCheck('voice', 'Voice messages'),
-        h(doc, 'details', {}, h(doc, 'summary', { class: 'small muted', text: 'Advanced', style: { minHeight: '44px', display: 'flex', alignItems: 'center', cursor: 'pointer' } }), regex)));
+        h(doc, 'details', {}, h(doc, 'summary', { class: 'small muted advanced', text: 'Advanced' }), regex)));
 
     const option = (key, label, hint) => {
       const input = h(doc, 'input', { type: 'checkbox', checked: scope[key] === true });
@@ -540,7 +505,6 @@ export function createDmCleanerView({ doc, app }) {
     parts.next.disabled = Boolean(state.scopeError);
   }
 
-  // ---- after ---------------------------------------------------------------
   function afterOptions(kind) {
     return Object.entries(AFTER_ACTIONS).filter(([, spec]) => spec.kinds.includes(kind));
   }
@@ -576,20 +540,20 @@ export function createDmCleanerView({ doc, app }) {
     const selected = app.selectedConversations();
     const overrides = h(doc, 'details', { class: 'disclosure' },
       h(doc, 'summary', {}, h(doc, 'span', { text: `Change it for one chat (${selected.length})` }), icon(doc, 'chevronDown')),
-      h(doc, 'ul', { class: 'list body', style: { padding: '0' } }, selected.map((conversation) => {
+      h(doc, 'ul', { class: 'list body overrides' }, selected.map((conversation) => {
         const select = h(doc, 'select', { class: 'input', 'aria-label': `After-action for ${conversation.name}` },
           h(doc, 'option', { value: 'default', text: 'Use the default' }),
           afterOptions(conversation.kind).map(([value, spec]) => h(doc, 'option', { value, text: spec.label })));
         select.value = state.after.overrides[conversation.id] ?? 'default';
         select.addEventListener('change', () => app.setOverride(conversation.id, select.value));
-        return h(doc, 'li', { class: 'plan-item', style: { padding: '8px 0' } },
+        return h(doc, 'li', { class: 'plan-item' },
           h(doc, 'div', { class: 'top' }, h(doc, 'span', { class: 'name', text: conversation.name }), h(doc, 'span', { class: 'figure', text: STATUS_LABELS[conversation.status] ?? '' })), select);
       })));
     const back = h(doc, 'button', { class: 'btn quiet', type: 'button' }, icon(doc, 'chevronLeft', { size: 18 }), 'What goes');
     back.addEventListener('click', () => app.setStep('scope'));
     const dryRun = h(doc, 'button', { class: 'btn quiet', type: 'button', text: 'Dry run' });
     dryRun.addEventListener('click', () => app.setStep('review'));
-    const go = h(doc, 'button', { class: 'btn danger', type: 'button', text: `Delete in ${formatCount(selected.length)} ${selected.length === 1 ? 'chat' : 'chats'}` });
+    const go = h(doc, 'button', { class: 'btn danger', type: 'button', text: `Delete in ${plural(selected.length, 'chat')}` });
     go.addEventListener('click', () => app.askToDelete());
     replace(stage, h(doc, 'div', { class: 'view' }, h(doc, 'h2', { text: 'What happens after' }),
       h(doc, 'p', { class: 'lede', text: 'After-actions only run once a chat’s wipe has finished and been verified.' }), defaults, extras, overrides),
@@ -597,7 +561,6 @@ export function createDmCleanerView({ doc, app }) {
     parts = {};
   }
 
-  // ---- review --------------------------------------------------------------------
   function buildReview(state) {
     const holder = h(doc, 'div');
     const footer = h(doc, 'div', { class: 'footer-bar' });
@@ -664,8 +627,6 @@ export function createDmCleanerView({ doc, app }) {
       back.addEventListener('click', () => app.setStep('chats'));
       const label = totals.messages > 0 ? `Delete ${formatCount(totals.messages)} messages` : 'Run';
       const start = h(doc, 'button', { class: `btn ${totals.messages > 0 || totals.blocks || totals.unfriends ? 'danger' : 'primary'}`, type: 'button', text: label });
-      // The start button sits near where "Dry run" was. It stays off for a
-      // moment so a double click on "Dry run" can't land on it.
       const arming = { armed: false };
       start.addEventListener('click', () => { if (arming.armed) app.startRun(); });
       doc.defaultView?.setTimeout(() => {
@@ -684,7 +645,6 @@ export function createDmCleanerView({ doc, app }) {
     parts.reason.hidden = !why;
   }
 
-  // ---- run and summary -----------------------------------------------------------
   function runRow(item) {
     const result = h(doc, 'span', { class: 'result' });
     const figure = h(doc, 'span', { class: 'figure num' });
@@ -726,13 +686,13 @@ export function createDmCleanerView({ doc, app }) {
     if (!run || !parts.rows) return;
     const t = run.totals ?? {};
     const paused = run.status === 'paused';
-    setText(parts.title, paused ? (run.need === 'captcha' ? 'Paused: Discord wants a captcha' : run.need === 'verification' ? 'Paused: verify your account' : 'Paused') : 'Running');
+    setText(parts.title, runTitle(run, 'Running'));
     const known = state.review.totals.known !== false;
     const expected = state.review.totals.messages;
     const done = (t.deleted ?? 0) + (t.alreadyGone ?? 0);
     const remaining = known ? Math.max(0, expected - done) : 0;
     const chatsLeft = run.tasks.filter((task) => ['pending', 'running'].includes(task.status)).length;
-    const eta = !known ? `${formatCount(chatsLeft)} ${chatsLeft === 1 ? 'chat' : 'chats'} to go`
+    const eta = !known ? `${plural(chatsLeft, 'chat')} to go`
       : run.pace > 0 ? `about ${formatDuration((remaining / run.pace) * 60_000)} left` : 'working out the time left';
     const bad = (t.failed ?? 0) + (t.uncertain ?? 0);
     replace(parts.line,
@@ -741,14 +701,10 @@ export function createDmCleanerView({ doc, app }) {
       (t.skipped || t.kept) ? h(doc, 'span', {}, h(doc, 'strong', { text: formatCount((t.skipped ?? 0) + (t.kept ?? 0)) }), ' skipped or kept') : null,
       bad ? h(doc, 'span', { class: 'bad' }, h(doc, 'strong', { text: formatCount(bad) }), ' failed or uncertain') : null,
       h(doc, 'span', { text: paused ? 'paused' : `${run.pace} a minute, ${!known || remaining ? eta : 'nearly done'}` }),
-      // Short slow-downs show here, in the line, so the list below never jumps.
-      !paused && run.waiting?.reason?.startsWith('rate-limited') ? h(doc, 'span', { text: `waiting ${formatDuration(run.waiting.ms)}: Discord asked to slow down` }) : null);
-    replace(parts.pause, icon(doc, paused ? 'play' : 'pause', { size: 18 }), paused ? 'Resume' : 'Pause');
-    parts.pause.className = paused ? 'btn primary' : 'btn';
-    let notice = null;
-    if (run.need === 'captcha' && paused) notice = 'In Discord, delete one of your messages by hand and finish the captcha it shows, then press Resume. The toolbox never solves captchas.';
-    else if (run.need === 'verification' && paused) notice = 'Discord wants you to verify your account. Do that in Discord, then press Resume.';
-    else if (run.waiting?.reason === 'indexing') notice = `Waiting for Discord’s search to index this chat (${formatDuration(run.waiting.ms)}).`;
+      slowNote(run) ? h(doc, 'span', { text: slowNote(run) }) : null);
+    setPause(doc, parts.pause, paused);
+    let notice = runNotice(run, 'In Discord, delete one of your messages by hand');
+    if (!notice && run.waiting?.reason === 'indexing') notice = `Waiting for Discord’s search to index this chat (${formatDuration(run.waiting.ms)}).`;
     parts.waiting.hidden = !notice;
     if (notice) replace(parts.waiting, icon(doc, 'alert'), h(doc, 'p', { text: notice }));
     parts.rows.forEach((row, index) => {
@@ -767,7 +723,6 @@ export function createDmCleanerView({ doc, app }) {
 
   function summarySentence(summary) {
     const t = summary.totals;
-    const plural = (count, word) => `${formatCount(count)} ${word}${count === 1 ? '' : 's'}`;
     const chats = summary.tasks.length;
     const verified = summary.tasks.filter((task) => task.status === 'verified');
     const partial = summary.tasks.filter((task) => task.status !== 'verified');

@@ -1,9 +1,6 @@
-// History: what each run reviewed, what it verified, and why it ended.
-// It never stores message text or the sign-in token.
-
 import { isSnowflake } from './snowflake.js';
 
-export const HISTORY_VERSION = 1;
+const HISTORY_VERSION = 1;
 const MAX_RUNS = 300;
 const MAX_FRIEND_BACKUPS = 10;
 
@@ -36,7 +33,7 @@ function sanitizeResult(result) {
   };
 }
 
-export function sanitizeRun(run) {
+function sanitizeRun(run) {
   if (!plain(run) || !isSnowflake(run.accountId)) throw new Error('history-invalid');
   return {
     id: text(run.id, 40),
@@ -73,7 +70,6 @@ function sanitizeRecord(raw) {
     try {
       runs.push(sanitizeRun(run));
     } catch {
-      // Drop damaged entries.
     }
   }
   const friendBackups = (Array.isArray(raw.friendBackups) ? raw.friendBackups : [])
@@ -135,12 +131,11 @@ export function createHistoryLog({ storage, now = Date.now }) {
 
 function csvCell(value) {
   const raw = String(value ?? '');
-  // Keep spreadsheet apps from treating a cell as a formula.
   const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-export function toCsv(rows, columns) {
+function toCsv(rows, columns) {
   const lines = [columns.map((column) => csvCell(column.label)).join(',')];
   for (const row of rows) lines.push(columns.map((column) => csvCell(column.value(row))).join(','));
   return `${lines.join('\r\n')}\r\n`;

@@ -1,7 +1,5 @@
 import path from 'node:path';
 
-// The userscript is a single classic script. Keep each local ESM module in its
-// own closure so private names and exported bindings cannot collide.
 export function bundleLocalModules(sources, entries) {
   const visiting = new Set();
   const built = new Set();

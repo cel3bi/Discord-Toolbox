@@ -1,6 +1,3 @@
-// Builds userscripts/discord-toolbox.user.js from src/. With --check, fails
-// when the committed file is stale instead of writing it.
-
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +19,6 @@ async function listModules(dir) {
 }
 
 const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
-const license = (await readFile(path.join(root, 'LICENSE'), 'utf8')).trim();
 const files = (await listModules('src')).filter((file) => !file.startsWith('src/fake/'));
 const sources = {};
 for (const file of files) sources[file] = (await readFile(path.join(root, file), 'utf8')).replace(/\r\n/g, '\n');
@@ -38,7 +34,7 @@ const metadata = [
   '// @name         Discord Toolbox',
   '// @namespace    https://github.com/cel3bi/Discord-Toolbox',
   `// @version      ${pkg.version}`,
-  '// @description  Clean up your own Discord DMs: delete your messages in the chats you pick, then close, unfriend, block, ignore or leave. Every run starts as a dry run.',
+  '// @description  Clean up your own Discord DMs: delete your messages in the chats you pick, then close, unfriend, block, ignore or leave. Delete shows what goes and asks once.',
   '// @author       @cel3bi',
   '// @homepageURL  https://github.com/cel3bi/Discord-Toolbox',
   '// @supportURL   https://github.com/cel3bi/Discord-Toolbox/issues',
@@ -65,10 +61,6 @@ if (/@require|@resource/.test(metadata)) throw new Error('No remote code in the 
 
 const output = `${metadata}
 
-// Generated file. Do not edit: run \`npm run build\` after changing src/.
-/*
-${license.split('\n').map((line) => ` * ${line}`.trimEnd()).join('\n')}
- */
 (() => {
 'use strict';
 ${bundle}

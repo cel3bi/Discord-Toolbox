@@ -1,8 +1,6 @@
-// First run, the loading/sign-in gate, Settings and History.
-
-import { h, replace } from '../dom.js';
+import { arrowSelect, h, replace } from '../dom.js';
 import { icon } from '../icons.js';
-import { formatCount } from '../../engine/review.js';
+import { formatCount, plural } from '../../engine/review.js';
 import { REASON_TEXT } from '../app.js';
 import { THEN_CHOICES } from '../cleaner-choices.js';
 import { createActionFlow } from './action-flow.js';
@@ -56,14 +54,7 @@ function segmented(doc, label, options, value, onChange) {
     button.addEventListener('click', () => onChange(key));
     return button;
   });
-  group.addEventListener('keydown', (event) => {
-    const index = buttons.findIndex((button) => button.tabIndex === 0);
-    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const next = buttons[(index + step + buttons.length) % buttons.length];
-    next.click();
-  });
+  arrowSelect(group, buttons);
   group.append(...buttons);
   return { group, set(next) { buttons.forEach((button, index) => { const on = options[index][0] === next; button.setAttribute('aria-checked', String(on)); button.tabIndex = on ? 0 : -1; }); } };
 }
@@ -77,7 +68,6 @@ export function createSettingsView({ doc, app }) {
     input.addEventListener('change', () => app.setSetting(key, input.checked));
     return { input, node: h(doc, 'label', { class: 'check' }, input, h(doc, 'span', {}, label, hint ? h(doc, 'span', { class: 'hint', text: hint }) : null)) };
   };
-  // Same choices and words as DM Cleaner's "Then".
   const thenValue = (value) => (THEN_CHOICES.some((choice) => choice.id === value) ? value : 'keep');
   const after = h(doc, 'select', { class: 'input', id: 'dt-default-then' },
     THEN_CHOICES.map((choice) => h(doc, 'option', { value: choice.id, text: choice.label })));
@@ -109,7 +99,7 @@ export function createSettingsView({ doc, app }) {
       return;
     }
     for (const chat of chats) await app.setAutoClean(chat.id, chat.name, Number(autoDays.value) || 30);
-    app.setStatus(`Auto-clean set for ${chats.length} chat${chats.length === 1 ? '' : 's'}.`, 'ok');
+    app.setStatus(`Auto-clean set for ${plural(chats.length, 'chat')}.`, 'ok');
   });
   const autoNow = h(doc, 'button', { class: 'btn small', type: 'button', text: 'Check now' });
   autoNow.addEventListener('click', () => app.runAutoCleanIfDue({ force: true }));
@@ -140,9 +130,9 @@ export function createSettingsView({ doc, app }) {
           const remove = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': `Stop auto-clean in ${entry.name}` }, icon(doc, 'close'));
           remove.addEventListener('click', () => app.setAutoClean(channelId, entry.name, null));
           const checked = entry.lastRunAt ? `checked ${new Date(entry.lastRunAt).toLocaleDateString()}` : 'not checked yet';
-          return h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: 'minmax(0,1fr) auto 44px', paddingLeft: '0' } },
+          return h(doc, 'li', { class: 'chat plain' },
             h(doc, 'div', { class: 'main' }, h(doc, 'span', { class: 'name', text: entry.name }), h(doc, 'span', { class: 'meta', text: checked })), days, remove);
-        }) : h(doc, 'li', { class: 'small muted', text: 'No chats use auto-clean.', style: { padding: '8px 0' } }));
+        }) : h(doc, 'li', { class: 'small muted list-note', text: 'No chats use auto-clean.' }));
       }
       speed.set(state.settings.speed);
       theme.set(state.settings.theme);
@@ -159,9 +149,9 @@ export function createSettingsView({ doc, app }) {
         replace(starredList, entries.length ? entries.map((entry) => {
           const remove = h(doc, 'button', { class: 'icon-btn', type: 'button', 'aria-label': `Unstar ${entry.label}` }, icon(doc, 'close'));
           remove.addEventListener('click', () => app.unstar(entry.kind, entry.id));
-          return h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: 'minmax(0,1fr) 44px', paddingLeft: '0' } },
+          return h(doc, 'li', { class: 'chat plain two' },
             h(doc, 'span', { class: 'name', text: entry.label }), remove);
-        }) : h(doc, 'li', { class: 'small muted', text: 'Nobody is starred yet.', style: { padding: '8px 0' } }));
+        }) : h(doc, 'li', { class: 'small muted list-note', text: 'Nobody is starred yet.' }));
       }
     },
   };
@@ -211,9 +201,8 @@ export function createHistoryView({ doc, app }) {
       })() : null);
       replace(list, state.history.length ? state.history.map((run) => {
         const when = new Date(run.startedAt || run.endedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-        const n = (count, word) => `${formatCount(count)} ${word}${count === 1 ? '' : 's'}`;
-        const title = run.kind === 'dry-run' ? `Dry run: ${n(run.reviewed.conversations ?? 0, 'chat')}, ${n(run.reviewed.messages ?? 0, 'message')}`
-          : `Run: ${formatCount(run.totals.deleted ?? 0)} deleted in ${n(run.results.length, 'chat')}`;
+        const title = run.kind === 'dry-run' ? `Dry run: ${plural(run.reviewed.conversations ?? 0, 'chat')}, ${plural(run.reviewed.messages ?? 0, 'message')}`
+          : `Run: ${formatCount(run.totals.deleted ?? 0)} deleted in ${plural(run.results.length, 'chat')}`;
         const detail = run.kind === 'dry-run' ? 'Nothing was changed.'
           : `${REASON_TEXT[run.reason] ?? run.reason}${run.totals.failed || run.totals.uncertain ? ` ${formatCount((run.totals.failed ?? 0) + (run.totals.uncertain ?? 0))} failed or uncertain.` : ''}`;
         const undoable = run.kind !== 'dry-run' ? app.undoItems(run) : [];

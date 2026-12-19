@@ -1,12 +1,10 @@
-// Tidy up: close, leave, clear requests and mark read. Nothing is deleted.
-
 import { h, replace, setText } from '../dom.js';
-import { icon } from '../icons.js';
 import { formatCount } from '../../engine/review.js';
 import { createActionFlow, ACTION_LABELS } from './action-flow.js';
 import { createSelectBar } from '../select-bar.js';
 import { monthYear } from './dm-cleaner.js';
 import { stableOrder, syncChildren } from '../stable-list.js';
+import { actionButtonLabel } from '../confirm-sheet.js';
 
 const DAY = 86_400_000;
 
@@ -27,7 +25,6 @@ function tasks(app, settings) {
       rows: openDms.filter((c) => c.lastActivityAt && now - c.lastActivityAt > settings.quietMonths * 30 * DAY).map((c) => toRow(c, 'close')),
     },
     { id: 'deleted', label: 'Close DMs with deleted accounts', hint: 'The account no longer exists.', rows: openDms.filter((c) => c.status === 'deleted').map((c) => toRow(c, 'close')) },
-    // Nothing is ticked to start with: leaving is hard to undo, so each group is picked by hand.
     { id: 'groups', label: 'Leave group chats', hint: 'Tick the group chats to leave.', rows: groups.map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true, pickByHand: true },
     { id: 'empty-groups', label: 'Leave empty group chats', hint: 'Group chats with no messages.', rows: groups.filter((c) => !c.lastMessageId).map((c) => toRow(c, settings.leaveSilently ? 'leave-silent' : 'leave')), leave: true },
     {
@@ -85,11 +82,10 @@ export function createTidyView({ doc, app }) {
         local.lastTask = null;
         render();
       });
-      nodes.push(h(doc, 'label', { class: 'row-flex', style: { minHeight: '44px' } }, input, h(doc, 'span', { text: task.setting === 'quietMonths' ? 'months without messages' : 'days since the request' })));
+      nodes.push(h(doc, 'label', { class: 'row-flex field-row' }, input, h(doc, 'span', { text: task.setting === 'quietMonths' ? 'months without messages' : 'days since the request' })));
     }
     if (task.leave) {
       const silent = h(doc, 'input', { type: 'checkbox', checked: local.settings.leaveSilently });
-      // Same groups either way, so the ticks stay.
       silent.addEventListener('change', () => { local.settings.leaveSilently = silent.checked; render(); });
       nodes.push(h(doc, 'label', { class: 'check' }, silent, h(doc, 'span', {}, 'Leave silently', h(doc, 'span', { class: 'hint', text: 'Others don’t see a “left the group” notice.' }))));
     }
@@ -97,8 +93,6 @@ export function createTidyView({ doc, app }) {
   }
 
   let chosen = false;
-  // Options and rows are built once and updated in place: rebuilding them on
-  // every background tick closed an open dropdown and dropped clicks.
   const optionsById = new Map();
   const rowsByKey = new Map();
   let order = [];
@@ -107,8 +101,8 @@ export function createTidyView({ doc, app }) {
     box.addEventListener('change', () => { if (box.checked) local.selection.add(key); else local.selection.delete(key); render(); });
     const name = h(doc, 'span', { class: 'name' });
     const meta = h(doc, 'span', { class: 'meta' });
-    const action = h(doc, 'span', { class: 'small muted', style: { paddingRight: '12px' } });
-    const li = h(doc, 'li', { class: 'chat', style: { gridTemplateColumns: '44px minmax(0, 1fr) auto' } },
+    const action = h(doc, 'span', { class: 'small muted row-action' });
+    const li = h(doc, 'li', { class: 'chat no-avatar' },
       h(doc, 'label', { class: 'pick' }, box), h(doc, 'div', { class: 'main' }, name, meta), action);
     li.addEventListener('click', (event) => {
       if (event.composedPath().some((node) => node.classList?.contains('pick'))) return;
@@ -167,10 +161,7 @@ export function createTidyView({ doc, app }) {
       order = keys;
     }
     selectBar.update({ selected: local.selection.size, selectable: task.rows.length, label: `Select all ${formatCount(task.rows.length)}`, countText: `${formatCount(local.selection.size)} ticked` });
-    // The button names what it does: "Leave 2", "Mark 12 read".
-    const n = formatCount(local.selection.size);
-    const verbs = { close: `Close ${n}`, leave: `Leave ${n}`, 'leave-silent': `Leave ${n}`, 'cancel-request': `Cancel ${n}`, 'decline-request': `Decline ${n}`, 'reject-request': `Clear ${n}`, 'mark-read': `Mark ${n} read` };
-    setText(go, local.selection.size ? (verbs[task.rows[0]?.action] ?? `Apply ${n}`) : 'Apply');
+    setText(go, actionButtonLabel(task.rows[0]?.action, local.selection.size));
     go.className = `btn go ${task.leave ? 'danger' : 'primary'}`;
     go.disabled = local.selection.size === 0 || app.isRunning();
     empty.hidden = task.rows.length > 0;

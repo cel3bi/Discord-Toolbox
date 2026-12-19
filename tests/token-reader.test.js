@@ -4,8 +4,6 @@ import { createTokenReader, findTokenModule } from '../src/platform/tampermonkey
 
 const TOKEN = 'a-session-value-for-tests-only-0123456789';
 
-// Four runtimes chained on one chunk array, as on discord.com: only the first
-// has the full module cache with the token module.
 function fakePage({ withModule = true, hidden = true } = {}) {
   const tokenModule = {
     getToken: () => TOKEN,

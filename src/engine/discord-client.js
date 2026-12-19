@@ -1,14 +1,9 @@
-// The only module that talks to the network. Every request goes to Discord's
-// own API on the same origin, with the signed-in session's Authorization and
-// nothing else. See docs/DISCORD_API_NOTES.md for where each request comes from.
-
 import { safeErrorText } from './redact.js';
 import { isSnowflake } from './snowflake.js';
 
-export const API_BASE = '/api/v9';
+const API_BASE = '/api/v9';
 
-// Discord error codes the engine acts on (from the client's error table).
-export const CODES = Object.freeze({
+const CODES = Object.freeze({
   UNKNOWN_CHANNEL: 10003,
   UNKNOWN_MESSAGE: 10008,
   UNKNOWN_USER: 10013,
@@ -43,7 +38,6 @@ function seconds(value) {
   return Number.isFinite(number) && number > 0 ? number : null;
 }
 
-// Turns a reply into one outcome kind the engine can act on.
 export function classifyResponse(status, body, headers) {
   const code = body && typeof body === 'object' && Number.isInteger(body.code) ? body.code : null;
   if (status === 200 || status === 201 || status === 204) return { kind: 'ok', status, code };
@@ -98,7 +92,6 @@ export function emojiPath(emoji) {
   return encodeURIComponent(emoji.id ? `${emoji.name}:${emoji.id}` : emoji.name);
 }
 
-// Search hits come as arrays of one message; keep only the hits.
 function flattenHits(messages) {
   if (!Array.isArray(messages)) return [];
   const out = [];
@@ -162,7 +155,6 @@ export function createDiscordClient({
     get readOnly() { return readOnly; },
     get requestCount() { return requestCount; },
 
-    // Reads ---------------------------------------------------------------
     async me() {
       const result = await get('/users/@me');
       if (result.kind !== 'ok' || !isSnowflake(result.data?.id)) return { ...result, user: null };
@@ -191,7 +183,6 @@ export function createDiscordClient({
       return get(`/channels/${id(channelId, 'channelId')}/messages/pins`, { limit, before });
     },
 
-    // One chat. Sorted newest first unless sortOrder is 'asc'.
     async searchChannel(channelId, {
       authorId, maxId, minId, has, pinned, content, sortOrder = 'desc', offset = 0,
     } = {}) {
@@ -211,7 +202,6 @@ export function createDiscordClient({
       return { ...result, total, messages: flattenHits(result.data?.messages) };
     },
 
-    // Every DM and group DM at once, paged by cursor.
     async searchAllDms({
       authorId, cursor, maxId, minId, has, channelIds, limit = 25,
     } = {}) {
@@ -238,7 +228,6 @@ export function createDiscordClient({
       };
     },
 
-    // Writes (refused by a read-only client) ---------------------------------
     deleteMessage: (channelId, messageId) => write('DELETE',
       `/channels/${id(channelId, 'channelId')}/messages/${id(messageId, 'messageId')}`),
 
@@ -259,7 +248,6 @@ export function createDiscordClient({
     openDm: (userId) => write('POST', '/users/@me/channels', { body: { recipients: [id(userId, 'userId')] } }),
 
     removeRelationship: (userId) => write('DELETE', `/users/@me/relationships/${id(userId, 'userId')}`),
-    // Sends the person a friend request (only ever from a reviewed run).
     sendFriendRequest: (userId) => write('PUT', `/users/@me/relationships/${id(userId, 'userId')}`, { body: {} }),
     block: (userId) => write('PUT', `/users/@me/relationships/${id(userId, 'userId')}`, { body: { type: 2 } }),
     ignore: (userId) => write('PUT', `/users/@me/relationships/${id(userId, 'userId')}/ignore`),

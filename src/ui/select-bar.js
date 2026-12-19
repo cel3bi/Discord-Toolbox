@@ -1,7 +1,3 @@
-// The bar above a list: one box that ticks or clears every row shown, lined
-// up with the rows' own boxes, and the count on the right. Part-ticked shows
-// as a dash; pressing it then ticks the rest.
-
 import { h, setText } from './dom.js';
 
 export function createSelectBar(doc, { onChange }) {

@@ -67,7 +67,7 @@ async function open(browser, port, viewport, label) {
   page.on('pageerror', (error) => errors.push(`${label} pageerror: ${error.message}`));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(`${label} console: ${message.text().slice(0, 200)}`); });
   await page.goto(`http://127.0.0.1:${port}/qa/panel.html?theme=dark&big=200`);
-  await until(page, "app.state.phase === 'ready' && app.state.progress.counting === 'done'", 30_000);
+  await until(page, "app.state.phase === 'ready' && app.state.progress.counting === 'done' && app.state.progress.friends === 'done' && !app.state.conversations.some((c) => ['pending', 'counting'].includes(c.counts.state))", 30_000);
   const host = page.locator('#discord-toolbox-root');
   currentPage = page;
   return { context, page, host };

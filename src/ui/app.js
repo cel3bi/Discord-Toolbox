@@ -193,7 +193,14 @@ export function createApp({ platform, now = Date.now, sleep } = {}) {
     const { signal } = background;
     (async () => {
       try {
-        await discovery.findClosedWithPeople({ signal });
+        // Counting (search requests) runs beside the closed-chat search (DM
+        // reads): they are paced apart, so counts show from the start instead
+        // of after the whole friend list is checked. A last pass counts the
+        // closed chats found meanwhile.
+        await Promise.all([
+          discovery.findClosedWithPeople({ signal }),
+          discovery.countAll(undefined, { signal }),
+        ]);
         await discovery.countAll(undefined, { signal });
       } catch (error) {
         if (error?.name !== 'AbortedError') setStatus(`Counting stopped: ${safeErrorText(error)}`, 'error');

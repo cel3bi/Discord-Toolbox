@@ -327,6 +327,7 @@ export function createDmCleanerView({ doc, app }) {
     const working = progress.friends === 'running' || progress.counting === 'running' || progress.scan === 'running';
     let text;
     if (progress.scan === 'running') text = `Searching every chat you wrote in: page ${progress.scanPages}${progress.scanTotal ? ` of about ${Math.ceil(progress.scanTotal / 25)}` : ''}`;
+    else if (progress.friends === 'running' && progress.counting === 'running') text = `Counting your messages: ${counted} of ${total} chats · checking ${progress.friendsDone} of ${progress.friendsTotal} people for closed chats`;
     else if (progress.friends === 'running') text = `Looking for closed chats: ${progress.friendsDone} of ${progress.friendsTotal} people`;
     else if (progress.counting === 'running') text = `Counting your messages: ${counted} of ${total} chats`;
     else text = `${formatCount(total)} chats · ${formatCount(counted)} counted`;

@@ -31,7 +31,7 @@ const TOLERANCE = { pixels: Number(process.env.DT_QA_PIXELS ?? 600), channel: 24
 const app = (page, body, arg) => page.evaluate(`(async (arg) => { const qa = window.__DT_QA__; const app = qa.handle.app; ${body} })(${JSON.stringify(arg ?? null)})`);
 const waitFor = (page, expression, timeout = 30_000) => page.waitForFunction(`(() => { const qa = window.__DT_QA__; const app = qa?.handle?.app; if (!app) return false; return ${expression}; })()`, null, { timeout, polling: 50 });
 
-const ready = (page) => waitFor(page, "app.state.phase === 'ready' && app.state.progress.counting === 'done'");
+const ready = (page) => waitFor(page, "app.state.phase === 'ready' && app.state.progress.counting === 'done' && app.state.progress.friends === 'done' && !app.state.conversations.some((c) => ['pending', 'counting'].includes(c.counts.state))");
 
 const SCENARIOS = [
   { name: 'first-run', query: 'firstRun=show', async run(page) { await waitFor(page, "app.state.phase === 'first-run'"); } },
